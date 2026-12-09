@@ -5,7 +5,7 @@ import { buildAssets } from './assets';
 import { fetchContent, fileUrl, iconUrl, imageUrl, logoUrl, shareImageUrl, useLocalAssets } from './sanity';
 import { fmtRange } from './schedule';
 import { directions } from '../../studio/shared/places';
-import { agePriceLine, type AgePrice } from '../../studio/shared/futuresPricing';
+import { agePriceLine, groupAges, type FuturesGroup } from '../../studio/shared/futuresPricing';
 import { ADULT, NO_COACH_LIST, NO_PRICE_LIST } from '../data/site';
 import { CITIES } from '../data/locations';
 
@@ -155,8 +155,9 @@ async function build() {
   const builtOn = new Date().toISOString().slice(0, 10);
   const programDoc = (k: string) => c.program.find((p) => p.key === k)!;
   const sessions = [
-    ...c.recSession.map((s) => ({ ...s, program: 'rec' as const, agePrices: [] as AgePrice[], classes: [] as { date: string; startTime: string; endTime: string; note?: string }[] })),
-    ...c.futuresSession.map((s) => ({ ...s, program: 'futures' as const })),
+    ...c.recSession.map((s) => ({ ...s, program: 'rec' as const, groups: [] as FuturesGroup[] })),
+    // Futures: priced and scheduled by age group; the card shows the lowest price ("From" when they differ).
+    ...c.futuresSession.map((s) => ({ ...s, program: 'futures' as const, cost: Math.min(...s.groups.map((g) => g.cost)) })),
   ]
     .map((s) => {
       const v = venue(s.venue._ref), p = programDoc(s.program);
@@ -164,15 +165,20 @@ async function build() {
         id: idOf(s._id), program: s.program, region: s.region, name: s.name,
         ages: s.minAge != null && s.maxAge != null ? fmtAges(s.minAge, s.maxAge) : p.ages,
         cost: s.cost, earlyCost: 'earlyCost' in s ? s.earlyCost ?? null : null, earlyEnds: 'earlyEnds' in s ? s.earlyEnds ?? null : null,
-        // Futures: prices by age group (the card lists them; registration picks one from the birth date).
+        // Futures: its age groups, each with ages, price, spots taken (full) and its own classes. The
+        // registration form puts each player in their group by birth date (studio/shared/futuresPricing.ts).
         minAge: s.minAge ?? null, maxAge: s.maxAge ?? null,
-        agePrices: [...s.agePrices].sort((a, b) => a.minAge - b.minAge), agePriceLine: agePriceLine(s),
+        groups: [...s.groups].sort((a, b) => (a.minAge ?? 0) - (b.minAge ?? 0)).map((g) => ({
+          _key: g._key, label: groupAges(g), minAge: g.minAge ?? null, maxAge: g.maxAge ?? null, cost: g.cost, full: !!g.full,
+          classes: [...(g.classes ?? [])].sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
+            .map((x) => ({ date: x.date, time: fmtTimeRange(x.startTime, x.endTime), note: x.note })),
+        })),
+        agePriceLine: agePriceLine(s),
         venueName: v.name, mapUrl: v.mapUrl,
         opens: s.registrationOpens, closes: s.registrationCloses, start: s.start, end: s.end, dates: fmtRange(s.start, s.end),
         // Futures registers on the site (Stripe); Recreation uses the session's link, else its region's, else the program's Ollie link.
-        status: s.status, url: s.program === 'futures' ? `/futures/register/?session=${idOf(s._id)}` : s.registerUrl ?? p[s.region].registerUrl ?? p.registerUrl,
-        classes: [...s.classes].sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
-          .map((x) => ({ date: x.date, time: fmtTimeRange(x.startTime, x.endTime), note: x.note })),
+        // Every age group full: the session shows Full (unless the editor set another status).
+        status: s.status === 'auto' && s.groups.length && s.groups.every((g) => g.full) ? 'full' : s.status, url: s.program === 'futures' ? `/futures/register/?session=${idOf(s._id)}` : s.registerUrl ?? p[s.region].registerUrl ?? p.registerUrl,
       };
     })
     .sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
@@ -184,7 +190,7 @@ async function build() {
     list.length ? { items: list.map((x) => ({ cost: x.cost, earlyCost: x.earlyCost ?? null, earlyEnds: x.earlyEnds ?? null })) } : null;
   const sessionPrice = (program: string, region?: string) =>
     priceOf(sessions.filter((s) => s.program === program && (!region || s.region === region) && s.end >= builtOn)
-      .flatMap((s) => (s.agePrices.length ? [s, ...s.agePrices] : [s])));
+      .flatMap((s): PriceItem[] => (s.groups.length ? s.groups : [s])));
 
   const programs = [...c.program].sort((a, b) => a.order - b.order).map((p) => ({
     id: p.key,

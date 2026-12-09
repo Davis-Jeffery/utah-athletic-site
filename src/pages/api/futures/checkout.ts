@@ -1,8 +1,9 @@
 // POST /api/futures/checkout: a family registers one or more players for one or more Futures sessions
-// and pays once. Checks every session is open, fits the player's age and has room, prices each one
-// from Sanity (the player's age price, then that player's multi-session savings; see
-// studio/shared/futuresPricing.ts), saves one pending Futures registration per player and session
-// (sharing an orderId), then returns a Stripe Checkout link. Prices never come from the browser.
+// and pays once. Puts each player in their age group of each session (by birth date), checks the
+// session is open and the group has room, prices each from Sanity (the group's price, then that
+// player's multi-session savings; see studio/shared/futuresPricing.ts), saves one pending Futures
+// registration per player and session (sharing an orderId), then returns a Stripe Checkout link.
+// Prices never come from the browser.
 // Payment results arrive at /api/stripe/webhook.
 import type { APIRoute } from 'astro';
 import Stripe from 'stripe';
@@ -10,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { env, isEmail, json, privateId, s, sanity, spamCheck, utahToday } from '../../../lib/server';
 import { sessionStatus, fmtRange } from '../../../lib/schedule';
 import { ageLabel, seasonEnd, seasonLabel } from '../../../../studio/shared/registrants';
-import { ageFor, ageProblem, priceFor, quotePlayer, type AgePrice, type Bundle } from '../../../../studio/shared/futuresPricing';
+import { ageFor, ageProblem, groupAges, groupFor, quotePlayer, type Bundle, type FuturesGroup } from '../../../../studio/shared/futuresPricing';
 
 export const prerender = false;
 
@@ -19,9 +20,11 @@ const HOLD_MINUTES = 35;
 const MAX_PLAYERS = 6, MAX_SESSIONS = 8;
 
 type Session = {
-  _id: string; name: string; region: string; cost: number; agePrices?: AgePrice[] | null; minAge?: number; maxAge?: number;
-  status: string; capacity?: number; registrationOpens: string; registrationCloses: string; start: string; end: string; venue?: string;
+  _id: string; name: string; region: string; minAge?: number; maxAge?: number; groups: FuturesGroup[];
+  status: string; registrationOpens: string; registrationCloses: string; start: string; end: string; venue?: string;
 };
+// A session saved before age groups (one price and spot count) is one group, "all", for everyone.
+const LEGACY = 'all';
 const bare = (id: string) => id.replace(/^futuresSession\./, '');
 const regionName = (r: string) => r[0].toUpperCase() + r.slice(1);
 
@@ -68,7 +71,8 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   const ids = [...new Set(players.flatMap((p) => p.sessions))];
   const [found, bundles] = await Promise.all([
     db.fetch<Session[]>(
-      `*[_type == "futuresSession" && (_id in $ids || _id in $prefixed)]{ _id, name, region, cost, agePrices, minAge, maxAge, status, capacity, registrationOpens, registrationCloses, start, end, "venue": venue->name }`,
+      `*[_type == "futuresSession" && (_id in $ids || _id in $prefixed)]{ _id, name, region, minAge, maxAge, status, registrationOpens, registrationCloses, start, end, "venue": venue->name,
+        "groups": select(count(groups) > 0 => groups[]{ _key, minAge, maxAge, cost, capacity, full }, [{ "_key": "${LEGACY}", cost, capacity, "full": false }]) }`,
       { ids, prefixed: ids.map((x) => `futuresSession.${x}`) },
     ),
     db.fetch<Bundle[] | null>(`*[_type == "program" && key == "futures"][0].bundles[]{ sessions, off }`),
@@ -82,29 +86,33 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
     if (st !== 'open') return json({ error: st === 'full' ? `Sorry, ${x.name} is full.` : `Registration for ${x.name} isn't open.` }, 409);
   }
 
-  // Each player's sessions: their age group's price, then their own multi-session savings.
+  // Each player in their age group of each session, then their own multi-session savings.
+  for (const p of players) for (const id of p.sessions) {
+    const x = byId.get(id)!;
+    const why = ageProblem(x, ageFor(x, p.birthDate));
+    if (why) return json({ error: `${p.playerFirst} can't join ${x.name}. ${why}` }, 400);
+  }
   const lines = players.flatMap((p) => {
     const list = p.sessions.map((id) => byId.get(id)!);
-    const ages = list.map((x) => ageFor(x, p.birthDate));
-    const q = quotePlayer(list.map((x, i) => priceFor(x, ages[i])), bundles);
-    return list.map((x, i) => ({ p, x, age: ages[i]!, list: priceFor(x, ages[i]), savings: q.offEach[i], amount: q.each[i] }));
+    const ages = list.map((x) => ageFor(x, p.birthDate)!);
+    const groups = list.map((x, i) => groupFor(x, ages[i])!);
+    const q = quotePlayer(groups.map((g) => g.cost), bundles);
+    return list.map((x, i) => ({ p, x, g: groups[i], age: ages[i], list: groups[i].cost, savings: q.offEach[i], amount: q.each[i] }));
   });
-  for (const l of lines) {
-    const why = ageProblem(l.x, l.age);
-    if (why) return json({ error: `${l.p.playerFirst} can't join ${l.x.name}. ${why}` }, 400);
-  }
 
-  // Room in each session, counting paid spots, spots held by checkouts still open, and this order.
+  // Room in each age group with spots, counting paid spots, spots held by checkouts still open, and this order.
   const since = new Date(Date.now() - HOLD_MINUTES * 60_000).toISOString();
-  for (const x of found.filter((y) => y.capacity)) {
-    const wanted = lines.filter((l) => l.x._id === x._id).length;
+  const groupsWanted = new Map(lines.filter((l) => l.g.capacity).map((l) => [`${l.x._id}:${l.g._key}`, l]));
+  for (const [k, l] of groupsWanted) {
+    const wanted = lines.filter((m) => `${m.x._id}:${m.g._key}` === k).length;
     const taken = await db.fetch<number>(
-      `count(*[_type == "futuresRegistration" && session._ref == $sid && (payment == "paid" || (payment == "pending" && receivedAt > $since))])`,
-      { sid: x._id, since },
+      `count(*[_type == "futuresRegistration" && session._ref == $sid && coalesce(groupKey, "${LEGACY}") == $gk && (payment == "paid" || (payment == "pending" && receivedAt > $since))])`,
+      { sid: l.x._id, gk: l.g._key, since },
     );
-    if (taken + wanted > x.capacity!) {
-      const left = Math.max(0, x.capacity! - taken);
-      return json({ error: left ? `Sorry, ${x.name} only has ${left} spot${left === 1 ? '' : 's'} left.` : `Sorry, ${x.name} is full.` }, 409);
+    if (taken + wanted > l.g.capacity!) {
+      const left = Math.max(0, l.g.capacity! - taken);
+      const what = groupAges(l.g) ? `the ${groupAges(l.g)} group of ${l.x.name}` : l.x.name;
+      return json({ error: left ? `Sorry, ${what} only has ${left} spot${left === 1 ? '' : 's'} left.` : `Sorry, ${what} is full.` }, 409);
     }
   }
 
@@ -127,7 +135,8 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
     const { sessions: _ids, ...player } = l.p;
     return {
       _id: privateId('futuresRegistration'), _type: 'futuresRegistration', receivedAt: now, payment: 'pending', orderId, orderTotal: total,
-      session: { _type: 'reference', _ref: l.x._id, _weak: true }, sessionName: `${l.x.name} · ${regionName(l.x.region)}`,
+      session: { _type: 'reference', _ref: l.x._id, _weak: true }, sessionName: `${l.x.name} · ${regionName(l.x.region)}${groupAges(l.g) && l.x.groups.length > 1 ? ` · ${groupAges(l.g)}` : ''}`,
+      groupKey: l.g._key, ...(groupAges(l.g) ? { groupLabel: groupAges(l.g) } : {}),
       listPrice: l.list, savings: l.savings, amount: l.amount,
       // US Soccer age group for the session's season (Aug 1 to Jul 31), for filtering and group emails.
       season: seasonLabel(end), seasonEnd: end, ageNumber: l.age, ageGroup: ageLabel(l.age),
@@ -155,7 +164,7 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
           currency: 'usd', unit_amount: Math.round(l.amount * 100),
           product_data: {
             name: `Futures · ${l.x.name} · ${regionName(l.x.region)}`,
-            description: [`${l.p.playerFirst} ${l.p.playerLast} (${ageLabel(l.age)})`, fmtRange(l.x.start, l.x.end), l.x.venue, l.savings ? `includes $${l.savings.toFixed(2).replace(/\.00$/, '')} multi-session savings` : '']
+            description: [`${l.p.playerFirst} ${l.p.playerLast} (${ageLabel(l.age)})`, groupAges(l.g) && l.x.groups.length > 1 ? `${groupAges(l.g)} group` : '', fmtRange(l.x.start, l.x.end), l.x.venue, l.savings ? `includes $${l.savings.toFixed(2).replace(/\.00$/, '')} multi-session savings` : '']
               .filter(Boolean).join(' · '),
           },
         },

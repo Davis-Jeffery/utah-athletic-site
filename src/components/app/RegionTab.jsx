@@ -7,7 +7,7 @@ import { REGION_ORDER, NO_COACH_LIST } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
 import StaffBio from '../StaffBio.jsx';
 import { tryoutsFor, money, sessionsFor, sessionLabel, priceOn, sessionPriceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
-import { Kicker, SectionHead, Field, SubmitButton, Sent, Headshot, ClassList, FormGuard, useSubmit, ROW_RULE } from '../ui.jsx';
+import { Kicker, SectionHead, Field, SubmitButton, Sent, Headshot, GroupSchedules, FormGuard, useSubmit, ROW_RULE } from '../ui.jsx';
 
 const isExternal = (href) => /^https?:/.test(href);
 
@@ -361,7 +361,7 @@ function SessionCard({ s, today, cta }) {
             ? <a href={s.url} {...(isExternal(s.url) ? { target: '_blank', rel: 'noopener' } : {})} className="hv-lift-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '46px', padding: '0 20px', borderRadius: '9px', background: 'var(--color-accent)', color: 'var(--color-bg)', font: '600 15px/1 var(--font-body)', transition: 'transform .2s,box-shadow .2s' }}>{cta} {isExternal(s.url) ? <ArrowUpRight aria-hidden="true" /> : '→'}</a>
             : null}
       </div>
-      {s.classes?.length ? <div style={{ flex: '1 1 100%' }}><ClassList classes={s.classes} /></div> : null}
+      {s.groups?.length ? <div style={{ flex: '1 1 100%' }}><GroupSchedules groups={s.groups} /></div> : null}
     </div>
   );
 }

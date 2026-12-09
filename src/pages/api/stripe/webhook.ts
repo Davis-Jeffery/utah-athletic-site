@@ -9,15 +9,22 @@ import type { APIRoute } from 'astro';
 import Stripe from 'stripe';
 import { brandEmails, env, futuresConfirmation, futuresStaffNotice, json, recipients, sanity, sendEmail, type FuturesItem } from '../../../lib/server';
 import { fmtDate, fmtRange } from '../../../lib/schedule';
+import { groupAges } from '../../../../studio/shared/futuresPricing';
 
 export const prerender = false;
 
 type Registration = {
   _id: string; _rev: string; payment: string; playerFirst: string; playerLast: string; birthDate: string; gender: string; ageGroup?: string;
   parentName: string; email: string; phone: string; medical?: string; emergencyName: string; emergencyPhone: string;
-  amount: number; listPrice?: number; savings?: number;
-  session?: { _id: string; name: string; region: string; start: string; end: string; capacity?: number; venue?: string; address?: string; classes?: { date: string; startTime: string; note?: string }[] };
+  amount: number; listPrice?: number; savings?: number; groupKey?: string;
+  session?: {
+    _id: string; name: string; region: string; start: string; end: string; venue?: string; address?: string;
+    // Age groups, each with its own spots and classes. Sessions saved before age groups have one list.
+    groups?: { _key: string; minAge?: number; maxAge?: number; capacity?: number; classes?: Klass[] }[] | null; capacity?: number; classes?: Klass[];
+  };
 };
+type Klass = { date: string; startTime: string; note?: string };
+const LEGACY = 'all';
 
 // A checkout pays for every registration with its orderId. Checkouts from before multi-session
 // registration carry one registrationId instead.
@@ -69,7 +76,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   async function markPaid(k: { order: string; reg: string }, c: Stripe.Checkout.Session) {
     const all = await db.fetch<Registration[]>(
-      `${ORDER}{ ..., "session": session->{ _id, name, region, start, end, capacity, "venue": venue->name, "address": venue->address, classes } } | order(playerFirst asc, session.start asc)`,
+      `${ORDER}{ ..., "session": session->{ _id, name, region, start, end, capacity, "venue": venue->name, "address": venue->address, classes, groups[]{ _key, minAge, maxAge, capacity, classes } } } | order(playerFirst asc, session.start asc)`,
       k,
     );
     const paidAt = new Date().toISOString(), total = (c.amount_total ?? 0) / 100;
@@ -84,12 +91,15 @@ export const POST: APIRoute = async ({ request }) => {
     }
     if (!done.length) return; // unknown, or already handled (Stripe retries)
 
+    // The player's age group of the session (its classes and spots); older sessions have one list.
+    const groupOf = (r: Registration) => r.session?.groups?.find((g) => g._key === r.groupKey);
     const item = (r: Registration): FuturesItem => {
-      const s = r.session;
+      const s = r.session, g = groupOf(r);
+      const label = g && (s?.groups?.length ?? 0) > 1 ? groupAges(g) : null;
       return {
-        player: `${r.playerFirst} ${r.playerLast}`, ageGroup: r.ageGroup, session: s ? `${s.name} · ${s.region[0].toUpperCase()}${s.region.slice(1)}` : 'Futures',
+        player: `${r.playerFirst} ${r.playerLast}`, ageGroup: r.ageGroup, session: s ? `${s.name} · ${s.region[0].toUpperCase()}${s.region.slice(1)}${label ? ` · ${label}` : ''}` : 'Futures',
         dates: s && fmtRange(s.start, s.end), where: s?.venue && `${s.venue}${s.address ? `, ${s.address}` : ''}`,
-        classes: (s?.classes ?? []).slice().sort((a, b) => a.date.localeCompare(b.date)).map((x) => `${fmtDate(x.date)}, ${clock(x.startTime)}${x.note ? ` (${x.note})` : ''}`),
+        classes: (g?.classes ?? s?.classes ?? []).slice().sort((a, b) => a.date.localeCompare(b.date)).map((x) => `${fmtDate(x.date)}, ${clock(x.startTime)}${x.note ? ` (${x.note})` : ''}`),
         listPrice: r.listPrice ?? r.amount, savings: r.savings ?? 0, paid: all.length === 1 ? total : r.amount,
         birthDate: r.birthDate, gender: r.gender, medical: r.medical,
       };
@@ -111,16 +121,22 @@ export const POST: APIRoute = async ({ request }) => {
       await sendEmail({ to: leads.map((p) => p.email), replyTo: head.email, ...futuresStaffNotice({ ...family, items: mine, total: sum(mine, 'paid'), savings: sum(mine, 'savings') }) });
     }
 
-    // Full once paid registrations reach a session's spots. Patches the draft too, if one is open.
-    const sessions = new Map(done.filter((r) => r.session?.capacity).map((r) => [r.session!._id, r.session!]));
-    for (const s of sessions.values()) {
-      const paid = await db.fetch<number>(`count(*[_type == "futuresRegistration" && session._ref == $sid && payment == "paid"])`, { sid: s._id });
-      if (paid >= s.capacity!) {
-        const draft = `drafts.${s._id}`;
-        const tx = db.transaction().patch(s._id, (p) => p.set({ status: 'full' }));
-        if (await db.fetch(`defined(*[_id == $draft][0]._id)`, { draft }, { perspective: 'raw' })) tx.patch(draft, (p) => p.set({ status: 'full' }));
-        await tx.commit();
-      }
+    // An age group is Full once its paid registrations reach its spots (a session saved before age
+    // groups: the session). Patches the draft too, if one is open.
+    const filled = new Map<string, { s: NonNullable<Registration['session']>; key: string; capacity: number }>();
+    for (const r of done) {
+      const s = r.session, g = groupOf(r);
+      const capacity = s?.groups?.length ? g?.capacity : s?.capacity;
+      if (s && capacity) filled.set(`${s._id}:${g?._key ?? LEGACY}`, { s, key: g?._key ?? LEGACY, capacity });
+    }
+    for (const { s, key: gk, capacity } of filled.values()) {
+      const paid = await db.fetch<number>(`count(*[_type == "futuresRegistration" && session._ref == $sid && coalesce(groupKey, "${LEGACY}") == $gk && payment == "paid"])`, { sid: s._id, gk });
+      if (paid < capacity) continue;
+      const set = s.groups?.length ? { [`groups[_key=="${gk}"].full`]: true } : { status: 'full' };
+      const draft = `drafts.${s._id}`;
+      const tx = db.transaction().patch(s._id, (p) => p.set(set));
+      if (await db.fetch(`defined(*[_id == $draft][0]._id)`, { draft }, { perspective: 'raw' })) tx.patch(draft, (p) => p.set(set));
+      await tx.commit();
     }
   }
 };

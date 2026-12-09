@@ -37,6 +37,8 @@ export const futuresRegistration = defineType({
     ro('playerLast', 'Last name', 'string', { fieldset: 'player' }),
     ro('birthDate', 'Birth date', 'date', { fieldset: 'player' }),
     ro('gender', 'Gender', 'string', { fieldset: 'player' }),
+    ro('groupLabel', 'Session age group', 'string', { fieldset: 'player', description: 'The age group of the session they joined (its own class times), e.g. U4 to U5. Empty for a session with one group.' }),
+    ro('groupKey', 'Session age group key', 'string', { hidden: true }),
     ro('ageGroup', 'Age group', 'string', { fieldset: 'player', description: 'US Soccer age group for the season (Aug 1 to Jul 31), worked out from the birth date when they registered.' }),
     ro('season', 'Season', 'string', { fieldset: 'player', description: 'e.g. 2026-27.' }),
     ro('ageNumber', 'Age number', 'number', { hidden: true }),

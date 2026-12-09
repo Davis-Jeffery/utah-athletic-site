@@ -1,14 +1,14 @@
 // /futures/register/: register one or more players for one or more Futures sessions and pay once.
-// Each player picks their sessions; the price of each comes from the player's age group (a session
-// can price U4 to U5 and U6 to U8 differently) and a player with several sessions gets the program's
-// multi-session savings (studio/shared/futuresPricing.ts). Parent, emergency contact and waivers
+// Each player picks their sessions; a session can have age groups (e.g. U4 to U5 and U6 to U8), each
+// with its own price and class times, and the player's birth date puts them in theirs. A player with
+// several sessions gets the program's multi-session savings (studio/shared/futuresPricing.ts). Parent, emergency contact and waivers
 // (Studio > Settings > Waivers) are asked once. The server re-checks everything and sets the price
 // (src/pages/api/futures/checkout.ts); this page only collects details and shows the total.
 import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarBlank, MapPin, Plus, X } from '@phosphor-icons/react';
 import { money, sessionLabel } from '../lib/schedule';
-import { ageFor, ageProblem, bundleLine, priceFor, quotePlayer } from '../../studio/shared/futuresPricing';
-import { ACC, Field, FormGuard, useSubmit, useToday } from './ui.jsx';
+import { ageFor, ageProblem, bundleLine, groupFor, priceFor, quotePlayer } from '../../studio/shared/futuresPricing';
+import { ACC, Field, FormGuard, GroupSchedules, useSubmit, useToday } from './ui.jsx';
 
 const box = { borderRadius: '14px', background: 'var(--color-surface)', boxShadow: 'var(--shadow-md)' };
 const legend = { padding: 0, marginBottom: '12px', font: '500 20px/1.1 var(--font-heading)', letterSpacing: '-.02em', color: 'var(--color-text)' };
@@ -140,7 +140,7 @@ export default function FuturesRegister({ sessions, waivers, bundles = [], built
             <span style={{ font: '500 17px/1.2 var(--font-heading)' }}>{p.playerFirst ? `${p.playerFirst} ${p.playerLast}`.trim() : `Player ${players.indexOf(p) + 1}`}</span>
             {list.map((s, j) => (
               <span key={s.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', fontSize: '14px', color: 'var(--color-neutral-300)' }}>
-                <span style={{ minWidth: 0 }}>{s.name} · {s.regionLabel}</span>
+                <span style={{ minWidth: 0 }}>{s.name} · {s.regionLabel}{(() => { const g = groupFor(s, ageFor(s, p.birthDate)); return g && s.groups.length > 1 && g.label ? ` · ${g.label}` : ''; })()}</span>
                 <span style={{ flex: 'none', fontVariantNumeric: 'tabular-nums' }}>{usd(prices[j])}</span>
               </span>
             ))}
@@ -190,24 +190,35 @@ function PlayerCard({ p, i, count, open, today, onChange, onToggle, onRemove }) 
         <span style={{ fontSize: '14px', color: 'var(--color-neutral-300)' }}>Sessions for {name}</span>
         {open.map((s) => {
           const age = ageFor(s, p.birthDate), on = p.sessions.includes(s.id), why = ageProblem(s, age);
-          const price = priceFor(s, age);
-          const priceText = age == null && s.agePriceLine ? s.agePriceLine : usd(price);
+          // The player's own age group (once the birth date is in): its price and its class times.
+          const g = groupFor(s, age);
+          const many = s.groups.length > 1;
+          const priceText = g ? usd(g.cost) : s.agePriceLine ?? usd(priceFor(s, age));
+          const shown = g ? [g] : s.groups;
+          const count = shown.reduce((a, x) => a + x.classes.length, 0);
           return (
-            <label key={s.id} style={{ cursor: why && !on ? 'not-allowed' : 'pointer', display: 'flex', gap: '12px', alignItems: 'flex-start', padding: '13px 14px', borderRadius: '8px', background: on ? 'rgba(120,183,179,.1)' : 'var(--color-bg)', boxShadow: `inset 0 0 0 1px ${on ? '#78b7b3' : 'var(--color-divider)'}`, opacity: why && !on ? 0.55 : 1 }}>
-              <input type="checkbox" checked={on} disabled={!!why && !on} onChange={() => onToggle(s.id)} style={{ marginTop: '3px', width: '18px', height: '18px', flex: 'none', accentColor: ACC }} />
-              <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <span style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'baseline' }}>
-                  <span style={{ font: '500 16px/1.2 var(--font-heading)', color: on ? 'var(--color-accent-300)' : 'var(--color-text)' }}>{s.name} · {s.regionLabel}</span>
-                  <span style={{ flex: 'none', font: '500 16px/1.2 var(--font-heading)', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{priceText}</span>
+            <div key={s.id} style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '13px 14px', borderRadius: '8px', background: on ? 'rgba(120,183,179,.1)' : 'var(--color-bg)', boxShadow: `inset 0 0 0 1px ${on ? '#78b7b3' : 'var(--color-divider)'}`, opacity: why && !on ? 0.55 : 1 }}>
+              <label style={{ cursor: why && !on ? 'not-allowed' : 'pointer', display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                <input type="checkbox" checked={on} disabled={!!why && !on} onChange={() => onToggle(s.id)} style={{ marginTop: '3px', width: '18px', height: '18px', flex: 'none', accentColor: ACC }} />
+                <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', alignItems: 'baseline' }}>
+                    <span style={{ font: '500 16px/1.2 var(--font-heading)', color: on ? 'var(--color-accent-300)' : 'var(--color-text)' }}>{s.name} · {s.regionLabel}</span>
+                    <span style={{ flex: 'none', maxWidth: '50%', font: '500 16px/1.2 var(--font-heading)', fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{priceText}</span>
+                  </span>
+                  <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: '12px', color: 'var(--color-neutral-400)' }}>
+                    <span>{g && many && g.label ? `${g.label} group` : s.ages}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><CalendarBlank aria-hidden="true" />{s.dates}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><MapPin aria-hidden="true" />{s.venueName}</span>
+                  </span>
+                  {why ? <span style={{ fontSize: '12px', color: 'var(--color-alert)' }}>{why}</span> : null}
                 </span>
-                <span style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 14px', fontSize: '12px', color: 'var(--color-neutral-400)' }}>
-                  <span>{s.ages}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><CalendarBlank aria-hidden="true" />{s.dates}{s.classes?.length ? ` · ${s.classes.length} class${s.classes.length === 1 ? '' : 'es'}` : ''}</span>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><MapPin aria-hidden="true" />{s.venueName}</span>
-                </span>
-                {why ? <span style={{ fontSize: '12px', color: 'var(--color-alert)' }}>{why}</span> : null}
-              </span>
-            </label>
+              </label>
+              {count ? (
+                <div style={{ paddingLeft: '30px' }}>
+                  <GroupSchedules groups={shown} summary={g && many ? `${count} ${count === 1 ? 'class' : 'classes'} for the ${g.label} group` : undefined} />
+                </div>
+              ) : null}
+            </div>
           );
         })}
       </div>

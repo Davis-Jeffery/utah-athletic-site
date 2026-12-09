@@ -5,7 +5,7 @@ import { MapPin, CalendarBlank, Clock, Backpack, CalendarX, UserCircle, Check } 
 import { ORDER, REGION_ORDER } from '../data/site';
 import { orderOf } from '../../studio/shared/sections';
 import { fmtDate, tryoutsFor, readRegion, rememberRegion, sessionsFor, sessionLabel, money, priceOn, fmtDay } from '../lib/schedule';
-import { ACC, Field, ClassList, FormGuard, useSubmit, useToday } from './ui.jsx';
+import { ACC, Field, GroupSchedules, FormGuard, useSubmit, useToday } from './ui.jsx';
 
 const LEVELS = [['', 'All levels'], ...ORDER.map((k) => [k, null])];
 const seg = (on) => ({ background: on ? 'rgba(120,183,179,.16)' : 'transparent', color: on ? '#b5e1dd' : 'var(--color-neutral-300)', boxShadow: on ? 'inset 0 0 0 1px #78b7b3' : 'none' });
@@ -182,7 +182,7 @@ export default function TryoutsApp({ data }) {
                           <a href={s.mapUrl} target="_blank" rel="noopener" className="hv-link" style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'var(--color-neutral-300)' }}><MapPin color={ACC} aria-hidden="true" />{s.venueName}</a>
                           <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><Clock color={ACC} aria-hidden="true" />{l.text}</span>
                         </span>
-                        {s.classes.length ? <ClassList classes={s.classes} /> : null}
+                        {s.groups?.length ? <GroupSchedules groups={s.groups} /> : null}
                         {l.canJoin
                           ? <a href={s.url} {...(/^https?:/.test(s.url) ? { target: '_blank', rel: 'noopener' } : {})} className="hv-t14" style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', borderRadius: '8px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 14px/1 var(--font-body)' }}>Sign up for {s.name} →</a>
                           : <span style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', borderRadius: '8px', boxShadow: 'inset 0 0 0 1px var(--color-divider)', color: 'var(--color-neutral-400)', font: '500 14px/1 var(--font-body)' }}>{l.text}</span>}
