@@ -10,6 +10,7 @@ import { useToast } from '@sanity/ui/toast';
 import { AGE_OPTIONS, TIME_OPTIONS, fmtTime } from '../schemaTypes/helpers';
 import { PlaceSearch } from '../components/PlaceSearch';
 import { Cols, Field, Footer, FullPage, Problems, addDays, agesLabel, errText, ids, key, longDate } from './formParts';
+import { DuplicateDialog } from '../components/DuplicateDialog';
 
 const REGIONS = ['north', 'south', 'west'] as const;
 type RegionKey = (typeof REGIONS)[number];
@@ -74,6 +75,8 @@ export function Tryouts() {
   const [past, setPast] = useState(false);
   // The form that's open: a new tryout (program and region filled in, or copied `from` one) or `editing` one.
   const [form, setForm] = useState<null | { program?: ProgramKey; region?: RegionKey; from?: Tryout; editing?: Tryout }>(null);
+  // The tryout being duplicated with new dates, if any.
+  const [duplicating, setDuplicating] = useState<string | null>(null);
 
   const load = () => client.fetch<Omit<Data, 'tryouts'> & { tryouts: Raw[] }>(QUERY, { programs: PROGRAMS })
     .then((d) => setData({ ...d, tryouts: d.tryouts.map(normalize) })).catch(() => setData(null));
@@ -148,7 +151,7 @@ export function Tryouts() {
                             </Flex>
                             <Flex gap={1}>
                               <Button mode="ghost" fontSize={1} text="Change" onClick={() => setForm({ editing: t })} />
-                              <Button mode="bleed" fontSize={1} text="Copy" title="Start a new tryout with the same age groups and days" onClick={() => setForm({ from: t })} />
+                              <Button mode="bleed" fontSize={1} text="Duplicate" title="Copy it with every day moved to new dates (e.g. next year)" onClick={() => setDuplicating(t._id)} />
                               <Button mode="bleed" tone="critical" fontSize={1} text="Delete" onClick={() => remove(t)} />
                             </Flex>
                           </Flex>
@@ -180,6 +183,7 @@ export function Tryouts() {
         ))}
       </Stack>
 
+      {duplicating ? <DuplicateDialog id={duplicating} onClose={() => setDuplicating(null)} onDone={() => load()} /> : null}
       {form ? (
         <TryoutForm key={form.editing?._id ?? 'new'} data={data} start={form} drafted={form.editing ? drafts.has(`drafts.${form.editing._id}`) : false}
           onClose={() => setForm(null)} onSaved={() => { load(); setForm(null); }} />

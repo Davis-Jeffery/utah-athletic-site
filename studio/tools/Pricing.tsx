@@ -11,6 +11,7 @@ import { IntentLink } from 'sanity/router';
 import { Badge, Box, Button, Card, Checkbox, Flex, Heading, Stack, Text, TextInput } from '@sanity/ui';
 import { useToast } from '@sanity/ui/toast';
 import { AgeGroupForm, FeeForm, REGIONS, SessionForm, type AgeTab, type Fee, type RegionKey, type Session } from './pricingDialogs';
+import { DuplicateDialog } from '../components/DuplicateDialog';
 
 /** One editable price: where it lives in Sanity and what it is now (null: not set). */
 type Price = { id: string; doc: string; path: string; value: number | null; required: boolean; empty?: string };
@@ -82,6 +83,8 @@ export function Pricing() {
   // (new, copied `from` another, or `editing` one).
   const [adding, setAdding] = useState<null | { program: string; tab?: AgeTab } | { fee: Fee; program: string; region: RegionKey } | { kind: Session['_type']; from?: Session; editing?: Session }>(null);
 
+  // The session being duplicated with new dates, if any.
+  const [duplicating, setDuplicating] = useState<string | null>(null);
   const load = () => client.fetch<Data>(QUERY).then(setData).catch(() => setData(null));
   useEffect(() => { load(); }, [client]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -275,7 +278,7 @@ export function Pricing() {
                             {kind === 'recSession' ? <td style={td}>{earlyText(s)}</td> : null}
                             <td style={{ ...td, whiteSpace: 'nowrap' }}>
                               <Flex gap={1}>
-                                <Button mode="bleed" fontSize={1} text="Copy" title="Start a new session with the same details" onClick={() => setAdding({ kind, from: s })} />
+                                <Button mode="bleed" fontSize={1} text="Duplicate" title="Copy it with every date moved to new dates (e.g. next year)" onClick={() => setDuplicating(s._id)} />
                                 {/* Classes, status and anything else: the full session. */}
                                 <Button as={IntentLink} intent="edit" params={{ id: s._id, type: s._type }} mode="bleed" fontSize={1} text="Open" />
                               </Flex>
@@ -341,6 +344,7 @@ export function Pricing() {
             regions={regionOpts} venues={data.venues.map((v) => ({ value: v._id, label: v.name }))} onClose={close} onDone={() => done(adding.editing?._id)} />
         );
       })()}
+      {duplicating ? <DuplicateDialog id={duplicating} onClose={() => setDuplicating(null)} onDone={() => load()} /> : null}
     </Box>
   );
 }

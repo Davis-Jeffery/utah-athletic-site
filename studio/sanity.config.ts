@@ -9,6 +9,7 @@ import { Registrations } from './tools/Registrations';
 import { StartHere } from './tools/StartHere';
 import { Pricing } from './tools/Pricing';
 import { Tryouts } from './tools/Tryouts';
+import { DUPLICABLE_TYPES, DuplicateWithDatesAction } from './components/DuplicateDialog';
 import { CalendarIcon } from '@sanity/icons/Calendar';
 import { TagIcon } from '@sanity/icons/Tag';
 import { HomeIcon } from '@sanity/icons/Home';
@@ -52,7 +53,9 @@ export default defineConfig({
         ? actions.filter((a) => ['publish', 'discardChanges', 'restore'].includes(a.action ?? ''))
         : schemaType === 'submission' ? actions.filter((a) => a.action === 'delete')
           : schemaType === 'futuresRegistration' || schemaType === 'emailBroadcast' ? []
-            : actions,
+            // Sessions, tryouts and tournaments can also be copied with every date moved (DuplicateDialog).
+            : DUPLICABLE_TYPES.has(schemaType) ? [...actions, DuplicateWithDatesAction]
+              : actions,
     newDocumentOptions: (items) => items.filter((i) => !FIXED_TYPES.has(i.templateId) && !SITE_CREATED_TYPES.has(i.templateId)),
   },
 });
