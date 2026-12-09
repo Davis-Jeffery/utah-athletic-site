@@ -236,6 +236,12 @@ export function futuresConfirmation(r: FuturesPaid): Email {
     '{Parent first name}': first(r.parentName), '{Parent full name}': r.parentName?.trim() || 'there', '{Player}': andList(players), '{Player first name}': andList(players.map(first)),
     '{Session}': sessions.length === 1 ? sessions[0] : `${sessions.length} sessions`, '{Dates}': one?.dates, '{Where}': one?.where, '{Paid}': usd(r.total),
   });
+  // The wording is written for one player ("{Player} is registered"): with siblings, "Ana and Ben are".
+  if (players.length > 1) {
+    const names = [andList(players), andList(players.map(first))];
+    const plural = (s: string) => names.reduce((x, n) => x.replaceAll(`${n} is `, `${n} are `).replace(new RegExp(`${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} is$`), `${n} are`), s);
+    t.subject = plural(t.subject); t.preview = plural(t.preview); t.heading = plural(t.heading);
+  }
   return {
     subject: t.subject,
     ...render({
