@@ -42,48 +42,81 @@ function sessionType(o: { name: string; title: string; program: string; icon: ty
           return typeof min === 'number' && typeof max === 'number' && max < min ? 'Must be the same as or older than the youngest.' : true;
         }),
       }),
-      defineField({ name: 'cost', title: o.classes ? 'Cost ($)' : 'Regular price ($)', type: 'number', validation: (r) => r.required().min(0) }),
-      // Early bird: Recreation only (Futures charges its one price at checkout).
-      ...(o.classes ? [] : earlyBird()),
+      // Recreation: one price (with an optional early bird) and a registration link elsewhere.
+      ...(o.classes ? [] : [
+        defineField({ name: 'cost', title: 'Regular price ($)', type: 'number', validation: (r) => r.required().min(0) }),
+        ...earlyBird(),
+      ]),
       date('registrationOpens', 'Registration opens'),
       date('registrationCloses', 'Registration closes', undefined, ['registrationOpens', 'open date']),
-      date('start', o.classes ? 'First class' : 'Season starts'),
-      date('end', o.classes ? 'Last class' : 'Season ends', 'The session drops off the site after this day.', ['start', 'start date']),
+      date('start', o.classes ? 'First class' : 'Season starts', o.classes ? 'The first class in any age group.' : undefined),
+      date('end', o.classes ? 'Last class' : 'Season ends', o.classes ? 'The last class in any age group. The session drops off the site after this day.' : 'The session drops off the site after this day.', ['start', 'start date']),
       defineField({
         name: 'status', title: 'Registration status', type: 'string', initialValue: 'auto', description: STATUS_HELP,
         options: { list: [{ title: 'Automatic', value: 'auto' }, ...o.statuses], layout: 'radio', direction: 'horizontal' },
         validation: (r) => r.required(),
       }),
       ...(o.classes
-        ? [defineField({ name: 'capacity', title: 'Spots', type: 'number', description: 'Optional. When this many families have paid, the session switches to Full by itself. Leave empty for no limit.', validation: (r) => r.min(1).integer() })]
-        // Futures registers on the site with Stripe; Recreation still uses Ollie.
-        : [link('registerUrl', 'Registration link', { description: `Optional. Leave empty to use the ${o.program} program's Default Ollie link.` })]),
-      ...(o.classes
+        // Futures registers on the site with Stripe (studio/shared/futuresPricing.ts).
         ? [defineField({
-          name: 'classes', title: 'Classes', type: 'array',
-          description: 'Each class in this session. Add as many as you need; they show in date order.',
+          name: 'groups', title: 'Age groups', type: 'array',
+          description: 'One or more groups, each with its own ages, price, spots and class times, e.g. U4 to U5 on Wednesdays at 4:00 and U6 to U8 at 5:15. A session for everyone is one group with no ages. The registration form puts each player in their group from their birth date.',
+          validation: (r) => r.required().min(1).custom((rows: any) => {
+            const list = (rows ?? []).filter((x: any) => typeof x?.minAge === 'number' && typeof x?.maxAge === 'number');
+            if ((rows ?? []).length > 1 && list.length < rows.length) return 'With more than one group, give every group its ages.';
+            for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+              if (list[i].minAge <= list[j].maxAge && list[j].minAge <= list[i].maxAge) return 'Two groups cover the same age group.';
+            }
+            return true;
+          }),
           of: [defineArrayMember({
-            type: 'object', name: 'class',
+            type: 'object', name: 'group',
             fields: [
-              defineField({ name: 'date', title: 'Date', type: 'date', options: { dateFormat: 'ddd, MMM D, YYYY' }, validation: (r) => r.required() }),
-              defineField({ name: 'startTime', title: 'Starts', type: 'string', options: { list: TIME_OPTIONS }, validation: (r) => r.required() }),
-              defineField({ name: 'endTime', title: 'Ends', type: 'string', options: { list: TIME_OPTIONS }, validation: (r) => r.required().custom(afterStart) }),
-              str('note', 'Note', { description: 'Optional, e.g. "Picture day" or "No class: Thanksgiving".' }),
+              defineField({ name: 'minAge', title: 'Youngest', type: 'number', options: { list: AGE_OPTIONS }, description: 'Leave both empty for everyone the session takes.' }),
+              defineField({ name: 'maxAge', title: 'Oldest', type: 'number', options: { list: AGE_OPTIONS }, validation: (r) => r.custom((max, ctx) => {
+                const min = (ctx.parent as { minAge?: number } | undefined)?.minAge;
+                if ((typeof min === 'number') !== (typeof max === 'number')) return 'Pick both ages, or neither.';
+                return typeof min === 'number' && typeof max === 'number' && max < min ? 'Must be the same as or older than the youngest.' : true;
+              }) }),
+              defineField({ name: 'cost', title: 'Price ($)', type: 'number', validation: (r) => r.required().min(0) }),
+              defineField({ name: 'capacity', title: 'Spots', type: 'number', description: 'Optional. When this many players have paid, this group switches to Full by itself. Leave empty for no limit.', validation: (r) => r.min(1).integer() }),
+              defineField({ name: 'full', title: 'Full', type: 'boolean', initialValue: false, description: 'Set by the website when the spots are taken. Turn it on or off to override.' }),
+              defineField({
+                name: 'classes', title: 'Classes', type: 'array', validation: (r) => r.required().min(1),
+                description: "This group's classes. They show in date order.",
+                of: [defineArrayMember({
+                  type: 'object', name: 'class',
+                  fields: [
+                    defineField({ name: 'date', title: 'Date', type: 'date', options: { dateFormat: 'ddd, MMM D, YYYY' }, validation: (r) => r.required() }),
+                    defineField({ name: 'startTime', title: 'Starts', type: 'string', options: { list: TIME_OPTIONS }, validation: (r) => r.required() }),
+                    defineField({ name: 'endTime', title: 'Ends', type: 'string', options: { list: TIME_OPTIONS }, validation: (r) => r.required().custom(afterStart) }),
+                    str('note', 'Note', { description: 'Optional, e.g. "Picture day" or "No class: Thanksgiving".' }),
+                  ],
+                  preview: {
+                    select: { date: 'date', start: 'startTime', end: 'endTime', note: 'note' },
+                    prepare: ({ date, start, end, note }) => ({ title: date ?? 'Pick a date', subtitle: [start && `${fmtTime(start)} to ${fmtTime(end)}`, note].filter(Boolean).join(' · ') }),
+                  },
+                })],
+              }),
             ],
             preview: {
-              select: { date: 'date', start: 'startTime', end: 'endTime', note: 'note' },
-              prepare: ({ date, start, end, note }) => ({ title: date ?? 'Pick a date', subtitle: [start && `${fmtTime(start)} to ${fmtTime(end)}`, note].filter(Boolean).join(' · ') }),
+              select: { min: 'minAge', max: 'maxAge', cost: 'cost', capacity: 'capacity', full: 'full', classes: 'classes' },
+              prepare: ({ min, max, cost, capacity, full, classes }: any) => ({
+                title: typeof min === 'number' && typeof max === 'number' ? (min === max ? `U${min}` : `U${min} to U${max}`) : 'Everyone',
+                subtitle: [typeof cost === 'number' ? `$${cost}` : 'No price', `${classes?.length ?? 0} classes`, capacity && `${capacity} spots`, full && 'Full'].filter(Boolean).join(' · '),
+              }),
             },
           })],
         })]
-        : []),
+        // Recreation still registers on its region's own site (Ollie).
+        : [link('registerUrl', 'Registration link', { description: `Optional. Leave empty to use the ${o.program} program's Default Ollie link.` })]),
     ],
     orderings: [{ title: 'Start date', name: 'start', by: [{ field: 'start', direction: 'asc' }] }],
     preview: {
-      select: { name: 'name', region: 'region', start: 'start', end: 'end', cost: 'cost', venue: 'venue.name' },
-      prepare: ({ name, region, start, end, cost, venue }) => ({
+      select: { name: 'name', region: 'region', start: 'start', end: 'end', cost: 'cost', g0: 'groups.0.cost', venue: 'venue.name' },
+      prepare: ({ name, region, start, end, cost: rec, g0, venue }) => ({
         title: name,
-        subtitle: [label(REGION_OPTIONS, region), start && `${start} to ${end ?? '?'}`, typeof cost === 'number' && `$${cost}`, venue].filter(Boolean).join(' · '),
+        subtitle: [label(REGION_OPTIONS, region), start && `${start} to ${end ?? '?'}`, typeof (rec ?? g0) === 'number' && `$${rec ?? g0}`, venue].filter(Boolean).join(' · '),
       }),
     },
   });

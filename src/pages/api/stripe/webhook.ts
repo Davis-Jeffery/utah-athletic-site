@@ -1,21 +1,35 @@
 // POST /api/stripe/webhook: Stripe tells us how a Futures payment went.
-// Paid: mark the registration paid, email the family and the Futures leaders, and set the session
-// to Full when its spots are taken. Expired: free the held spot. Refunded: mark it refunded.
+// Paid: mark every registration in the checkout paid, email the family once and each region's Futures
+// leaders, and set sessions to Full when their spots are taken. Expired: free the held spots.
+// Refunded: mark them refunded.
 // Set up in Stripe > Developers > Webhooks with these events: checkout.session.completed,
 // checkout.session.async_payment_succeeded, checkout.session.async_payment_failed,
 // checkout.session.expired, charge.refunded.
 import type { APIRoute } from 'astro';
 import Stripe from 'stripe';
-import { brandEmails, env, futuresConfirmation, futuresStaffNotice, json, recipients, sanity, sendEmail } from '../../../lib/server';
+import { brandEmails, env, futuresConfirmation, futuresStaffNotice, json, recipients, sanity, sendEmail, type FuturesItem } from '../../../lib/server';
 import { fmtDate, fmtRange } from '../../../lib/schedule';
+import { groupAges } from '../../../../studio/shared/futuresPricing';
 
 export const prerender = false;
 
 type Registration = {
-  _id: string; _rev: string; payment: string; playerFirst: string; playerLast: string; birthDate: string; gender: string;
-  parentName: string; email: string; phone: string; medical?: string; emergencyName: string; emergencyPhone: string; amount: number;
-  session?: { _id: string; name: string; region: string; start: string; end: string; capacity?: number; venue?: string; address?: string; classes?: { date: string; startTime: string; note?: string }[] };
+  _id: string; _rev: string; payment: string; playerFirst: string; playerLast: string; birthDate: string; gender: string; ageGroup?: string;
+  parentName: string; email: string; phone: string; medical?: string; emergencyName: string; emergencyPhone: string;
+  amount: number; listPrice?: number; savings?: number; groupKey?: string;
+  session?: {
+    _id: string; name: string; region: string; start: string; end: string; venue?: string; address?: string;
+    // Age groups, each with its own spots and classes. Sessions saved before age groups have one list.
+    groups?: { _key: string; minAge?: number; maxAge?: number; capacity?: number; classes?: Klass[] }[] | null; capacity?: number; classes?: Klass[];
+  };
 };
+type Klass = { date: string; startTime: string; note?: string };
+const LEGACY = 'all';
+
+// A checkout pays for every registration with its orderId. Checkouts from before multi-session
+// registration carry one registrationId instead.
+const ORDER = `*[_type == "futuresRegistration" && (($order != "" && orderId == $order) || _id == $reg)]`;
+const keys = (m: Stripe.Metadata | null | undefined, ref?: string | null) => ({ order: m?.orderId ?? '', reg: m?.registrationId ?? (m?.orderId ? '' : ref ?? '') });
 
 export const POST: APIRoute = async ({ request }) => {
   const key = env('STRIPE_SECRET_KEY'), secret = env('STRIPE_WEBHOOK_SECRET');
@@ -34,68 +48,95 @@ export const POST: APIRoute = async ({ request }) => {
     case 'checkout.session.async_payment_succeeded': {
       const c = event.data.object;
       if (c.payment_status !== 'paid') break; // a delayed method; async_payment_succeeded follows
-      await markPaid(c.metadata?.registrationId ?? c.client_reference_id ?? '', c);
+      await markPaid(keys(c.metadata, c.client_reference_id), c);
       break;
     }
     case 'checkout.session.async_payment_failed':
     case 'checkout.session.expired': {
-      // Only a registration still pending changes, so a late event never undoes a payment.
-      const id = event.data.object.metadata?.registrationId;
-      const r = id && (await db.fetch<string | null>(`*[_id == $id && payment == "pending"][0]._rev`, { id }));
-      if (id && r) await db.patch(id).ifRevisionId(r).set({ payment: event.type.endsWith('expired') ? 'expired' : 'failed' }).commit().catch(() => {});
+      // Only registrations still pending change, so a late event never undoes a payment.
+      const c = event.data.object;
+      const pending = await db.fetch<{ _id: string; _rev: string }[]>(`${ORDER}[payment == "pending"]{ _id, _rev }`, keys(c.metadata, c.client_reference_id));
+      const to = event.type.endsWith('expired') ? 'expired' : 'failed';
+      for (const r of pending) await db.patch(r._id).ifRevisionId(r._rev).set({ payment: to }).commit().catch(() => {});
       break;
     }
     case 'charge.refunded': {
+      // A full refund marks every registration in the payment refunded. A partial refund marks them
+      // partly refunded: staff see in Stripe which session it was for.
       const ch = event.data.object;
       const pi = typeof ch.payment_intent === 'string' ? ch.payment_intent : ch.payment_intent?.id;
-      const id = await db.fetch<string | null>(`*[_type == "futuresRegistration" && stripePaymentIntent == $pi][0]._id`, { pi });
-      if (id) await db.patch(id).set({ payment: ch.amount_refunded >= ch.amount ? 'refunded' : 'partiallyRefunded', refundedAt: new Date().toISOString() }).commit();
+      const ids = await db.fetch<string[]>(`*[_type == "futuresRegistration" && stripePaymentIntent == $pi]._id`, { pi });
+      const tx = db.transaction();
+      for (const id of ids) tx.patch(id, (p) => p.set({ payment: ch.amount_refunded >= ch.amount ? 'refunded' : 'partiallyRefunded', refundedAt: new Date().toISOString() }));
+      if (ids.length) await tx.commit();
       break;
     }
   }
   return json({ received: true });
 
-  async function markPaid(id: string, c: Stripe.Checkout.Session) {
-    const reg = await db.fetch<Registration | null>(
-      `*[_id == $id][0]{ ..., "session": session->{ _id, name, region, start, end, capacity, "venue": venue->name, "address": venue->address, classes } }`,
-      { id },
+  async function markPaid(k: { order: string; reg: string }, c: Stripe.Checkout.Session) {
+    const all = await db.fetch<Registration[]>(
+      `${ORDER}{ ..., "session": session->{ _id, name, region, start, end, capacity, "venue": venue->name, "address": venue->address, classes, groups[]{ _key, minAge, maxAge, capacity, classes } } } | order(playerFirst asc, session.start asc)`,
+      k,
     );
-    if (!reg || reg.payment === 'paid') return; // unknown, or already handled (Stripe retries)
-    // ifRevisionId: if two deliveries of this event race, only one marks it paid and sends the emails.
-    const ok = await db.patch(id).ifRevisionId(reg._rev).set({
-      payment: 'paid', paidAt: new Date().toISOString(), amountPaid: (c.amount_total ?? 0) / 100,
-      stripePaymentIntent: typeof c.payment_intent === 'string' ? c.payment_intent : c.payment_intent?.id,
-    }).commit().then(() => true, () => false);
-    if (!ok) return;
+    const paidAt = new Date().toISOString(), total = (c.amount_total ?? 0) / 100;
+    const pi = typeof c.payment_intent === 'string' ? c.payment_intent : c.payment_intent?.id;
+    // ifRevisionId: if two deliveries of this event race, each registration is marked (and emailed) once.
+    const done: Registration[] = [];
+    for (const r of all.filter((x) => x.payment !== 'paid')) {
+      const ok = await db.patch(r._id).ifRevisionId(r._rev).set({
+        payment: 'paid', paidAt, amountPaid: all.length === 1 ? total : r.amount, stripePaymentIntent: pi,
+      }).commit().then(() => true, () => false);
+      if (ok) done.push(r);
+    }
+    if (!done.length) return; // unknown, or already handled (Stripe retries)
 
-    const s = reg.session;
-    const region = s ? s.region[0].toUpperCase() + s.region.slice(1) : '';
-    const leads = s ? await recipients({ program: 'futures', region: s.region }) : [];
-    const r = {
-      parentName: reg.parentName, player: `${reg.playerFirst} ${reg.playerLast}`,
-      session: s ? `${s.name} · ${region}` : 'Futures', dates: s && fmtRange(s.start, s.end),
-      where: s?.venue && `${s.venue}${s.address ? `, ${s.address}` : ''}`, paid: `$${(c.amount_total ?? 0) / 100}`,
-      classes: (s?.classes ?? []).slice().sort((a, b) => a.date.localeCompare(b.date)).map((x) => `${fmtDate(x.date)}, ${clock(x.startTime)}${x.note ? ` (${x.note})` : ''}`),
-      contact: leads[0]?.role === 'Main office' ? undefined : leads[0],
-      birthDate: reg.birthDate, gender: reg.gender, email: reg.email, phone: reg.phone, medical: reg.medical,
-      emergency: `${reg.emergencyName}, ${reg.emergencyPhone}`,
+    // The player's age group of the session (its classes and spots); older sessions have one list.
+    const groupOf = (r: Registration) => r.session?.groups?.find((g) => g._key === r.groupKey);
+    const item = (r: Registration): FuturesItem => {
+      const s = r.session, g = groupOf(r);
+      const label = g && (s?.groups?.length ?? 0) > 1 ? groupAges(g) : null;
+      return {
+        player: `${r.playerFirst} ${r.playerLast}`, ageGroup: r.ageGroup, session: s ? `${s.name} · ${s.region[0].toUpperCase()}${s.region.slice(1)}${label ? ` · ${label}` : ''}` : 'Futures',
+        dates: s && fmtRange(s.start, s.end), where: s?.venue && `${s.venue}${s.address ? `, ${s.address}` : ''}`,
+        classes: (g?.classes ?? s?.classes ?? []).slice().sort((a, b) => a.date.localeCompare(b.date)).map((x) => `${fmtDate(x.date)}, ${clock(x.startTime)}${x.note ? ` (${x.note})` : ''}`),
+        listPrice: r.listPrice ?? r.amount, savings: r.savings ?? 0, paid: all.length === 1 ? total : r.amount,
+        birthDate: r.birthDate, gender: r.gender, medical: r.medical,
+      };
     };
+    const head = done[0];
+    const family = { parentName: head.parentName, email: head.email, phone: head.phone, emergency: `${head.emergencyName}, ${head.emergencyPhone}` };
+    const items = done.map(item);
+    const sum = (xs: FuturesItem[], k: 'paid' | 'savings') => Math.round(xs.reduce((a, i) => a + i[k], 0) * 100) / 100;
 
     await brandEmails();
-    await sendEmail({ to: [reg.email], replyTo: leads[0]?.email, ...futuresConfirmation(r) });
-    if (s) {
-      await sendEmail({ to: leads.map((p) => p.email), replyTo: reg.email, ...futuresStaffNotice(r) });
+    // The family: one email for the whole checkout, from the first region's Futures contact.
+    const regions = [...new Set(done.map((r) => r.session?.region).filter((x): x is string => !!x))];
+    const firstLeads = regions[0] ? await recipients({ program: 'futures', region: regions[0] }) : [];
+    await sendEmail({ to: [head.email], replyTo: firstLeads[0]?.email, ...futuresConfirmation({ ...family, items, total: sum(items, 'paid'), savings: sum(items, 'savings'), contact: firstLeads[0]?.role === 'Main office' ? undefined : firstLeads[0] }) });
+    // Staff: each region's Futures leaders get the registrations in their region.
+    for (const region of regions) {
+      const mine = done.filter((r) => r.session?.region === region).map(item);
+      const leads = region === regions[0] ? firstLeads : await recipients({ program: 'futures', region });
+      await sendEmail({ to: leads.map((p) => p.email), replyTo: head.email, ...futuresStaffNotice({ ...family, items: mine, total: sum(mine, 'paid'), savings: sum(mine, 'savings') }) });
+    }
 
-      // Full once paid registrations reach the session's spots. Patches the draft too, if one is open.
-      if (s.capacity) {
-        const paid = await db.fetch<number>(`count(*[_type == "futuresRegistration" && session._ref == $sid && payment == "paid"])`, { sid: s._id });
-        if (paid >= s.capacity) {
-          const draft = `drafts.${s._id}`;
-          const tx = db.transaction().patch(s._id, (p) => p.set({ status: 'full' }));
-          if (await db.fetch(`defined(*[_id == $draft][0]._id)`, { draft }, { perspective: 'raw' })) tx.patch(draft, (p) => p.set({ status: 'full' }));
-          await tx.commit();
-        }
-      }
+    // An age group is Full once its paid registrations reach its spots (a session saved before age
+    // groups: the session). Patches the draft too, if one is open.
+    const filled = new Map<string, { s: NonNullable<Registration['session']>; key: string; capacity: number }>();
+    for (const r of done) {
+      const s = r.session, g = groupOf(r);
+      const capacity = s?.groups?.length ? g?.capacity : s?.capacity;
+      if (s && capacity) filled.set(`${s._id}:${g?._key ?? LEGACY}`, { s, key: g?._key ?? LEGACY, capacity });
+    }
+    for (const { s, key: gk, capacity } of filled.values()) {
+      const paid = await db.fetch<number>(`count(*[_type == "futuresRegistration" && session._ref == $sid && coalesce(groupKey, "${LEGACY}") == $gk && payment == "paid"])`, { sid: s._id, gk });
+      if (paid < capacity) continue;
+      const set = s.groups?.length ? { [`groups[_key=="${gk}"].full`]: true } : { status: 'full' };
+      const draft = `drafts.${s._id}`;
+      const tx = db.transaction().patch(s._id, (p) => p.set(set));
+      if (await db.fetch(`defined(*[_id == $draft][0]._id)`, { draft }, { perspective: 'raw' })) tx.patch(draft, (p) => p.set(set));
+      await tx.commit();
     }
   }
 };

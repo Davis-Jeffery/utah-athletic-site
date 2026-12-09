@@ -185,6 +185,15 @@ export type PriceNow = { cost: number; regular?: number; ends?: string };
 export function priceOn(x: Price, today: string): PriceNow {
   return x.earlyCost != null && x.earlyEnds && today <= x.earlyEnds ? { cost: x.earlyCost, regular: x.cost, ends: x.earlyEnds } : { cost: x.cost };
 }
+/** A session's price on the visitor's date. With Futures age groups, the lowest of their prices, with
+ *  `from` when they differ (the card lists each under it); else priceOn. */
+export function sessionPriceOn(s: Price & { groups?: { cost: number }[] | null }, today: string): PriceNow & { from: boolean } {
+  if (s.groups?.length) {
+    const costs = s.groups.map((a) => a.cost);
+    return { cost: Math.min(...costs), from: new Set(costs).size > 1 };
+  }
+  return { ...priceOn(s, today), from: false };
+}
 /** The lowest of several prices on the visitor's date ("from" when they differ); null for none. */
 export function lowestPrice(items: Price[] | undefined, today: string): (PriceNow & { from: boolean }) | null {
   if (!items?.length) return null;

@@ -4,7 +4,7 @@
 // unpublished changes gets the same change in its draft, so publishing that later doesn't undo it.
 import { useState } from 'react';
 import { useClient } from 'sanity';
-import { Box, Button, Card, Dialog, Flex, Select, Stack, Text, TextInput } from '@sanity/ui';
+import { Box, Button, Card, Checkbox, Dialog, Flex, Select, Stack, Text, TextInput } from '@sanity/ui';
 import { useToast } from '@sanity/ui/toast';
 import { AGE_OPTIONS, TIME_OPTIONS } from '../schemaTypes/helpers';
 import { Cols, DAYS, Field, Footer, FullPage, Label, Problems, addDays, agesLabel, errText, ids, key, longDate, weekday } from './formParts';
@@ -13,10 +13,13 @@ export const REGIONS = ['north', 'south', 'west'] as const;
 export type RegionKey = (typeof REGIONS)[number];
 export type AgeTab = { _key: string; minAge: number; maxAge: number; note?: string; prices?: Partial<Record<RegionKey, number>>; included?: unknown[]; notIncluded?: unknown[] };
 export type Session = {
-  _id: string; _type: 'recSession' | 'futuresSession'; name: string; region: RegionKey; start: string; end: string; cost: number; earlyCost?: number; earlyEnds?: string;
-  venue?: string; minAge?: number; maxAge?: number; registrationOpens?: string; registrationCloses?: string; registerUrl?: string; capacity?: number; status?: string;
-  classes?: { _key?: string; date: string; startTime: string; endTime: string; note?: string }[];
+  _id: string; _type: 'recSession' | 'futuresSession'; name: string; region: RegionKey; start: string; end: string; cost?: number; earlyCost?: number; earlyEnds?: string;
+  venue?: string; minAge?: number; maxAge?: number; registrationOpens?: string; registrationCloses?: string; registerUrl?: string; status?: string;
+  // Futures: age groups, each with its own price, spots and classes. `capacity` and `classes` are from sessions saved before age groups.
+  groups?: { _key: string; minAge?: number; maxAge?: number; cost: number; capacity?: number; full?: boolean; classes?: SessionClass[] }[];
+  capacity?: number; classes?: SessionClass[];
 };
+type SessionClass = { _key?: string; date: string; startTime: string; endTime: string; note?: string };
 type Opt = { value: string; label: string };
 
 
@@ -242,11 +245,42 @@ function EarlyFields({ early, ends, onEarly, onEnds }: { early: string; ends: st
 const KIND_LABEL = { recSession: 'Recreation', futuresSession: 'Futures' } as const;
 
 type ClassRow = { _key: string; date: string; startTime: string; endTime: string; note: string };
+// A Futures age group in the form: ages (empty: everyone), price, spots, Full, its own classes, and
+// the "add weekly classes" inputs for it.
+type GroupRow = {
+  _key: string; minAge: string; maxAge: string; cost: string; capacity: string; full: boolean; classes: ClassRow[];
+  day: string; startTime: string; endTime: string; wFrom: string; wThrough: string;
+};
 
 const STATUSES = {
   recSession: [['auto', 'Automatic (from the dates)'], ['open', 'Open'], ['closed', 'Closed'], ['full', 'Full']],
   futuresSession: [['auto', 'Automatic (from the dates)'], ['open', 'Open'], ['inseason', 'In season'], ['closed', 'Closed'], ['full', 'Full']],
 } as const;
+
+const sortClasses = (list: ClassRow[]) => [...list].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.startTime.localeCompare(b.startTime));
+const groupTitle = (g: GroupRow, i: number) => (g.minAge && g.maxAge ? agesLabel(Number(g.minAge), Number(g.maxAge)) : `Age group ${i + 1}`);
+
+// A session's age groups for the form. Editing keeps everything; copying keeps ages, prices, spots
+// and the weekly day and times (from each group's first class), but not the classes. A session saved
+// before age groups becomes one group.
+function groupRows(base: Session | undefined, copy: boolean): GroupRow[] {
+  type Src = { _key?: string; minAge?: number; maxAge?: number; cost?: number; capacity?: number; full?: boolean; classes?: SessionClass[] };
+  const src: Src[] = base?.groups?.length ? base.groups : base && (base.cost != null || base.classes?.length) ? [{ _key: key(), cost: base.cost, capacity: base.capacity, classes: base.classes }] : [];
+  const rows = src.map((g) => {
+    const first = [...(g.classes ?? [])].sort((a, b) => a.date.localeCompare(b.date))[0];
+    return {
+      _key: copy ? key() : g._key ?? key(), minAge: g.minAge != null ? String(g.minAge) : '', maxAge: g.maxAge != null ? String(g.maxAge) : '',
+      cost: g.cost != null ? String(g.cost) : '', capacity: g.capacity != null ? String(g.capacity) : '', full: !copy && !!g.full,
+      classes: copy ? [] : (g.classes ?? []).map((c) => ({ _key: c._key ?? key(), date: c.date, startTime: c.startTime, endTime: c.endTime, note: c.note ?? '' })),
+      day: first ? String(weekday(first.date)) : '', startTime: first?.startTime ?? '', endTime: first?.endTime ?? '', wFrom: '', wThrough: '',
+    };
+  });
+  return rows.length ? rows : [blankGroup()];
+}
+const blankGroup = (like?: GroupRow): GroupRow => ({
+  _key: key(), minAge: '', maxAge: '', cost: like?.cost ?? '', capacity: like?.capacity ?? '', full: false, classes: [],
+  day: like?.day ?? '', startTime: '', endTime: '', wFrom: like?.wFrom ?? '', wThrough: like?.wThrough ?? '',
+});
 
 export function SessionForm({ kind, from, editing, drafted, regions, venues, onClose, onDone }: {
   kind: Session['_type']; from?: Session; editing?: Session; drafted?: boolean; regions: Opt[]; venues: Opt[]; onClose: () => void; onDone: () => void;
@@ -256,79 +290,81 @@ export function SessionForm({ kind, from, editing, drafted, regions, venues, onC
   const futures = kind === 'futuresSession';
   // Editing fills in everything; copying fills in all but the name and dates.
   const base = editing ?? from;
-  const first = base?.classes?.[0];
   const [f, setF] = useState({
     name: editing?.name ?? '', region: base?.region ?? '', venue: base?.venue ?? '', minAge: base?.minAge != null ? String(base.minAge) : '', maxAge: base?.maxAge != null ? String(base.maxAge) : '',
     cost: base?.cost != null ? String(base.cost) : '', earlyCost: base?.earlyCost != null ? String(base.earlyCost) : '', earlyEnds: editing?.earlyEnds ?? '', registrationOpens: editing?.registrationOpens ?? '', registrationCloses: editing?.registrationCloses ?? '',
-    start: editing?.start ?? '', end: editing?.end ?? '', status: editing?.status ?? 'auto',
-    registerUrl: base?.registerUrl ?? '', capacity: base?.capacity != null ? String(base.capacity) : '',
-    // Futures "add weekly classes": day and times (copied from the first class of the session it copies) and a date range.
-    day: first ? String(weekday(first.date)) : '', startTime: first?.startTime ?? '', endTime: first?.endTime ?? '', wFrom: '', wThrough: '',
+    start: editing?.start ?? '', end: editing?.end ?? '', status: editing?.status ?? 'auto', registerUrl: base?.registerUrl ?? '',
   });
-  // Futures: every class in the session, edited one by one. The first and last class come from here.
-  const [classes, setClasses] = useState<ClassRow[]>(() => (editing?.classes ?? []).map((c) => ({ _key: c._key ?? key(), date: c.date, startTime: c.startTime, endTime: c.endTime, note: c.note ?? '' })));
+  // Futures: the age groups, each with its own price, spots and classes. The first and last class of all of them set the session's dates.
+  const [groups, setGroups] = useState<GroupRow[]>(() => (futures ? groupRows(base, !editing) : []));
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.FormEvent<HTMLInputElement | HTMLSelectElement>) => { const v = e.currentTarget.value; setF((x) => ({ ...x, [k]: v })); };
-  const setRow = (k: string, field: keyof ClassRow) => (e: React.FormEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const v = e.currentTarget.value;
-    setClasses((list) => list.map((c) => (c._key === k ? { ...c, [field]: v } : c)));
-  };
-  const sorted = [...classes].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.startTime.localeCompare(b.startTime));
-  const dated = sorted.filter((c) => c.date);
-  const start = futures ? dated[0]?.date ?? '' : f.start;
-  const end = futures ? dated.at(-1)?.date ?? '' : f.end;
+  const setGroup = (k: string, patch: Partial<GroupRow> | ((g: GroupRow) => Partial<GroupRow>)) =>
+    setGroups((list) => list.map((g) => (g._key === k ? { ...g, ...(typeof patch === 'function' ? patch(g) : patch) } : g)));
 
-  // Adds a class every week on the chosen day between the two dates, skipping dates already in the list.
-  const weeklyReady = f.day !== '' && f.startTime && f.endTime && f.endTime > f.startTime && f.wFrom && f.wThrough && f.wThrough >= f.wFrom;
-  const weekly = weeklyReady ? weeklyClasses(f.wFrom, f.wThrough, Number(f.day), f.startTime, f.endTime) : [];
-  const addWeekly = () => setClasses((list) => [...list, ...weekly.filter((w) => !list.some((c) => c.date === w.date)).map((w) => ({ ...w, note: '' }))]);
-  // One more class: a week after the last one, at the same time (or the weekly times).
-  const addOne = () => setClasses((list) => {
-    const last = [...list].filter((c) => c.date).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
-    return [...list, { _key: key(), date: last ? addDays(last.date, 7) : f.wFrom, startTime: last?.startTime ?? f.startTime, endTime: last?.endTime ?? f.endTime, note: '' }];
+  const allDates = groups.flatMap((g) => g.classes.map((c) => c.date)).filter(Boolean).sort();
+  const start = futures ? allDates[0] ?? '' : f.start;
+  const end = futures ? allDates.at(-1) ?? '' : f.end;
+
+  const many = groups.length > 1;
+  const groupProblems = groups.flatMap((g, i) => {
+    const name = many ? `${groupTitle(g, i)}: ` : '';
+    const dated = g.classes.filter((c) => c.date);
+    const dupes = dated.filter((c, j) => dated.findIndex((x) => x.date === c.date && x.startTime === c.startTime) !== j);
+    return [
+      ...((g.minAge === '') !== (g.maxAge === '') ? [`${name}pick both ages, or neither.`] : g.minAge && Number(g.maxAge) < Number(g.minAge) ? [`${name}the oldest age must be the same as or older than the youngest.`] : []),
+      ...(many && !g.minAge ? [`${groupTitle(g, i)}: with more than one group, give every group its ages.`] : []),
+      ...(!(g.cost.trim() && Number(g.cost) >= 0) ? [`${name}enter a price.`] : []),
+      ...(g.capacity.trim() && !(Number.isInteger(Number(g.capacity)) && Number(g.capacity) >= 1) ? [`${name}spots must be a whole number.`] : []),
+      ...(!g.classes.length ? [`${name}add the classes: weekly, one at a time, or both.`] : []),
+      ...(g.classes.some((c) => !c.date || !c.startTime || !c.endTime) ? [`${name}every class needs a date, a start time and an end time.`] : []),
+      ...(g.classes.some((c) => c.startTime && c.endTime && c.endTime <= c.startTime) ? [`${name}a class ends before it starts.`] : []),
+      ...(dupes.length ? [`${name}${longDate(dupes[0].date)} is in the list twice.`] : []),
+    ].map((t) => t[0].toUpperCase() + t.slice(1));
   });
-
-  const dupes = dated.filter((c, i) => dated.findIndex((x) => x.date === c.date && x.startTime === c.startTime) !== i);
+  const overlap = groups.some((a, i) => groups.some((b, j) => j > i && a.minAge && b.minAge && Number(a.minAge) <= Number(b.maxAge) && Number(b.minAge) <= Number(a.maxAge)));
   const problems = [
     ...(!f.name.trim() ? ['Give it a name, e.g. "Spring 2027".'] : []),
     ...(!f.region ? ['Pick a region.'] : []),
     ...(!f.venue ? ['Pick a venue.'] : []),
-    ...(!(f.cost.trim() && Number(f.cost) >= 0) ? ['Enter a price.'] : []),
+    ...(futures ? [] : !(f.cost.trim() && Number(f.cost) >= 0) ? ['Enter a price.'] : []),
     ...(futures ? [] : earlyProblems(f.cost, f.earlyCost, f.earlyEnds)),
     ...(!f.registrationOpens || !f.registrationCloses ? ['Fill in when registration opens and closes.'] : []),
     ...(f.registrationOpens && f.registrationCloses && f.registrationCloses < f.registrationOpens ? ['Registration must close on or after it opens.'] : []),
     ...(futures
-      ? [
-        ...(!classes.length ? ['Add the classes: weekly, one at a time, or both.'] : []),
-        ...(classes.some((c) => !c.date || !c.startTime || !c.endTime) ? ['Every class needs a date, a start time and an end time.'] : []),
-        ...(classes.some((c) => c.startTime && c.endTime && c.endTime <= c.startTime) ? ['A class ends before it starts.'] : []),
-        ...(dupes.length ? [`${longDate(dupes[0].date)} is in the list twice.`] : []),
-      ]
+      ? [...groupProblems, ...(overlap ? ['Two age groups cover the same age.'] : [])]
       : [
         ...(!f.start || !f.end ? ['Fill in when the season starts and ends.'] : []),
         ...(f.start && f.end && f.end < f.start ? ['The season must end on or after it starts.'] : []),
       ]),
     ...((f.minAge === '') !== (f.maxAge === '') ? ['Pick both ages, or neither to use the program\'s ages.'] : f.minAge && Number(f.maxAge) < Number(f.minAge) ? ['The oldest age must be the same as or older than the youngest.'] : []),
     ...(f.registerUrl.trim() && !/^https?:\/\/\S+$/.test(f.registerUrl.trim()) ? ['The registration link must start with https://.'] : []),
-    ...(f.capacity.trim() && !(Number.isInteger(Number(f.capacity)) && Number(f.capacity) >= 1) ? ['Spots must be a whole number.'] : []),
   ];
-  const touched = !!(editing || f.name || f.registrationOpens || f.registrationCloses || f.start || f.end || classes.length);
+  const touched = !!(editing || f.name || f.registrationOpens || f.registrationCloses || f.start || f.end || groups.some((g) => g.classes.length));
 
   const save = async () => {
     setBusy(true);
     try {
       const fields = {
         name: f.name.trim(), region: f.region, venue: { _type: 'reference', _ref: f.venue },
-        cost: Number(f.cost), registrationOpens: f.registrationOpens, registrationCloses: f.registrationCloses, start, end, status: f.status,
+        registrationOpens: f.registrationOpens, registrationCloses: f.registrationCloses, start, end, status: f.status,
         ...(f.minAge ? { minAge: Number(f.minAge), maxAge: Number(f.maxAge) } : {}),
+        ...(futures ? {} : { cost: Number(f.cost) }),
         ...(!futures && f.registerUrl.trim() ? { registerUrl: f.registerUrl.trim() } : {}),
         ...(!futures && f.earlyCost.trim() ? { earlyCost: Number(f.earlyCost), earlyEnds: f.earlyEnds } : {}),
-        ...(futures && f.capacity.trim() ? { capacity: Number(f.capacity) } : {}),
-        ...(futures ? { classes: sorted.map(({ _key, date, startTime, endTime, note }) => ({ _key, _type: 'class', date, startTime, endTime, ...(note.trim() ? { note: note.trim() } : {}) })) } : {}),
+        ...(futures ? {
+          groups: [...groups].sort((a, b) => Number(a.minAge || 0) - Number(b.minAge || 0)).map((g) => ({
+            _key: g._key, _type: 'group', cost: Number(g.cost), full: g.full,
+            ...(g.minAge ? { minAge: Number(g.minAge), maxAge: Number(g.maxAge) } : {}),
+            ...(g.capacity.trim() ? { capacity: Number(g.capacity) } : {}),
+            classes: sortClasses(g.classes).map(({ _key, date, startTime, endTime, note }) => ({ _key, _type: 'class', date, startTime, endTime, ...(note.trim() ? { note: note.trim() } : {}) })),
+          })),
+        } : {}),
       };
       if (editing) {
-        // Optional fields left empty are cleared.
-        const cleared = [...(f.minAge ? [] : ['minAge', 'maxAge']), ...(futures ? (f.capacity.trim() ? [] : ['capacity']) : [...(f.registerUrl.trim() ? [] : ['registerUrl']), ...(f.earlyCost.trim() ? [] : ['earlyCost', 'earlyEnds'])])];
+        // Optional fields left empty are cleared; Futures sessions drop the single price, spots and
+        // classes they had before age groups. An age group's empty ages or spots are left out above.
+        const cleared = [...(f.minAge ? [] : ['minAge', 'maxAge']), ...(futures ? ['cost', 'capacity', 'classes', 'agePrices'] : [...(f.registerUrl.trim() ? [] : ['registerUrl']), ...(f.earlyCost.trim() ? [] : ['earlyCost', 'earlyEnds'])])];
         const tx = client.transaction();
         for (const id of ids(editing._id, drafted)) tx.patch(id, (p) => p.set(fields).unset(cleared));
         await tx.commit({ visibility: 'sync' });
@@ -343,25 +379,23 @@ export function SessionForm({ kind, from, editing, drafted, regions, venues, onC
     }
   };
 
-  const ageSelect = (k: 'minAge' | 'maxAge') => (
-    <Select value={f[k]} onChange={set(k)}><option value="">Program's ages</option>{AGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.title}</option>)}</Select>
-  );
-  const timeOptions = [<option key="" value="">Pick</option>, ...TIME_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.title}</option>)];
+  const ageOptions = (empty: string) => [<option key="" value="">{empty}</option>, ...AGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.title}</option>)];
+  const ageSelect = (k: 'minAge' | 'maxAge') => <Select value={f[k]} onChange={set(k)}>{ageOptions('Program\'s ages')}</Select>;
 
   return (
     <Dialog id="session" header={editing ? `${KIND_LABEL[kind]}: ${editing.name}` : from ? `Copy "${from.name}" as a new ${KIND_LABEL[kind]} session` : `Add a ${KIND_LABEL[kind]} session`} onClose={busy ? undefined : onClose} width={2}
       footer={<Footer busy={busy} ok={problems.length === 0} label={editing ? 'Save changes' : 'Publish session'} onClose={onClose} onSave={save} full={editing ? <FullPage id={editing._id} type={kind} /> : null} />}>
       <Box padding={4}>
         <Stack gap={4}>
-          <Field label="Name" hint={futures ? 'e.g. "Spring 2027, Saturday mornings".' : 'e.g. "Spring 2027".'}><TextInput value={f.name} onChange={set('name')} /></Field>
+          <Field label="Name" hint={futures ? 'e.g. "Spring 2027".' : 'e.g. "Spring 2027".'}><TextInput value={f.name} onChange={set('name')} /></Field>
           <Cols>
             <Field label="Region"><Select value={f.region} onChange={set('region')}><option value="">Pick</option>{regions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select></Field>
             <Field label="Venue" hint="Not listed? Add it under Venues first."><Select value={f.venue} onChange={set('venue')}><option value="">Pick</option>{venues.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</Select></Field>
           </Cols>
           <Cols>
-            <Field label={futures ? 'Price ($)' : 'Regular price ($)'}><TextInput inputMode="decimal" value={f.cost} onChange={set('cost')} /></Field>
-            <Field label="Youngest">{ageSelect('minAge')}</Field>
-            <Field label="Oldest">{ageSelect('maxAge')}</Field>
+            {futures ? null : <Field label="Regular price ($)"><TextInput inputMode="decimal" value={f.cost} onChange={set('cost')} /></Field>}
+            <Field label={futures ? 'Youngest in the session' : 'Youngest'}>{ageSelect('minAge')}</Field>
+            <Field label={futures ? 'Oldest in the session' : 'Oldest'}>{ageSelect('maxAge')}</Field>
           </Cols>
           {futures ? null : <EarlyFields early={f.earlyCost} ends={f.earlyEnds} onEarly={(v) => setF((x) => ({ ...x, earlyCost: v }))} onEnds={(v) => setF((x) => ({ ...x, earlyEnds: v }))} />}
           <Cols>
@@ -376,40 +410,17 @@ export function SessionForm({ kind, from, editing, drafted, regions, venues, onC
             </Field>
           ) : null}
           {futures ? (
-            <>
-              <Card padding={3} radius={2} border>
-                <Stack gap={3}>
-                  <Label>Classes</Label>
-                  <Text muted size={1}>Add a class every week, then remove or change any of them (e.g. a holiday), or add single classes. The first and last class set when the session runs; it drops off the site after the last class.</Text>
-                  <Cols min={120}>
-                    <Field label="Every"><Select value={f.day} onChange={set('day')}><option value="">Pick a day</option>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</Select></Field>
-                    <Field label="Starts"><Select value={f.startTime} onChange={set('startTime')}>{timeOptions}</Select></Field>
-                    <Field label="Ends"><Select value={f.endTime} onChange={set('endTime')}>{timeOptions}</Select></Field>
-                    <Field label="From"><TextInput type="date" value={f.wFrom} onChange={set('wFrom')} /></Field>
-                    <Field label="Through"><TextInput type="date" value={f.wThrough} onChange={set('wThrough')} /></Field>
-                  </Cols>
-                  <Flex gap={2} wrap="wrap">
-                    <Button mode="ghost" fontSize={1} text={weekly.length ? `Add ${weekly.length} weekly classes` : 'Add weekly classes'} disabled={!weekly.length} onClick={addWeekly} />
-                    <Button mode="ghost" fontSize={1} text="Add a class" onClick={addOne} />
-                  </Flex>
-                  {sorted.length ? (
-                    <Stack gap={2}>
-                      <Text size={1}>{dated.length} class{dated.length === 1 ? '' : 'es'}{start ? `, ${longDate(start)} to ${longDate(end)}` : ''}</Text>
-                      {sorted.map((c) => (
-                        <div key={c._key} style={{ display: 'grid', gridTemplateColumns: 'minmax(140px,1.2fr) minmax(100px,1fr) minmax(100px,1fr) minmax(120px,1.4fr) auto', gap: 8, alignItems: 'center' }}>
-                          <TextInput type="date" aria-label="Class date" value={c.date} onChange={setRow(c._key, 'date')} />
-                          <Select aria-label="Starts" value={c.startTime} onChange={setRow(c._key, 'startTime')}>{timeOptions}</Select>
-                          <Select aria-label="Ends" value={c.endTime} onChange={setRow(c._key, 'endTime')}>{timeOptions}</Select>
-                          <TextInput aria-label="Note" placeholder="Note (optional)" value={c.note} onChange={setRow(c._key, 'note')} />
-                          <Button mode="bleed" tone="critical" fontSize={1} text="Remove" onClick={() => setClasses((list) => list.filter((x) => x._key !== c._key))} />
-                        </div>
-                      ))}
-                    </Stack>
-                  ) : null}
-                </Stack>
-              </Card>
-              <Field label="Spots (optional)" hint="When this many families have paid, the session switches to Full by itself."><TextInput inputMode="numeric" value={f.capacity} onChange={set('capacity')} /></Field>
-            </>
+            <Stack gap={3}>
+              <Label>Age groups</Label>
+              <Text muted size={1}>
+                One group for everyone, or one per age group with its own price, spots and class times (e.g. U4 to U5 on Wednesdays at 4:00, U6 to U8 at 5:15). Families see a column per group, and each player is put in theirs from their birth date. {start ? `The session runs ${longDate(start)} to ${longDate(end)}, from the first and last class of any group.` : ''}
+              </Text>
+              {groups.map((g, i) => (
+                <GroupEditor key={g._key} g={g} title={many ? groupTitle(g, i) : 'Everyone'} many={many} editing={!!editing} ageOptions={ageOptions}
+                  onChange={(patch) => setGroup(g._key, patch)} onRemove={many ? () => setGroups((list) => list.filter((x) => x._key !== g._key)) : undefined} />
+              ))}
+              <Flex><Button mode="ghost" fontSize={1} text="Add an age group" onClick={() => setGroups((list) => [...list, blankGroup(list.at(-1))])} /></Flex>
+            </Stack>
           ) : (
             <Field label="Registration link (optional)" hint="Leave empty to use the Recreation program's Default Ollie link."><TextInput value={f.registerUrl} onChange={set('registerUrl')} placeholder="https://" /></Field>
           )}
@@ -417,5 +428,73 @@ export function SessionForm({ kind, from, editing, drafted, regions, venues, onC
         </Stack>
       </Box>
     </Dialog>
+  );
+}
+
+// One Futures age group: ages, price, spots, Full, and its classes (weekly, then edited one by one).
+function GroupEditor({ g, title, many, editing, ageOptions, onChange, onRemove }: {
+  g: GroupRow; title: string; many: boolean; editing: boolean; ageOptions: (empty: string) => React.ReactNode[];
+  onChange: (patch: Partial<GroupRow> | ((g: GroupRow) => Partial<GroupRow>)) => void; onRemove?: () => void;
+}) {
+  const set = (k: keyof GroupRow) => (e: React.FormEvent<HTMLInputElement | HTMLSelectElement>) => { const v = e.currentTarget.value; onChange({ [k]: v }); };
+  const setRow = (k: string, field: keyof ClassRow) => (e: React.FormEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const v = e.currentTarget.value;
+    onChange((x) => ({ classes: x.classes.map((c) => (c._key === k ? { ...c, [field]: v } : c)) }));
+  };
+  const sorted = sortClasses(g.classes);
+  const dated = sorted.filter((c) => c.date);
+  // Adds a class every week on the chosen day between the two dates, skipping dates already in the list.
+  const weeklyReady = g.day !== '' && g.startTime && g.endTime && g.endTime > g.startTime && g.wFrom && g.wThrough && g.wThrough >= g.wFrom;
+  const weekly = weeklyReady ? weeklyClasses(g.wFrom, g.wThrough, Number(g.day), g.startTime, g.endTime) : [];
+  const addWeekly = () => onChange((x) => ({ classes: [...x.classes, ...weekly.filter((w) => !x.classes.some((c) => c.date === w.date)).map((w) => ({ ...w, note: '' }))] }));
+  // One more class: a week after the last one, at the same time (or the weekly times).
+  const addOne = () => onChange((x) => {
+    const last = [...x.classes].filter((c) => c.date).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+    return { classes: [...x.classes, { _key: key(), date: last ? addDays(last.date, 7) : x.wFrom, startTime: last?.startTime ?? x.startTime, endTime: last?.endTime ?? x.endTime, note: '' }] };
+  });
+  const timeOptions = [<option key="" value="">Pick</option>, ...TIME_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.title}</option>)];
+
+  return (
+    <Card padding={3} radius={2} border>
+      <Stack gap={3}>
+        <Flex align="center" gap={2}>
+          <Box flex={1}><Text weight="medium" size={1}>{title}</Text></Box>
+          {onRemove ? <Button mode="bleed" tone="critical" fontSize={1} text="Remove group" onClick={onRemove} /> : null}
+        </Flex>
+        <Cols min={120}>
+          <Field label="Youngest" hint={many ? undefined : 'Empty: everyone the session takes.'}><Select value={g.minAge} onChange={set('minAge')}>{ageOptions(many ? 'Pick' : 'Everyone')}</Select></Field>
+          <Field label="Oldest"><Select value={g.maxAge} onChange={set('maxAge')}>{ageOptions(many ? 'Pick' : 'Everyone')}</Select></Field>
+          <Field label="Price ($)"><TextInput inputMode="decimal" value={g.cost} onChange={set('cost')} /></Field>
+          <Field label="Spots (optional)" hint="Full by itself when this many have paid."><TextInput inputMode="numeric" value={g.capacity} onChange={set('capacity')} /></Field>
+        </Cols>
+        {editing ? <Flex as="label" gap={2} align="center"><Checkbox checked={g.full} onChange={() => onChange((x) => ({ full: !x.full }))} /><Text size={1}>Full (set by the website when the spots are taken; tick or untick to override)</Text></Flex> : null}
+        <Text muted size={1}>Add a class every week, then remove or change any of them (e.g. a holiday), or add single classes.</Text>
+        <Cols min={110}>
+          <Field label="Every"><Select value={g.day} onChange={set('day')}><option value="">Pick a day</option>{DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}</Select></Field>
+          <Field label="Starts"><Select value={g.startTime} onChange={set('startTime')}>{timeOptions}</Select></Field>
+          <Field label="Ends"><Select value={g.endTime} onChange={set('endTime')}>{timeOptions}</Select></Field>
+          <Field label="From"><TextInput type="date" value={g.wFrom} onChange={set('wFrom')} /></Field>
+          <Field label="Through"><TextInput type="date" value={g.wThrough} onChange={set('wThrough')} /></Field>
+        </Cols>
+        <Flex gap={2} wrap="wrap">
+          <Button mode="ghost" fontSize={1} text={weekly.length ? `Add ${weekly.length} weekly classes` : 'Add weekly classes'} disabled={!weekly.length} onClick={addWeekly} />
+          <Button mode="ghost" fontSize={1} text="Add a class" onClick={addOne} />
+        </Flex>
+        {sorted.length ? (
+          <Stack gap={2}>
+            <Text size={1}>{dated.length} class{dated.length === 1 ? '' : 'es'}{dated.length ? `, ${longDate(dated[0].date)} to ${longDate(dated.at(-1)!.date)}` : ''}</Text>
+            {sorted.map((c) => (
+              <div key={c._key} style={{ display: 'grid', gridTemplateColumns: 'minmax(140px,1.2fr) minmax(100px,1fr) minmax(100px,1fr) minmax(120px,1.4fr) auto', gap: 8, alignItems: 'center' }}>
+                <TextInput type="date" aria-label="Class date" value={c.date} onChange={setRow(c._key, 'date')} />
+                <Select aria-label="Starts" value={c.startTime} onChange={setRow(c._key, 'startTime')}>{timeOptions}</Select>
+                <Select aria-label="Ends" value={c.endTime} onChange={setRow(c._key, 'endTime')}>{timeOptions}</Select>
+                <TextInput aria-label="Note" placeholder="Note (optional)" value={c.note} onChange={setRow(c._key, 'note')} />
+                <Button mode="bleed" tone="critical" fontSize={1} text="Remove" onClick={() => onChange((x) => ({ classes: x.classes.filter((y) => y._key !== c._key) }))} />
+              </div>
+            ))}
+          </Stack>
+        ) : null}
+      </Stack>
+    </Card>
   );
 }

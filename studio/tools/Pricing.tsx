@@ -11,6 +11,7 @@ import { IntentLink } from 'sanity/router';
 import { Badge, Box, Button, Card, Checkbox, Flex, Heading, Stack, Text, TextInput } from '@sanity/ui';
 import { useToast } from '@sanity/ui/toast';
 import { AgeGroupForm, FeeForm, REGIONS, SessionForm, type AgeTab, type Fee, type RegionKey, type Session } from './pricingDialogs';
+import { DuplicateDialog } from '../components/DuplicateDialog';
 
 /** One editable price: where it lives in Sanity and what it is now (null: not set). */
 type Price = { id: string; doc: string; path: string; value: number | null; required: boolean; empty?: string };
@@ -30,7 +31,7 @@ const QUERY = `{
     _id, key, name, unit, ageTabs, "north": north{status, fees}, "south": south{status, fees}, "west": west{status, fees}
   },
   "sessions": *[_type in ["recSession", "futuresSession"] && !(_id in path("drafts.**"))] | order(start asc) {
-    _id, _type, name, region, start, end, cost, earlyCost, earlyEnds, "venue": venue._ref, minAge, maxAge, registrationOpens, registrationCloses, registerUrl, capacity, status, classes
+    _id, _type, name, region, start, end, cost, earlyCost, earlyEnds, "venue": venue._ref, minAge, maxAge, registrationOpens, registrationCloses, registerUrl, capacity, status, classes, groups
   },
   "venues": *[_type == "venue" && !(_id in path("drafts.**"))] | order(name asc) { _id, name },
   "adult": *[_type == "adultLeague" && !(_id in path("drafts.**"))] | order(_id asc) { _id, name, cost, unit },
@@ -60,6 +61,8 @@ const rowProps = (open: () => void) => ({
   onClick: (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('input,select,textarea,button,a')) open(); },
 });
 // The early bird column: "$140 to Mar 1, 2027", set in the row's form (click the row).
+// A Futures age group's name in the price table.
+const groupName = (g: { minAge?: number; maxAge?: number }) => (g.minAge != null && g.maxAge != null ? (g.minAge === g.maxAge ? `U${g.minAge}` : `U${g.minAge}-U${g.maxAge}`) : 'Everyone');
 const earlyText = (x: { earlyCost?: number; earlyEnds?: string }) => (
   <Text size={1} muted={x.earlyCost == null}>{x.earlyCost != null && x.earlyEnds ? `$${x.earlyCost} to ${new Date(`${x.earlyEnds}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}` : 'None'}</Text>
 );
@@ -80,6 +83,8 @@ export function Pricing() {
   // (new, copied `from` another, or `editing` one).
   const [adding, setAdding] = useState<null | { program: string; tab?: AgeTab } | { fee: Fee; program: string; region: RegionKey } | { kind: Session['_type']; from?: Session; editing?: Session }>(null);
 
+  // The session being duplicated with new dates, if any.
+  const [duplicating, setDuplicating] = useState<string | null>(null);
   const load = () => client.fetch<Data>(QUERY).then(setData).catch(() => setData(null));
   useEffect(() => { load(); }, [client]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -95,7 +100,11 @@ export function Pricing() {
         add({ id: `${p._id}:${r}:${f._key}`, doc: p._id, path: `${r}.fees[_key=="${f._key}"].cost`, value: f.cost ?? null, required: true });
       }
     }
-    for (const s of data?.sessions ?? []) add({ id: s._id, doc: s._id, path: 'cost', value: s.cost ?? null, required: true });
+    for (const s of data?.sessions ?? []) {
+      // Futures: a price per age group. Recreation (and Futures sessions saved before age groups): one price.
+      if (s.groups?.length) for (const g of s.groups) add({ id: `${s._id}:${g._key}`, doc: s._id, path: `groups[_key=="${g._key}"].cost`, value: g.cost ?? null, required: true });
+      else add({ id: s._id, doc: s._id, path: 'cost', value: s.cost ?? null, required: true });
+    }
     for (const a of data?.adult ?? []) add({ id: a._id, doc: a._id, path: 'cost', value: a.cost ?? null, required: false, empty: 'TBA' });
     return out;
   }, [data]);
@@ -183,7 +192,7 @@ export function Pricing() {
       <Stack gap={5}>
         <Stack gap={3}>
           <Heading size={3}>Pricing</Heading>
-          <Text muted size={1}>Every price on the website. Change any box, then Publish prices to update them all at once. Recreation early bird prices are set by clicking a row. Leave a Club price empty where that age group isn't offered: its tab won't show in that region. An empty adult price shows "To be announced". Add Club age groups and Recreation or Futures sessions here too. Notes and what's included are on each program's page.</Text>
+          <Text muted size={1}>Every price on the website. Change any box, then Publish prices to update them all at once. Recreation early bird prices, and Futures age groups (ages, spots and class times), are set by clicking a row. Futures multi-session savings are on the Futures program page, under Cost. Leave a Club price empty where that age group isn't offered: its tab won't show in that region. An empty adult price shows "To be announced". Add Club age groups and Recreation or Futures sessions here too. Notes and what's included are on each program's page.</Text>
           <Flex as="label" gap={2} align="center"><Checkbox checked={past} onChange={() => setPast((x) => !x)} /><Text size={1}>Show past sessions</Text></Flex>
         </Stack>
 
@@ -247,18 +256,29 @@ export function Pricing() {
                   {fees.length ? <Text size={1} weight="medium">Sessions</Text> : null}
                   {list.length ? (
                     <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-                      <thead><tr>{['Session', 'Region', 'Dates', kind === 'recSession' ? 'Regular ($)' : 'Price ($)', ...(kind === 'recSession' ? ['Early bird'] : []), ''].map((h) => <th key={h} style={th}><Text size={1} weight="medium">{h}</Text></th>)}</tr></thead>
+                      <thead><tr>{['Session', 'Region', 'Dates', kind === 'recSession' ? 'Regular ($)' : 'Price by age group ($)', ...(kind === 'recSession' ? ['Early bird'] : []), ''].map((h) => <th key={h} style={th}><Text size={1} weight="medium">{h}</Text></th>)}</tr></thead>
                       <tbody>
                         {list.map((s) => (
                           <tr key={s._id} {...rowProps(() => setAdding({ kind, editing: s }))}>
                             <td style={td}><Flex gap={2} align="center" wrap="wrap"><RowLink onClick={() => setAdding({ kind, editing: s })}>{s.name}</RowLink>{unpublished(s._id)}</Flex></td>
                             <td style={td}><Text size={1}>{regionLabel(s.region)}</Text></td>
                             <td style={td}><Text size={1}>{dates(s.start, s.end)}</Text></td>
-                            <td style={{ ...td, width: 180 }}>{cell(s._id, `${s.name} price`)}</td>
+                            <td style={{ ...td, width: s.groups?.length ? 260 : 180 }}>
+                              {s.groups?.length ? (
+                                <Stack gap={2}>
+                                  {s.groups.map((g) => (
+                                    <Flex key={g._key} gap={2} align="center">
+                                      <Box style={{ width: 90, flex: 'none' }}><Text size={1} muted>{groupName(g)}</Text></Box>
+                                      <Box flex={1}>{cell(`${s._id}:${g._key}`, `${s.name} ${groupName(g)} price`)}</Box>
+                                    </Flex>
+                                  ))}
+                                </Stack>
+                              ) : cell(s._id, `${s.name} price`)}
+                            </td>
                             {kind === 'recSession' ? <td style={td}>{earlyText(s)}</td> : null}
                             <td style={{ ...td, whiteSpace: 'nowrap' }}>
                               <Flex gap={1}>
-                                <Button mode="bleed" fontSize={1} text="Copy" title="Start a new session with the same details" onClick={() => setAdding({ kind, from: s })} />
+                                <Button mode="bleed" fontSize={1} text="Duplicate" title="Copy it with every date moved to new dates (e.g. next year)" onClick={() => setDuplicating(s._id)} />
                                 {/* Classes, status and anything else: the full session. */}
                                 <Button as={IntentLink} intent="edit" params={{ id: s._id, type: s._type }} mode="bleed" fontSize={1} text="Open" />
                               </Flex>
@@ -324,6 +344,7 @@ export function Pricing() {
             regions={regionOpts} venues={data.venues.map((v) => ({ value: v._id, label: v.name }))} onClose={close} onDone={() => done(adding.editing?._id)} />
         );
       })()}
+      {duplicating ? <DuplicateDialog id={duplicating} onClose={() => setDuplicating(null)} onDone={() => load()} /> : null}
     </Box>
   );
 }

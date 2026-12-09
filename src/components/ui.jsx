@@ -100,19 +100,37 @@ export function useToday(builtOn) {
   return today;
 }
 
-// A Futures session's classes, folded away until opened.
-export function ClassList({ classes }) {
+
+// A Futures session's classes: one column per age group (its ages, price and Full when its spots are
+// taken), each with its own days and times. A session with one group shows a plain list.
+export function GroupSchedules({ groups, open = false, summary }) {
+  const list = groups.filter((g) => g.classes.length);
+  if (!list.length) return null;
+  const many = groups.length > 1;
+  const count = list.reduce((a, g) => a + g.classes.length, 0);
   return (
-    <details style={{ flex: '1 1 100%', fontSize: '13px', color: 'var(--color-neutral-300)' }}>
-      <summary style={{ cursor: 'pointer', color: 'var(--color-accent-300)' }}>{classes.length} {classes.length === 1 ? 'class' : 'classes'}</summary>
-      <ul style={{ margin: '8px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-        {classes.map((c, i) => (
-          <li key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
-            <span style={{ minWidth: '120px' }}>{fmtDate(c.date)}</span><span style={{ color: 'var(--color-neutral-400)' }}>{c.time}</span>
-            {c.note ? <span style={{ color: 'var(--color-accent-300)' }}>{c.note}</span> : null}
-          </li>
+    <details open={open} style={{ flex: '1 1 100%', fontSize: '13px', color: 'var(--color-neutral-300)' }}>
+      <summary style={{ cursor: 'pointer', color: 'var(--color-accent-300)' }}>{summary ?? (many ? `Class schedule · ${groups.length} age groups` : `${count} ${count === 1 ? 'class' : 'classes'}`)}</summary>
+      <div style={{ marginTop: '10px', display: 'grid', gridTemplateColumns: many ? 'repeat(auto-fit,minmax(min(100%,230px),1fr))' : '1fr', gap: '16px 28px' }}>
+        {list.map((g) => (
+          <div key={g._key} style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {many ? (
+              <span style={{ display: 'flex', alignItems: 'baseline', gap: '8px', paddingBottom: '6px', borderBottom: '1px solid var(--color-divider)', font: '500 14px/1.2 var(--font-heading)', color: 'var(--color-text)' }}>
+                {g.label ?? 'Everyone'}<span style={{ color: ACC, fontVariantNumeric: 'tabular-nums' }}>{'$' + Math.round(g.cost).toLocaleString('en-US')}</span>
+                {g.full ? <span style={{ marginLeft: 'auto', fontSize: '11px', fontWeight: 700, letterSpacing: '.08em', color: 'var(--color-alert)' }}>FULL</span> : null}
+              </span>
+            ) : null}
+            <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {g.classes.map((c, i) => (
+                <li key={i} style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px' }}>
+                  <span style={{ minWidth: many ? '92px' : '120px' }}>{fmtDate(c.date)}</span><span style={{ color: 'var(--color-neutral-400)' }}>{c.time}</span>
+                  {c.note ? <span style={{ color: 'var(--color-accent-300)' }}>{c.note}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
-      </ul>
+      </div>
     </details>
   );
 }
