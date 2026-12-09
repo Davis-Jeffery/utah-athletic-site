@@ -30,7 +30,7 @@ const QUERY = `{
     _id, key, name, unit, ageTabs, "north": north{status, fees}, "south": south{status, fees}, "west": west{status, fees}
   },
   "sessions": *[_type in ["recSession", "futuresSession"] && !(_id in path("drafts.**"))] | order(start asc) {
-    _id, _type, name, region, start, end, cost, earlyCost, earlyEnds, "venue": venue._ref, minAge, maxAge, registrationOpens, registrationCloses, registerUrl, capacity, status, classes
+    _id, _type, name, region, start, end, cost, earlyCost, earlyEnds, "venue": venue._ref, minAge, maxAge, registrationOpens, registrationCloses, registerUrl, capacity, status, classes, agePrices
   },
   "venues": *[_type == "venue" && !(_id in path("drafts.**"))] | order(name asc) { _id, name },
   "adult": *[_type == "adultLeague" && !(_id in path("drafts.**"))] | order(_id asc) { _id, name, cost, unit },
@@ -60,6 +60,10 @@ const rowProps = (open: () => void) => ({
   onClick: (e: React.MouseEvent) => { if (!(e.target as HTMLElement).closest('input,select,textarea,button,a')) open(); },
 });
 // The early bird column: "$140 to Mar 1, 2027", set in the row's form (click the row).
+// Futures: the session's prices by age group (set by clicking the row).
+const agePriceText = (x: { agePrices?: { minAge: number; maxAge: number; cost: number }[] }) => (
+  <Text size={1} muted={!x.agePrices?.length}>{x.agePrices?.length ? [...x.agePrices].sort((a, b) => a.minAge - b.minAge).map((a) => `${a.minAge === a.maxAge ? `U${a.minAge}` : `U${a.minAge}-U${a.maxAge}`} $${a.cost}`).join(', ') : 'One price'}</Text>
+);
 const earlyText = (x: { earlyCost?: number; earlyEnds?: string }) => (
   <Text size={1} muted={x.earlyCost == null}>{x.earlyCost != null && x.earlyEnds ? `$${x.earlyCost} to ${new Date(`${x.earlyEnds}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}` : 'None'}</Text>
 );
@@ -183,7 +187,7 @@ export function Pricing() {
       <Stack gap={5}>
         <Stack gap={3}>
           <Heading size={3}>Pricing</Heading>
-          <Text muted size={1}>Every price on the website. Change any box, then Publish prices to update them all at once. Recreation early bird prices are set by clicking a row. Leave a Club price empty where that age group isn't offered: its tab won't show in that region. An empty adult price shows "To be announced". Add Club age groups and Recreation or Futures sessions here too. Notes and what's included are on each program's page.</Text>
+          <Text muted size={1}>Every price on the website. Change any box, then Publish prices to update them all at once. Recreation early bird prices and Futures prices by age group are set by clicking a row. Futures multi-session savings are on the Futures program page, under Cost. Leave a Club price empty where that age group isn't offered: its tab won't show in that region. An empty adult price shows "To be announced". Add Club age groups and Recreation or Futures sessions here too. Notes and what's included are on each program's page.</Text>
           <Flex as="label" gap={2} align="center"><Checkbox checked={past} onChange={() => setPast((x) => !x)} /><Text size={1}>Show past sessions</Text></Flex>
         </Stack>
 
@@ -247,7 +251,7 @@ export function Pricing() {
                   {fees.length ? <Text size={1} weight="medium">Sessions</Text> : null}
                   {list.length ? (
                     <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-                      <thead><tr>{['Session', 'Region', 'Dates', kind === 'recSession' ? 'Regular ($)' : 'Price ($)', ...(kind === 'recSession' ? ['Early bird'] : []), ''].map((h) => <th key={h} style={th}><Text size={1} weight="medium">{h}</Text></th>)}</tr></thead>
+                      <thead><tr>{['Session', 'Region', 'Dates', kind === 'recSession' ? 'Regular ($)' : 'Price ($)', ...(kind === 'recSession' ? ['Early bird'] : ['By age group']), ''].map((h) => <th key={h} style={th}><Text size={1} weight="medium">{h}</Text></th>)}</tr></thead>
                       <tbody>
                         {list.map((s) => (
                           <tr key={s._id} {...rowProps(() => setAdding({ kind, editing: s }))}>
@@ -255,7 +259,7 @@ export function Pricing() {
                             <td style={td}><Text size={1}>{regionLabel(s.region)}</Text></td>
                             <td style={td}><Text size={1}>{dates(s.start, s.end)}</Text></td>
                             <td style={{ ...td, width: 180 }}>{cell(s._id, `${s.name} price`)}</td>
-                            {kind === 'recSession' ? <td style={td}>{earlyText(s)}</td> : null}
+                            {kind === 'recSession' ? <td style={td}>{earlyText(s)}</td> : <td style={td}>{agePriceText(s)}</td>}
                             <td style={{ ...td, whiteSpace: 'nowrap' }}>
                               <Flex gap={1}>
                                 <Button mode="bleed" fontSize={1} text="Copy" title="Start a new session with the same details" onClick={() => setAdding({ kind, from: s })} />

@@ -4,7 +4,7 @@
 import React from 'react';
 import { MapPin } from '@phosphor-icons/react';
 import { ORDER, PATHWAY, PYRAMID_POINTS as PTS, REGION_ORDER, NO_COACH_LIST } from '../../data/site';
-import { tryoutsFor, money, sessionLabel, priceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
+import { tryoutsFor, money, sessionLabel, sessionPriceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
 import { ACC, Kicker, SectionHead, Rule } from '../ui.jsx';
 import { RegionMenu } from '../SiteHeader.jsx';
 import DevModel from './DevModel.jsx';
@@ -366,7 +366,7 @@ function HeroSessions({ list, region, regionLabel, today, contactHref, onPick })
       <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-accent-300)' }}>Upcoming sessions{region ? ` in ${regionLabel(region)}` : ''}</span>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,270px),1fr))', gap: '10px' }}>
         {list.map((s) => {
-          const l = sessionLabel(s, today), x = priceOn(s, today), full = l.status === 'full';
+          const l = sessionLabel(s, today), x = sessionPriceOn(s, today), full = l.status === 'full';
           return (
             <button key={s.id} type="button" onClick={() => onPick(s)} className="hv-lift-sm" style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px 18px', borderRadius: '12px', background: 'rgba(27,29,36,.92)', backdropFilter: 'blur(10px)', boxShadow: full ? '0 0 0 1px var(--color-alert)' : l.canJoin ? '0 0 0 1px var(--color-accent-800)' : 'inset 0 0 0 1px var(--color-divider)', transition: 'box-shadow .25s,transform .25s' }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase' }}>
@@ -377,10 +377,12 @@ function HeroSessions({ list, region, regionLabel, today, contactHref, onPick })
                 <span style={{ font: '500 20px/1.15 var(--font-heading)', letterSpacing: '-.02em' }}>{s.name}</span>
                 <span style={{ flex: 'none', display: 'flex', alignItems: 'baseline', gap: '6px' }}>
                   {x.regular != null && !full ? <s style={{ fontSize: '13px', color: 'var(--color-neutral-500)' }}>{money(x.regular)}</s> : null}
+                  {x.from ? <span style={{ fontSize: '12px', color: 'var(--color-neutral-400)' }}>From</span> : null}
                   <span style={{ font: '500 26px/1 var(--font-heading)', letterSpacing: '-.03em', color: full ? 'var(--color-neutral-400)' : ACC }}>{money(x.cost)}</span>
                 </span>
               </span>
               <span style={{ fontSize: '13px', color: 'var(--color-neutral-300)' }}>{[s.ages, s.dates].filter(Boolean).join(' · ')}</span>
+              {s.agePriceLine ? <span style={{ fontSize: '12px', color: 'var(--color-neutral-400)' }}>{s.agePriceLine}</span> : null}
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', fontSize: '13px' }}>
                 <span style={{ color: 'var(--color-accent-300)' }}>{x.ends && !full ? `Early bird until ${fmtDay(x.ends)}` : ''}</span>
                 <span style={{ color: ACC }}>{full ? 'Details →' : 'Sign up →'}</span>

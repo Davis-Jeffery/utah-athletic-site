@@ -88,6 +88,7 @@ const program = z.object({
   registerUrl: webUrl, enrollment: z.enum(['trial', 'tryouts']).optional(), nextTryout: opt, registrationOpens: opt,
   joinCopy: z.string(), cta: z.string(), sessionLabel: z.string(),
   cost: z.number().optional(), unit: z.enum(['per year', 'per season']), costNote: z.string(), includes: z.array(z.string()).default([]), commit: z.string(), commitNote: z.string(),
+  bundles: z.array(z.object({ sessions: z.number().int().min(2), off: z.number().min(0) })).default([]),
   phases: z.array(z.object({ label: z.string(), d: z.string(), startMonth: z.number().min(0).max(11), endMonth: z.number().min(0).max(11) })).default([]),
   week: z.object(Object.fromEntries(['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, z.array(session).default([])]))),
   devPillars: z.object({ heading: opt, headingAccent: opt, intro: opt, technical: devPillar, tactical: devPillar, physical: devPillar, mental: devPillar }),
@@ -113,6 +114,7 @@ const sessionBase = {
 const recSession = z.object({ ...sessionBase, earlyCost: z.number().optional(), earlyEnds: isoDate.optional(), status: z.enum(['auto', 'open', 'closed', 'full']).default('auto') });
 const futuresSession = z.object({
   ...sessionBase, capacity: z.number().optional(), status: z.enum(['auto', 'open', 'inseason', 'closed', 'full']).default('auto'),
+  agePrices: z.array(z.object({ minAge: z.number(), maxAge: z.number(), cost: z.number().min(0) })).default([]),
   classes: z.array(z.object({ date: isoDate, startTime: hhmm, endTime: hhmm, note: z.string().optional() })).default([]),
 });
 const hex = z.string().regex(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);

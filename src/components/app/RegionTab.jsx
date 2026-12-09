@@ -6,7 +6,7 @@ import { MapPin, ArrowUpRight } from '@phosphor-icons/react';
 import { REGION_ORDER, NO_COACH_LIST } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
 import StaffBio from '../StaffBio.jsx';
-import { tryoutsFor, money, sessionsFor, sessionLabel, priceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
+import { tryoutsFor, money, sessionsFor, sessionLabel, priceOn, sessionPriceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
 import { Kicker, SectionHead, Field, SubmitButton, Sent, Headshot, ClassList, FormGuard, useSubmit, ROW_RULE } from '../ui.jsx';
 
 const isExternal = (href) => /^https?:/.test(href);
@@ -337,7 +337,7 @@ function SeasonSignUp({ p, rm, data, today, n }) {
 // One session: name, ages, dates and place; the price large (early bird with the regular price struck
 // through); the sign-up button while open, a red Full when the session is full; Futures' classes under it.
 function SessionCard({ s, today, cta }) {
-  const l = sessionLabel(s, today), x = priceOn(s, today);
+  const l = sessionLabel(s, today), x = sessionPriceOn(s, today);
   const full = l.status === 'full';
   return (
     <div id={`session-${s.id}`} style={{ scrollMarginTop: '150px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px 24px', padding: '20px 22px', borderRadius: '12px', background: 'var(--color-surface)', boxShadow: full ? '0 0 0 1px var(--color-alert)' : l.canJoin ? '0 0 0 1px var(--color-accent-800)' : 'var(--shadow-sm)' }}>
@@ -350,8 +350,10 @@ function SessionCard({ s, today, cta }) {
       <div className="ua-sess-price" style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '10px' }}>
         <span style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
           {x.regular != null ? <s style={{ fontSize: '18px', color: 'var(--color-neutral-500)', fontVariantNumeric: 'tabular-nums' }}>{money(x.regular)}</s> : null}
+          {x.from ? <span style={{ fontSize: '14px', color: 'var(--color-neutral-400)' }}>From</span> : null}
           <span style={{ font: '500 clamp(36px,3.4vw,48px)/1 var(--font-heading)', letterSpacing: '-.04em', color: full ? 'var(--color-neutral-400)' : 'var(--color-accent)', fontVariantNumeric: 'tabular-nums' }}>{money(x.cost)}</span>
         </span>
+        {s.agePriceLine ? <span style={{ fontSize: '13px', color: 'var(--color-neutral-300)', textAlign: 'right' }}>{s.agePriceLine}</span> : null}
         {x.ends && !full ? <EarlyTag end text={`Early bird until ${fmtDay(x.ends)}`} /> : null}
         {full
           ? <span style={{ display: 'inline-flex', alignItems: 'center', minHeight: '46px', padding: '0 20px', borderRadius: '9px', background: 'var(--color-alert)', color: '#fff', font: '700 14px/1 var(--font-body)', letterSpacing: '.08em', textTransform: 'uppercase' }}>Full</span>

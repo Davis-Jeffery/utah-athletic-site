@@ -178,7 +178,7 @@ export default function TryoutsApp({ data }) {
                           <span style={{ fontSize: '12px', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-accent-300)' }}>{s.place ? `${s.place} · ` : ''}{s.ages}</span>
                         </span>
                         <span style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px', color: 'var(--color-neutral-300)' }}>
-                          <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><CalendarBlank color={ACC} aria-hidden="true" />{s.dates} · {(({ cost, regular, ends }) => ends ? `${money(cost)} early bird until ${fmtDay(ends)}, then ${money(regular)}` : money(cost))(priceOn(s, today))}</span>
+                          <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><CalendarBlank color={ACC} aria-hidden="true" />{s.dates} · {s.agePriceLine ?? (({ cost, regular, ends }) => ends ? `${money(cost)} early bird until ${fmtDay(ends)}, then ${money(regular)}` : money(cost))(priceOn(s, today))}</span>
                           <a href={s.mapUrl} target="_blank" rel="noopener" className="hv-link" style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'var(--color-neutral-300)' }}><MapPin color={ACC} aria-hidden="true" />{s.venueName}</a>
                           <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><Clock color={ACC} aria-hidden="true" />{l.text}</span>
                         </span>

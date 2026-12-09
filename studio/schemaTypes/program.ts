@@ -266,6 +266,24 @@ export const program = defineType({
     }),
     defineField({ name: 'unit', title: 'Billed', type: 'string', group: 'cost', hidden: noPrice, options: { list: ['per year', 'per season'], layout: 'radio', direction: 'horizontal' }, validation: (r) => r.required() }),
     txt('costNote', 'Cost note', { required: true, group: 'cost', rows: 2, hidden: noPrice }),
+    // Futures only: savings when one player is registered for several sessions in one checkout
+    // (studio/shared/futuresPricing.ts). The largest tier at or below the count applies.
+    defineField({
+      name: 'bundles', title: 'Multi-session savings', type: 'array', group: 'cost', hidden: (c: any) => c.document?.key !== 'futures',
+      description: 'Money off when a family registers the same player for several sessions at once, e.g. 2 sessions: $20 off, 3 sessions: $60 off. Each player counts on their own, so siblings each get their own savings. Leave empty for no savings.',
+      of: [defineArrayMember({
+        type: 'object', name: 'bundle',
+        fields: [
+          defineField({ name: 'sessions', title: 'Sessions', type: 'number', description: 'How many sessions for one player, 2 or more.', validation: (r) => r.required().integer().min(2) }),
+          defineField({ name: 'off', title: 'Off the total ($)', type: 'number', validation: (r) => r.required().min(0) }),
+        ],
+        preview: { select: { n: 'sessions', off: 'off' }, prepare: ({ n, off }: any) => ({ title: `${n ?? '?'} sessions: $${off ?? '?'} off` }) },
+      })],
+      validation: (r) => r.custom((rows: any) => {
+        const n = (rows ?? []).map((x: any) => x?.sessions);
+        return new Set(n).size === n.length ? true : 'Each number of sessions can only be listed once.';
+      }),
+    }),
     ageTabsField,
     defineField({ name: 'includes', title: 'What\'s included', type: 'array', group: 'cost', hidden: (c: any) => noPrice(c) || ageTabs(c), of: [{ type: 'string' }] }),
     txt('includedIntro', 'Fee breakdown intro', { group: 'cost', rows: 2, hidden: ageTabs, description: 'Optional. Shown above the breakdown below.' }),

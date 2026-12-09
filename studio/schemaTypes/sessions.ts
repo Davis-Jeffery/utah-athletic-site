@@ -42,7 +42,34 @@ function sessionType(o: { name: string; title: string; program: string; icon: ty
           return typeof min === 'number' && typeof max === 'number' && max < min ? 'Must be the same as or older than the youngest.' : true;
         }),
       }),
-      defineField({ name: 'cost', title: o.classes ? 'Cost ($)' : 'Regular price ($)', type: 'number', validation: (r) => r.required().min(0) }),
+      defineField({ name: 'cost', title: o.classes ? 'Price ($)' : 'Regular price ($)', type: 'number', description: o.classes ? 'What a player pays. With age prices below, this is the price for any age they don\'t cover.' : undefined, validation: (r) => r.required().min(0) }),
+      // Futures: a different price per age group in the same session (studio/shared/futuresPricing.ts).
+      ...(o.classes ? [defineField({
+        name: 'agePrices', title: 'Prices by age group', type: 'array',
+        description: 'Optional. e.g. U4 to U5 $120, U6 to U8 $140. The registration form picks the price from the player\'s birth date.',
+        of: [defineArrayMember({
+          type: 'object', name: 'agePrice',
+          fields: [
+            defineField({ name: 'minAge', title: 'Youngest', type: 'number', options: { list: AGE_OPTIONS }, validation: (r) => r.required() }),
+            defineField({ name: 'maxAge', title: 'Oldest', type: 'number', options: { list: AGE_OPTIONS }, validation: (r) => r.required().custom((max, ctx) => {
+              const min = (ctx.parent as { minAge?: number } | undefined)?.minAge;
+              return typeof min === 'number' && typeof max === 'number' && max < min ? 'Must be the same as or older than the youngest.' : true;
+            }) }),
+            defineField({ name: 'cost', title: 'Price ($)', type: 'number', validation: (r) => r.required().min(0) }),
+          ],
+          preview: {
+            select: { min: 'minAge', max: 'maxAge', cost: 'cost' },
+            prepare: ({ min, max, cost }: any) => ({ title: min === max ? `U${min}` : `U${min} to U${max}`, subtitle: typeof cost === 'number' ? `$${cost}` : 'No price' }),
+          },
+        })],
+        validation: (r) => r.custom((rows: any) => {
+          const list = (rows ?? []).filter((x: any) => typeof x?.minAge === 'number' && typeof x?.maxAge === 'number');
+          for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+            if (list[i].minAge <= list[j].maxAge && list[j].minAge <= list[i].maxAge) return 'Two age prices cover the same age group.';
+          }
+          return true;
+        }),
+      })] : []),
       // Early bird: Recreation only (Futures charges its one price at checkout).
       ...(o.classes ? [] : earlyBird()),
       date('registrationOpens', 'Registration opens'),

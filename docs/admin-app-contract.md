@@ -149,6 +149,8 @@ TryoutDay: `date`, `venue` (venue id), `startTime`, `endTime` (all required; end
 ### Futures session
 Same as Recreation except: no early bird; status adds `inseason`; `capacity` (optional, integer >= 1; the website sets the session Full when that many have paid); `classes` (Class[]); registration happens on the website (`/futures/register/?session=<id>`), so no `registerUrl`. `start` and `end` are the first and last class.
 Class: `date`, `startTime`, `endTime` (required), `note` (e.g. "No class: Thanksgiving").
+`agePrices` (optional AgePrice[]): a different price per age group in the same session. AgePrice: `minAge`, `maxAge`, `cost` (all required; rows may not overlap). A player's age group for the session's season (Aug 1 to Jul 31, from their birth date) picks the row; anyone not covered pays `cost`.
+Futures program: `bundles` (optional Bundle[]): multi-session savings per player. Bundle: `sessions` (integer >= 2, unique), `off` (dollars off the player's sessions bought together). The largest tier at or below the player's count applies; siblings each count on their own. The rules are in `studio/shared/futuresPricing.ts`, shared by the website, its checkout and the Studio.
 
 ## 5. What stays in Sanity, keyed by app ids
 
@@ -170,7 +172,7 @@ If the app wants to show the same statuses in its own screens, it should use the
 
 ## 7. Things that connect across the boundary
 
-- **Futures registrations** (website/Sanity) point at a Futures session by id and keep a copy of its name. When sessions move to the app, the session id must stay stable, and the website's checkout must read the session (price, status, capacity, dates) from the app. Setting a session Full when capacity is reached would become a call to the app.
+- **Futures registrations** (website/Sanity) point at a Futures session by id and keep a copy of its name. One checkout can pay for several players and sessions: each player and session is its own registration, sharing an `orderId`, with `listPrice` (the age price), `savings` (its share of the multi-session savings) and `amount` (what was paid for it). When sessions move to the app, the session id must stay stable, and the website's checkout must read the session (price, status, capacity, dates) from the app. Setting a session Full when capacity is reached would become a call to the app.
 - **Form messages and group emails** go to the leaders the page shows (region leaders, else the region's, else the main email). Those leaders will come from the app's assignments.
 - **Registrations page** (Studio) groups Futures players by age group and session; it reads sessions too.
 

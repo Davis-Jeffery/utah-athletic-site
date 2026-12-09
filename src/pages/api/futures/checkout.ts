@@ -1,22 +1,29 @@
-// POST /api/futures/checkout: a family registers a player for a Futures session.
-// Checks the session is open and has room, saves a pending Futures registration in Sanity, then
-// returns a Stripe Checkout link. The price always comes from the session in Sanity, never the browser.
+// POST /api/futures/checkout: a family registers one or more players for one or more Futures sessions
+// and pays once. Checks every session is open, fits the player's age and has room, prices each one
+// from Sanity (the player's age price, then that player's multi-session savings; see
+// studio/shared/futuresPricing.ts), saves one pending Futures registration per player and session
+// (sharing an orderId), then returns a Stripe Checkout link. Prices never come from the browser.
 // Payment results arrive at /api/stripe/webhook.
 import type { APIRoute } from 'astro';
 import Stripe from 'stripe';
+import { randomUUID } from 'node:crypto';
 import { env, isEmail, json, privateId, s, sanity, spamCheck, utahToday } from '../../../lib/server';
 import { sessionStatus, fmtRange } from '../../../lib/schedule';
-import { ageLabel, ageNumber, seasonEnd, seasonLabel } from '../../../../studio/shared/registrants';
+import { ageLabel, seasonEnd, seasonLabel } from '../../../../studio/shared/registrants';
+import { ageFor, ageProblem, priceFor, quotePlayer, type AgePrice, type Bundle } from '../../../../studio/shared/futuresPricing';
 
 export const prerender = false;
 
 /** Checkout links last 30 minutes (Stripe's minimum); a pending spot is held a little longer. */
 const HOLD_MINUTES = 35;
+const MAX_PLAYERS = 6, MAX_SESSIONS = 8;
 
 type Session = {
-  _id: string; name: string; region: string; cost: number; status: string; capacity?: number;
-  registrationOpens: string; registrationCloses: string; start: string; end: string; venue?: string;
+  _id: string; name: string; region: string; cost: number; agePrices?: AgePrice[] | null; minAge?: number; maxAge?: number;
+  status: string; capacity?: number; registrationOpens: string; registrationCloses: string; start: string; end: string; venue?: string;
 };
+const bare = (id: string) => id.replace(/^futuresSession\./, '');
+const regionName = (r: string) => r[0].toUpperCase() + r.slice(1);
 
 export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   const secret = env('STRIPE_SECRET_KEY');
@@ -31,37 +38,77 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   const spam = await spamCheck(body, clientAddress ?? null);
   if (spam) return json({ error: spam }, 400);
 
-  const f = {
-    playerFirst: s(body.playerFirst, 80), playerLast: s(body.playerLast, 80), birthDate: s(body.birthDate, 10), gender: s(body.gender, 20),
+  const family = {
     parentName: s(body.parentName, 120), email: s(body.email, 200), phone: s(body.phone, 40),
-    medical: s(body.medical, 2000), emergencyName: s(body.emergencyName, 120), emergencyPhone: s(body.emergencyPhone, 40),
+    emergencyName: s(body.emergencyName, 120), emergencyPhone: s(body.emergencyPhone, 40),
   };
-  const missing = Object.entries({ ...f, medical: 'optional' }).filter(([, v]) => !v).map(([k]) => k);
-  if (missing.length) return json({ error: 'Please fill in every required field.', fields: missing }, 400);
-  if (!isEmail(f.email)) return json({ error: 'Please enter a valid email address.' }, 400);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(f.birthDate)) return json({ error: 'Please enter the player\'s birth date.' }, 400);
+  if (Object.values(family).some((v) => !v)) return json({ error: 'Please fill in every required field.' }, 400);
+  if (!isEmail(family.email)) return json({ error: 'Please enter a valid email address.' }, 400);
 
-  const id = s(body.session, 120);
-  const db = sanity();
-  const session = await db.fetch<Session | null>(
-    `*[_type == "futuresSession" && (_id == $id || _id == "futuresSession." + $id)][0]{ _id, name, region, cost, status, capacity, registrationOpens, registrationCloses, start, end, "venue": venue->name }`,
-    { id },
-  );
-  if (!session) return json({ error: 'That session is no longer available. Please pick another.' }, 404);
-  const today = utahToday();
-  const st = sessionStatus({ status: session.status, opens: session.registrationOpens, closes: session.registrationCloses, start: session.start, end: session.end }, today);
-  if (st !== 'open') return json({ error: st === 'full' ? 'Sorry, this session is full.' : 'Registration for this session isn\'t open.' }, 409);
-
-  if (session.capacity) {
-    const since = new Date(Date.now() - HOLD_MINUTES * 60_000).toISOString();
-    const taken = await db.fetch<number>(
-      `count(*[_type == "futuresRegistration" && session._ref == $sid && (payment == "paid" || (payment == "pending" && receivedAt > $since))])`,
-      { sid: session._id, since },
-    );
-    if (taken >= session.capacity) return json({ error: 'Sorry, this session is full.' }, 409);
+  const rawPlayers = Array.isArray(body.players) ? body.players.slice(0, MAX_PLAYERS + 1) : [];
+  if (!rawPlayers.length) return json({ error: 'Add at least one player.' }, 400);
+  if (rawPlayers.length > MAX_PLAYERS) return json({ error: `Please register up to ${MAX_PLAYERS} players at a time.` }, 400);
+  const players = rawPlayers.map((p) => {
+    const o = (p && typeof p === 'object' ? p : {}) as Record<string, unknown>;
+    const ids = Array.isArray(o.sessions) ? o.sessions.filter((x): x is string => typeof x === 'string').map((x) => bare(s(x, 120))) : [];
+    return {
+      playerFirst: s(o.playerFirst, 80), playerLast: s(o.playerLast, 80), birthDate: s(o.birthDate, 10), gender: s(o.gender, 20), medical: s(o.medical, 2000),
+      sessions: [...new Set(ids)],
+    };
+  });
+  for (const [i, p] of players.entries()) {
+    const who = p.playerFirst || `Player ${i + 1}`;
+    if (!p.playerFirst || !p.playerLast || !p.gender) return json({ error: `Please fill in ${who}'s name and gender.` }, 400);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.birthDate)) return json({ error: `Please enter ${who}'s birth date.` }, 400);
+    if (!p.sessions.length) return json({ error: `Pick at least one session for ${who}.` }, 400);
+    if (p.sessions.length > MAX_SESSIONS) return json({ error: `Please pick up to ${MAX_SESSIONS} sessions for ${who}.` }, 400);
   }
 
-  // Every waiver required for Futures right now (Studio > Settings > Waivers) must be ticked. The
+  const db = sanity();
+  const ids = [...new Set(players.flatMap((p) => p.sessions))];
+  const [found, bundles] = await Promise.all([
+    db.fetch<Session[]>(
+      `*[_type == "futuresSession" && (_id in $ids || _id in $prefixed)]{ _id, name, region, cost, agePrices, minAge, maxAge, status, capacity, registrationOpens, registrationCloses, start, end, "venue": venue->name }`,
+      { ids, prefixed: ids.map((x) => `futuresSession.${x}`) },
+    ),
+    db.fetch<Bundle[] | null>(`*[_type == "program" && key == "futures"][0].bundles[]{ sessions, off }`),
+  ]);
+  const byId = new Map(found.map((x) => [bare(x._id), x]));
+  const today = utahToday();
+  for (const id of ids) {
+    const x = byId.get(id);
+    if (!x) return json({ error: 'A session you picked is no longer available. Please refresh the page and pick again.' }, 404);
+    const st = sessionStatus({ status: x.status, opens: x.registrationOpens, closes: x.registrationCloses, start: x.start, end: x.end }, today);
+    if (st !== 'open') return json({ error: st === 'full' ? `Sorry, ${x.name} is full.` : `Registration for ${x.name} isn't open.` }, 409);
+  }
+
+  // Each player's sessions: their age group's price, then their own multi-session savings.
+  const lines = players.flatMap((p) => {
+    const list = p.sessions.map((id) => byId.get(id)!);
+    const ages = list.map((x) => ageFor(x, p.birthDate));
+    const q = quotePlayer(list.map((x, i) => priceFor(x, ages[i])), bundles);
+    return list.map((x, i) => ({ p, x, age: ages[i]!, list: priceFor(x, ages[i]), savings: q.offEach[i], amount: q.each[i] }));
+  });
+  for (const l of lines) {
+    const why = ageProblem(l.x, l.age);
+    if (why) return json({ error: `${l.p.playerFirst} can't join ${l.x.name}. ${why}` }, 400);
+  }
+
+  // Room in each session, counting paid spots, spots held by checkouts still open, and this order.
+  const since = new Date(Date.now() - HOLD_MINUTES * 60_000).toISOString();
+  for (const x of found.filter((y) => y.capacity)) {
+    const wanted = lines.filter((l) => l.x._id === x._id).length;
+    const taken = await db.fetch<number>(
+      `count(*[_type == "futuresRegistration" && session._ref == $sid && (payment == "paid" || (payment == "pending" && receivedAt > $since))])`,
+      { sid: x._id, since },
+    );
+    if (taken + wanted > x.capacity!) {
+      const left = Math.max(0, x.capacity! - taken);
+      return json({ error: left ? `Sorry, ${x.name} only has ${left} spot${left === 1 ? '' : 's'} left.` : `Sorry, ${x.name} is full.` }, 409);
+    }
+  }
+
+  // Every waiver required for Futures right now (Studio > Settings > Waivers) must be ticked. Each
   // registration keeps a copy of each as accepted, so later edits never change it.
   const waivers = await db.fetch<{ _id: string; title: string; text: string }[]>(
     `*[_type == "waiver" && "futures" in requiredFor && !(_id in path("drafts.**"))] | order(title asc) { _id, title, text }`,
@@ -71,43 +118,62 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   if (unticked.length) {
     return json({ error: `Please read and accept the ${unticked.map((w) => w.title).join(' and ')}. If this page has been open a while, refresh it first.` }, 400);
   }
-  const acceptedAt = new Date().toISOString();
-  const regId = privateId('futuresRegistration');
-  const region = session.region[0].toUpperCase() + session.region.slice(1);
-  await db.create({
-    _id: regId, _type: 'futuresRegistration', receivedAt: new Date().toISOString(), payment: 'pending',
-    session: { _type: 'reference', _ref: session._id, _weak: true }, sessionName: `${session.name} · ${region}`, amount: session.cost,
-    // US Soccer age group for the session's season (Aug 1 to Jul 31), for filtering and group emails.
-    ...(() => { const end = seasonEnd(session.start); const n = ageNumber(f.birthDate, end); return { season: seasonLabel(end), seasonEnd: end, ageNumber: n, ageGroup: ageLabel(n) }; })(),
-    ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)),
-    waivers: waivers.map((w, i) => ({ _key: `w${i}`, _type: 'acceptedWaiver', title: w.title, text: w.text, acceptedAt, waiver: { _type: 'reference', _ref: w._id, _weak: true } })),
+
+  const now = new Date().toISOString();
+  const orderId = `order-${randomUUID()}`;
+  const total = Math.round(lines.reduce((a, l) => a + l.amount * 100, 0)) / 100;
+  const regs = lines.map((l) => {
+    const end = seasonEnd(l.x.start);
+    const { sessions: _ids, ...player } = l.p;
+    return {
+      _id: privateId('futuresRegistration'), _type: 'futuresRegistration', receivedAt: now, payment: 'pending', orderId, orderTotal: total,
+      session: { _type: 'reference', _ref: l.x._id, _weak: true }, sessionName: `${l.x.name} · ${regionName(l.x.region)}`,
+      listPrice: l.list, savings: l.savings, amount: l.amount,
+      // US Soccer age group for the session's season (Aug 1 to Jul 31), for filtering and group emails.
+      season: seasonLabel(end), seasonEnd: end, ageNumber: l.age, ageGroup: ageLabel(l.age),
+      ...Object.fromEntries(Object.entries({ ...player, ...family }).filter(([, v]) => v)),
+      waivers: waivers.map((w, i) => ({ _key: `w${i}`, _type: 'acceptedWaiver', title: w.title, text: w.text, acceptedAt: now, waiver: { _type: 'reference', _ref: w._id, _weak: true } })),
+      line: l,
+    };
   });
+  const tx = db.transaction();
+  for (const { line: _l, ...doc } of regs) tx.create(doc);
+  await tx.commit();
 
   try {
     const stripe = new Stripe(secret);
+    const names = [...new Set(players.map((p) => `${p.playerFirst} ${p.playerLast}`))];
     const checkout = await stripe.checkout.sessions.create({
       mode: 'payment',
-      customer_email: f.email,
-      client_reference_id: regId,
-      metadata: { registrationId: regId, sessionId: session._id },
-      payment_intent_data: { metadata: { registrationId: regId, sessionId: session._id }, description: `Futures · ${session.name} · ${region}: ${f.playerFirst} ${f.playerLast}` },
-      line_items: [{
+      customer_email: family.email,
+      client_reference_id: orderId,
+      metadata: { orderId },
+      payment_intent_data: { metadata: { orderId }, description: `Futures · ${names.join(', ')} · ${regs.length} registration${regs.length === 1 ? '' : 's'}`.slice(0, 1000) },
+      line_items: regs.map(({ line: l }) => ({
         quantity: 1,
         price_data: {
-          currency: 'usd', unit_amount: Math.round(session.cost * 100),
-          product_data: { name: `Futures · ${session.name} · ${region}`, description: `${f.playerFirst} ${f.playerLast} · ${fmtRange(session.start, session.end)}${session.venue ? ` · ${session.venue}` : ''}` },
+          currency: 'usd', unit_amount: Math.round(l.amount * 100),
+          product_data: {
+            name: `Futures · ${l.x.name} · ${regionName(l.x.region)}`,
+            description: [`${l.p.playerFirst} ${l.p.playerLast} (${ageLabel(l.age)})`, fmtRange(l.x.start, l.x.end), l.x.venue, l.savings ? `includes $${l.savings.toFixed(2).replace(/\.00$/, '')} multi-session savings` : '']
+              .filter(Boolean).join(' · '),
+          },
         },
-      }],
+      })),
       expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
       // The thank-you page reports the purchase to marketing tools once (Stripe fills in the session id).
-      success_url: `${url.origin}/futures/registered/?cs={CHECKOUT_SESSION_ID}&value=${session.cost}`,
-      cancel_url: `${url.origin}/futures/register/?session=${encodeURIComponent(id)}&cancelled=1`,
+      success_url: `${url.origin}/futures/registered/?cs={CHECKOUT_SESSION_ID}&value=${total}`,
+      cancel_url: `${url.origin}/futures/register/?session=${encodeURIComponent(players[0].sessions[0])}&cancelled=1`,
     });
-    await db.patch(regId).set({ stripeCheckoutId: checkout.id }).commit();
+    const tx2 = db.transaction();
+    for (const r of regs) tx2.patch(r._id, (p) => p.set({ stripeCheckoutId: checkout.id }));
+    await tx2.commit();
     return json({ url: checkout.url });
   } catch (e) {
     console.error('checkout', e);
-    await db.patch(regId).set({ payment: 'failed' }).commit().catch(() => {});
+    const tx3 = db.transaction();
+    for (const r of regs) tx3.patch(r._id, (p) => p.set({ payment: 'failed' }));
+    await tx3.commit().catch(() => {});
     return json({ error: 'We couldn\'t start the payment. Please try again.' }, 502);
   }
 };

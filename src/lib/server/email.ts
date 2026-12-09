@@ -212,25 +212,43 @@ export function staffNotice(f: Submitted, formName: string): Email {
 
 // ---------- Futures payment ----------
 
-export type FuturesPaid = {
-  parentName: string; player: string; session: string; dates?: string; where?: string; paid: string;
-  classes: string[]; contact?: Person;
-  birthDate?: string; gender?: string; email?: string; phone?: string; medical?: string; emergency?: string;
+/** One paid registration: a player in a session. */
+export type FuturesItem = {
+  player: string; ageGroup?: string; session: string; dates?: string; where?: string; classes: string[];
+  listPrice: number; savings: number; paid: number;
+  birthDate?: string; gender?: string; medical?: string;
 };
+/** Everything paid in one checkout (one or more players, one or more sessions each). */
+export type FuturesPaid = {
+  parentName: string; email?: string; phone?: string; emergency?: string; contact?: Person;
+  items: FuturesItem[]; total: number; savings: number;
+};
+
+const usd = (n: number) => `$${Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2)}`;
+const andList = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
 
 /** The family's confirmation after paying for Futures. */
 export function futuresConfirmation(r: FuturesPaid): Email {
+  const players = [...new Set(r.items.map((i) => i.player))];
+  const sessions = [...new Set(r.items.map((i) => i.session))];
+  const one = r.items.length === 1 ? r.items[0] : undefined;
   const t = wording('futuresPaid', {
-    '{Parent first name}': first(r.parentName), '{Parent full name}': r.parentName?.trim() || 'there', '{Player}': r.player, '{Player first name}': first(r.player),
-    '{Session}': r.session, '{Dates}': r.dates, '{Where}': r.where, '{Paid}': r.paid,
+    '{Parent first name}': first(r.parentName), '{Parent full name}': r.parentName?.trim() || 'there', '{Player}': andList(players), '{Player first name}': andList(players.map(first)),
+    '{Session}': sessions.length === 1 ? sessions[0] : `${sessions.length} sessions`, '{Dates}': one?.dates, '{Where}': one?.where, '{Paid}': usd(r.total),
   });
   return {
     subject: t.subject,
     ...render({
       preheader: t.preview, kicker: t.kicker, heading: t.heading, headingAccent: t.headingAccent, intro: t.message,
       blocks: [
-        { kind: 'details', title: 'Your session', rows: [['Session', r.session], ['Dates', r.dates], ['Where', r.where], ['Paid', r.paid]] },
-        ...(r.classes.length ? [{ kind: 'list' as const, title: 'Class dates', items: r.classes }] : []),
+        ...r.items.flatMap((i): Block[] => [
+          { kind: 'details', title: r.items.length > 1 ? `${i.player} · ${i.session}` : 'Your session', rows: [
+            ...(r.items.length > 1 ? [] : [['Player', i.player], ['Session', i.session]] as Row[]),
+            ['Dates', i.dates], ['Where', i.where], ...(i.savings ? [['Price', usd(i.listPrice)], ['Multi-session savings', `-${usd(i.savings)}`]] as Row[] : []), ['Paid', usd(i.paid)],
+          ] },
+          ...(i.classes.length ? [{ kind: 'list' as const, title: r.items.length > 1 ? `Class dates · ${i.session}` : 'Class dates', items: i.classes }] : []),
+        ]),
+        ...(r.items.length > 1 ? [{ kind: 'details' as const, title: 'Total', rows: [...(r.savings ? [['You saved', usd(r.savings)]] as Row[] : []), ['Paid', usd(r.total)]] as Row[] }] : []),
         ...(r.contact ? [{ kind: 'person' as const, title: 'Your Futures contact', person: r.contact, note: 'Questions? Reply to this email or write to them directly.' }] : []),
       ],
       signoff: t.signoff, footer: t.footer,
@@ -238,17 +256,23 @@ export function futuresConfirmation(r: FuturesPaid): Email {
   };
 }
 
-/** Staff copy of a Futures payment. */
+/** Staff copy of a Futures payment (the registrations in their region). */
 export function futuresStaffNotice(r: FuturesPaid): Email {
+  const players = [...new Set(r.items.map((i) => i.player))];
+  const one = r.items.length === 1 ? r.items[0] : undefined;
+  const paid = r.items.reduce((a, i) => a + i.paid, 0);
   return {
-    subject: `New Futures registration · ${r.session}: ${r.player}`,
+    subject: one ? `New Futures registration · ${one.session}: ${one.player}` : `New Futures registrations · ${andList(players)} (${r.items.length})`,
     ...render({
-      preheader: `${r.player} · paid ${r.paid}`,
-      kicker: 'New · Futures registration', heading: r.player, headingAccent: 'is registered.',
-      intro: `Paid online for ${r.session}. Reply to this email to answer the family directly.`,
+      preheader: `${andList(players)} · paid ${usd(paid)}`,
+      kicker: r.items.length > 1 ? 'New · Futures registrations' : 'New · Futures registration', heading: andList(players), headingAccent: players.length > 1 ? 'are registered.' : 'is registered.',
+      intro: `Paid online for ${one ? one.session : `${r.items.length} registrations`}. Reply to this email to answer the family directly.`,
       blocks: [
-        { kind: 'details', title: 'Player and family', rows: [['Player', r.player], ['Birth date', r.birthDate], ['Gender', r.gender], ['Parent', r.parentName], ['Email', r.email], ['Phone', r.phone], ['Emergency contact', r.emergency], ['Medical notes', r.medical]] },
-        { kind: 'details', title: 'Session', rows: [['Session', r.session], ['Dates', r.dates], ['Where', r.where], ['Paid', r.paid]] },
+        { kind: 'details', title: 'Family', rows: [['Parent', r.parentName], ['Email', r.email], ['Phone', r.phone], ['Emergency contact', r.emergency]] },
+        ...r.items.map((i): Block => ({ kind: 'details', title: `${i.player} · ${i.session}`, rows: [
+          ['Age group', i.ageGroup], ['Birth date', i.birthDate], ['Gender', i.gender], ['Medical notes', i.medical], ['Dates', i.dates], ['Where', i.where],
+          ...(i.savings ? [['Multi-session savings', `-${usd(i.savings)}`]] as Row[] : []), ['Paid', usd(i.paid)],
+        ] })),
         { kind: 'button', label: 'Open Futures registrations in the Studio', href: STUDIO },
       ],
       footer: 'Saved in the Studio under Futures registrations.',

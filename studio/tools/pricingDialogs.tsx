@@ -14,6 +14,7 @@ export type RegionKey = (typeof REGIONS)[number];
 export type AgeTab = { _key: string; minAge: number; maxAge: number; note?: string; prices?: Partial<Record<RegionKey, number>>; included?: unknown[]; notIncluded?: unknown[] };
 export type Session = {
   _id: string; _type: 'recSession' | 'futuresSession'; name: string; region: RegionKey; start: string; end: string; cost: number; earlyCost?: number; earlyEnds?: string;
+  agePrices?: { _key?: string; minAge: number; maxAge: number; cost: number }[];
   venue?: string; minAge?: number; maxAge?: number; registrationOpens?: string; registrationCloses?: string; registerUrl?: string; capacity?: number; status?: string;
   classes?: { _key?: string; date: string; startTime: string; endTime: string; note?: string }[];
 };
@@ -242,6 +243,7 @@ function EarlyFields({ early, ends, onEarly, onEnds }: { early: string; ends: st
 const KIND_LABEL = { recSession: 'Recreation', futuresSession: 'Futures' } as const;
 
 type ClassRow = { _key: string; date: string; startTime: string; endTime: string; note: string };
+type AgeRow = { _key: string; minAge: string; maxAge: string; cost: string };
 
 const STATUSES = {
   recSession: [['auto', 'Automatic (from the dates)'], ['open', 'Open'], ['closed', 'Closed'], ['full', 'Full']],
@@ -266,6 +268,12 @@ export function SessionForm({ kind, from, editing, drafted, regions, venues, onC
     day: first ? String(weekday(first.date)) : '', startTime: first?.startTime ?? '', endTime: first?.endTime ?? '', wFrom: '', wThrough: '',
   });
   // Futures: every class in the session, edited one by one. The first and last class come from here.
+  // Futures: prices by age group in this session (e.g. U4 to U5 $120, U6 to U8 $140).
+  const [agePrices, setAgePrices] = useState<AgeRow[]>(() => (base?.agePrices ?? []).map((a) => ({ _key: a._key ?? key(), minAge: String(a.minAge), maxAge: String(a.maxAge), cost: String(a.cost) })));
+  const setAge = (k: string, field: keyof AgeRow) => (e: React.FormEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const v = e.currentTarget.value;
+    setAgePrices((list) => list.map((a) => (a._key === k ? { ...a, [field]: v } : a)));
+  };
   const [classes, setClasses] = useState<ClassRow[]>(() => (editing?.classes ?? []).map((c) => ({ _key: c._key ?? key(), date: c.date, startTime: c.startTime, endTime: c.endTime, note: c.note ?? '' })));
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.FormEvent<HTMLInputElement | HTMLSelectElement>) => { const v = e.currentTarget.value; setF((x) => ({ ...x, [k]: v })); };
@@ -311,6 +319,9 @@ export function SessionForm({ kind, from, editing, drafted, regions, venues, onC
     ...((f.minAge === '') !== (f.maxAge === '') ? ['Pick both ages, or neither to use the program\'s ages.'] : f.minAge && Number(f.maxAge) < Number(f.minAge) ? ['The oldest age must be the same as or older than the youngest.'] : []),
     ...(f.registerUrl.trim() && !/^https?:\/\/\S+$/.test(f.registerUrl.trim()) ? ['The registration link must start with https://.'] : []),
     ...(f.capacity.trim() && !(Number.isInteger(Number(f.capacity)) && Number(f.capacity) >= 1) ? ['Spots must be a whole number.'] : []),
+    ...(agePrices.some((a) => !a.minAge || !a.maxAge || !(a.cost.trim() && Number(a.cost) >= 0)) ? ['Every age price needs both ages and a price.'] : []),
+    ...(agePrices.some((a) => a.minAge && a.maxAge && Number(a.maxAge) < Number(a.minAge)) ? ['In an age price, the oldest must be the same as or older than the youngest.'] : []),
+    ...(agePrices.some((a, i) => agePrices.some((b, j) => j > i && a.minAge && b.minAge && Number(a.minAge) <= Number(b.maxAge) && Number(b.minAge) <= Number(a.maxAge))) ? ['Two age prices cover the same age group.'] : []),
   ];
   const touched = !!(editing || f.name || f.registrationOpens || f.registrationCloses || f.start || f.end || classes.length);
 
@@ -324,11 +335,12 @@ export function SessionForm({ kind, from, editing, drafted, regions, venues, onC
         ...(!futures && f.registerUrl.trim() ? { registerUrl: f.registerUrl.trim() } : {}),
         ...(!futures && f.earlyCost.trim() ? { earlyCost: Number(f.earlyCost), earlyEnds: f.earlyEnds } : {}),
         ...(futures && f.capacity.trim() ? { capacity: Number(f.capacity) } : {}),
+        ...(futures && agePrices.length ? { agePrices: [...agePrices].sort((a, b) => Number(a.minAge) - Number(b.minAge)).map((a) => ({ _key: a._key, _type: 'agePrice', minAge: Number(a.minAge), maxAge: Number(a.maxAge), cost: Number(a.cost) })) } : {}),
         ...(futures ? { classes: sorted.map(({ _key, date, startTime, endTime, note }) => ({ _key, _type: 'class', date, startTime, endTime, ...(note.trim() ? { note: note.trim() } : {}) })) } : {}),
       };
       if (editing) {
         // Optional fields left empty are cleared.
-        const cleared = [...(f.minAge ? [] : ['minAge', 'maxAge']), ...(futures ? (f.capacity.trim() ? [] : ['capacity']) : [...(f.registerUrl.trim() ? [] : ['registerUrl']), ...(f.earlyCost.trim() ? [] : ['earlyCost', 'earlyEnds'])])];
+        const cleared = [...(f.minAge ? [] : ['minAge', 'maxAge']), ...(futures ? [...(f.capacity.trim() ? [] : ['capacity']), ...(agePrices.length ? [] : ['agePrices'])] : [...(f.registerUrl.trim() ? [] : ['registerUrl']), ...(f.earlyCost.trim() ? [] : ['earlyCost', 'earlyEnds'])])];
         const tx = client.transaction();
         for (const id of ids(editing._id, drafted)) tx.patch(id, (p) => p.set(fields).unset(cleared));
         await tx.commit({ visibility: 'sync' });
@@ -363,6 +375,23 @@ export function SessionForm({ kind, from, editing, drafted, regions, venues, onC
             <Field label="Youngest">{ageSelect('minAge')}</Field>
             <Field label="Oldest">{ageSelect('maxAge')}</Field>
           </Cols>
+          {futures ? (
+            <Card padding={3} radius={2} border>
+              <Stack gap={3}>
+                <Label>Prices by age group (optional)</Label>
+                <Text muted size={1}>A different price per age group, e.g. U4 to U5 $120 and U6 to U8 $140. The form picks it from the player's birth date. The price above is for any age these don't cover.</Text>
+                {agePrices.map((a) => (
+                  <div key={a._key} style={{ display: 'grid', gridTemplateColumns: 'minmax(90px,1fr) minmax(90px,1fr) minmax(90px,1fr) auto', gap: 8, alignItems: 'center' }}>
+                    <Select aria-label="Youngest" value={a.minAge} onChange={setAge(a._key, 'minAge')}><option value="">Youngest</option>{AGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.title}</option>)}</Select>
+                    <Select aria-label="Oldest" value={a.maxAge} onChange={setAge(a._key, 'maxAge')}><option value="">Oldest</option>{AGE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.title}</option>)}</Select>
+                    <TextInput aria-label="Price ($)" inputMode="decimal" placeholder="Price ($)" value={a.cost} onChange={setAge(a._key, 'cost')} />
+                    <Button mode="bleed" tone="critical" fontSize={1} text="Remove" onClick={() => setAgePrices((list) => list.filter((x) => x._key !== a._key))} />
+                  </div>
+                ))}
+                <Flex><Button mode="ghost" fontSize={1} text="Add an age price" onClick={() => setAgePrices((list) => [...list, { _key: key(), minAge: '', maxAge: '', cost: '' }])} /></Flex>
+              </Stack>
+            </Card>
+          ) : null}
           {futures ? null : <EarlyFields early={f.earlyCost} ends={f.earlyEnds} onEarly={(v) => setF((x) => ({ ...x, earlyCost: v }))} onEnds={(v) => setF((x) => ({ ...x, earlyEnds: v }))} />}
           <Cols>
             <Field label="Registration opens"><TextInput type="date" value={f.registrationOpens} onChange={set('registrationOpens')} /></Field>
