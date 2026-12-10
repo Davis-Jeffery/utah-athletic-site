@@ -4,6 +4,7 @@
 // /api/broadcast/ to send it, which works out the same recipients from the same filter.
 import { useEffect, useMemo, useState } from 'react';
 import { useClient, useCurrentUser } from 'sanity';
+import { IntentLink } from 'sanity/router';
 import { Badge, Box, Button, Card, Checkbox, Dialog, Flex, Heading, Select, Stack, Text, TextInput } from '@sanity/ui';
 import { RichTextEditor } from '../components/RichTextEditor';
 import { isEmpty, toPlain, type RichBlock } from '../shared/richText';
@@ -36,6 +37,8 @@ export function Registrations() {
     .catch(() => setAll([]));
   useEffect(() => { load(); }, [client]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Clicking a player opens their registration (to remove them, refund or read the history).
+  const docType = SOURCES.find((s) => s.program === a.program)?.docType ?? 'futuresRegistration';
   const inProgram = useMemo(() => (all ?? []).filter((r) => r.program === a.program), [all, a.program]);
   // Futures registers by session, so the page filters by session (and the session's age group), not season.
   const inSeason = inProgram;
@@ -152,6 +155,7 @@ export function Registrations() {
             <Stack gap={2}>
               <Text weight="medium">{describe(a)}</Text>
               <Text size={1} muted>{players} player{players === 1 ? '' : 's'} · {families.length} famil{families.length === 1 ? 'y' : 'ies'}{rows.length > players ? ` · ${rows.length} registrations (some in more than one session)` : ''}</Text>
+              {rows.length ? <Text size={1} muted>Click a player to open their registration: payment, history, and Remove from program (with or without a refund).</Text> : null}
             </Stack>
             <Flex gap={2} wrap="wrap">
               <Button text="Email this group" tone="primary" disabled={!families.length} onClick={() => setCompose(true)} />
@@ -168,7 +172,11 @@ export function Registrations() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td style={cell}><Text size={1} weight="medium">{r.first} {r.last}</Text></td>
+                    <td style={cell}>
+                      <Text size={1} weight="medium">
+                        <IntentLink intent="edit" params={{ id: r.id, type: docType }} title="Open the registration: payment, history, Remove from program" style={{ color: 'inherit' }}>{r.first} {r.last}</IntentLink>
+                      </Text>
+                    </td>
                     <td style={cell}><Badge tone="primary">{r.ageNumber != null ? ageLabel(r.ageNumber) : '?'}</Badge></td>
                     <td style={cell}><Text size={1}>{genderLabel(r.gender)}</Text></td>
                     <td style={cell}><Text size={1}>{r.birthDate}</Text></td>

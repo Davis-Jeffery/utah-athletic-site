@@ -57,7 +57,7 @@ export const stateOf = (r: Pick<Registrant, 'payment' | 'status'>) =>
  */
 export const SOURCES = [
   {
-    program: 'futures', label: 'Futures',
+    program: 'futures', label: 'Futures', docType: 'futuresRegistration',
     query: `*[_type == "futuresRegistration"]{
       _id, playerFirst, playerLast, birthDate, gender, parentName, email, phone, sessionName,
       season, seasonEnd, ageNumber, payment, status, receivedAt, groupLabel,
