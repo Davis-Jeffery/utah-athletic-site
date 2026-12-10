@@ -47,9 +47,7 @@ export const money = (n: number) => `$${Number.isInteger(n) ? n.toLocaleString('
 // ---------- moving a player to another session or age group ----------
 // Staff move a player with Move to another group or session (RemoveRegistration.tsx); the site does
 // it (src/pages/api/futures/move.ts) on the same registration, keeping the payment, waiver and
-// history. The price difference is the new group's price less the old one (multi-session savings
-// stay as they were): cheaper, refund it (or not); dearer, waive it (the default) or collect it, which
-// sets `balanceDue` and emails the family a link to /futures/pay/ (src/pages/api/futures/balance.ts).
+// history. Prices aren't changed: staff refund or invoice any difference in Stripe themselves.
 
 export const MOVE_REASONS = [
   'Skill level',
@@ -65,13 +63,9 @@ export type MoveRequest = {
   requestedAt: string; requestedBy?: string;
   reason: string; note?: string;
   to: { session: string; group: string };
-  /** When the new group costs more: waive the difference or collect it. When less: refund it or keep it. */
-  difference: 'waive' | 'collect' | 'refund' | 'keep';
   notify: boolean;
   /** Turn the old group's Full off when this frees its spot. */
   reopen: boolean;
   error?: string;
 };
 
-/** The new price after the player's multi-session savings, which stay as they were. */
-export const movedAmount = (newList: number, savings?: number | null) => Math.max(0, Math.round((newList - (savings ?? 0)) * 100) / 100);

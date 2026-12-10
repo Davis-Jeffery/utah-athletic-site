@@ -1,15 +1,15 @@
 // Move to another group or session, Remove from program and Put back in the program, on each Futures
 // registration (document menu, sanity.config.ts). Moving and removing save the request on the
 // registration as the signed-in editor, then the website carries it out (src/pages/api/futures/move.ts
-// and remove.ts): any refund in Stripe for this registration only, the family email and the groups'
-// Full. Putting back is a Studio edit. Rules in studio/shared/enrollment.ts.
+// and remove.ts): a removal's refund in Stripe for this registration only, the family email and the
+// groups' Full. A move doesn't change what was paid. Putting back is a Studio edit. Rules in studio/shared/enrollment.ts.
 import { useEffect, useState } from 'react';
 import { useClient, useCurrentUser, type DocumentActionComponent } from 'sanity';
 import { Box, Button, Card, Checkbox, Dialog, Flex, Radio, Select, Stack, Text, TextArea, TextInput } from '@sanity/ui';
 import { useToast } from '@sanity/ui/toast';
 import { RemoveCircleIcon } from '@sanity/icons/RemoveCircle';
 import { RestoreIcon } from '@sanity/icons/Restore';
-import { ENROLLED_GROQ, MOVE_REASONS, REMOVAL_REASONS, isEnrolled, money, movedAmount, refundable, type MoveRequest, type RemovalRequest } from '../shared/enrollment';
+import { ENROLLED_GROQ, MOVE_REASONS, REMOVAL_REASONS, isEnrolled, money, refundable, type MoveRequest, type RemovalRequest } from '../shared/enrollment';
 import { ageFor, groupAges } from '../shared/futuresPricing';
 import { ArrowRightIcon } from '@sanity/icons/ArrowRight';
 import { Field, Problems, errText, key } from '../tools/formParts';
@@ -217,7 +217,6 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
   const [gk, setGk] = useState('');
   const [reason, setReason] = useState<string>(MOVE_REASONS[0]);
   const [note, setNote] = useState('');
-  const [diffChoice, setDiffChoice] = useState<'waive' | 'collect' | 'refund' | 'keep' | null>(null);
   const [notify, setNotify] = useState(!!reg.email);
   const [reopen, setReopen] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -240,11 +239,6 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
   const same = sid === reg.session?._ref && gk === (reg.groupKey ?? 'all');
   const current = data?.sessions.find((x) => x._id === reg.session?._ref);
   const currentFull = current ? (current.groups?.length ? !!current.groups.find((x) => x._key === reg.groupKey)?.full : current.status === 'full') : false;
-  const newAmount = g ? movedAmount(g.cost ?? 0, reg.savings) : 0;
-  const diff = g ? Math.round((newAmount - (reg.amount ?? 0)) * 100) / 100 : 0;
-  const canRefund = !!reg.stripePaymentIntent && refundable(reg) > 0;
-  const choice = diffChoice ?? (diff > 0 ? 'waive' : diff < 0 ? (canRefund ? 'refund' : 'keep') : 'waive');
-  const refundAmount = diff < 0 && choice === 'refund' ? Math.min(-diff, refundable(reg)) : 0;
   const takenIn = (gkey: string) => (data?.taken ?? []).filter((t) => t.s === sid && t.g === gkey).length;
   const outside = g && age != null && ((g.minAge != null && age < g.minAge) || (g.maxAge != null && age > g.maxAge));
   const problems = [
@@ -258,7 +252,6 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
     if (!s) return;
     const fits = groups.find((x) => age != null && (x.minAge == null || age >= x.minAge) && (x.maxAge == null || age <= x.maxAge) && !(sid === reg.session?._ref && x._key === (reg.groupKey ?? 'all')));
     setGk(fits?._key ?? (groups.length === 1 ? groups[0]._key : ''));
-    setDiffChoice(null);
   }, [sid, data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async () => {
@@ -266,7 +259,7 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
     try {
       const move: MoveRequest = {
         state: 'requested', requestedAt: new Date().toISOString(), requestedBy: user?.name || user?.email || 'Staff',
-        reason, note: note.trim() || undefined, to: { session: sid, group: gk }, difference: choice, notify, reopen: currentFull && reopen,
+        reason, note: note.trim() || undefined, to: { session: sid, group: gk }, notify, reopen: currentFull && reopen,
       };
       await client.patch(reg._id).ifRevisionId(reg._rev).set({ move }).commit();
       const r = await fetch(`${SITE_URL}/api/futures/move/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: reg._id }) });
@@ -275,8 +268,7 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
       toast.push({
         status: 'success', title: `${nameOf(reg)} moved`,
         description: [
-          out.refunded ? `Refunded ${money(out.refunded)}.` : null, out.waived ? `${money(out.waived)} waived.` : null,
-          out.balance ? `The family was asked to pay ${money(out.balance)}.` : null, out.emailed ? 'The family was emailed.' : null,
+          out.emailed ? 'The family was emailed.' : null,
           out.filled ? 'The new group is now Full.' : null, out.reopened ? 'The old group is open again.' : null,
         ].filter(Boolean).join(' '),
       });
@@ -323,7 +315,7 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
                 const up = age != null && x.minAge != null && age < x.minAge, down = age != null && x.maxAge != null && age > x.maxAge;
                 return (
                   <Flex key={x._key} as="label" gap={2} align="center" style={{ cursor: isCurrent ? 'default' : 'pointer', opacity: isCurrent ? 0.6 : 1 }}>
-                    <Radio checked={gk === x._key} disabled={isCurrent} onChange={() => { setGk(x._key); setDiffChoice(null); }} />
+                    <Radio checked={gk === x._key} disabled={isCurrent} onChange={() => setGk(x._key)} />
                     <Text size={1}>
                       {groupAges(x) ?? 'Everyone'} · {money(x.cost ?? 0)} · {x.capacity ? `${n} of ${x.capacity} spots taken` : `${n} enrolled`}
                       {x.full ? ' · Full' : ''}{isCurrent ? ' · current group' : ''}{up ? ' · plays up' : down ? ' · plays down' : ''}
@@ -340,23 +332,9 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
             </Stack>
             {g && !same ? (
               <Card padding={3} radius={2} tone="transparent" border>
-                <Stack gap={3}>
-                  <Text size={1} weight="medium">
-                    Price: {money(reg.amount ?? 0)} now, {money(newAmount)} in the new group{reg.savings ? ` (after their ${money(reg.savings)} multi-session savings)` : ''}.
-                    {diff === 0 ? ' No difference.' : diff > 0 ? ` ${money(diff)} more.` : ` ${money(-diff)} less.`}
-                  </Text>
-                  {diff > 0 ? (
-                    <>
-                      <Flex as="label" gap={2} align="center"><Radio checked={choice === 'waive'} onChange={() => setDiffChoice('waive')} /><Text size={1}>Waive the {money(diff)} (the club covers it)</Text></Flex>
-                      <Flex as="label" gap={2} align="center"><Radio checked={choice === 'collect'} onChange={() => setDiffChoice('collect')} /><Text size={1}>Ask the family to pay {money(diff)} (their email gets a Pay button)</Text></Flex>
-                    </>
-                  ) : diff < 0 ? (
-                    <>
-                      {canRefund ? <Flex as="label" gap={2} align="center"><Radio checked={choice === 'refund'} onChange={() => setDiffChoice('refund')} /><Text size={1}>Refund {money(Math.min(-diff, refundable(reg)))} to their card</Text></Flex> : null}
-                      <Flex as="label" gap={2} align="center"><Radio checked={choice === 'keep'} onChange={() => setDiffChoice('keep')} /><Text size={1}>No refund</Text></Flex>
-                    </>
-                  ) : null}
-                </Stack>
+                <Text size={1} muted>
+                  Moving doesn't change what the family paid ({money(reg.amountPaid ?? reg.amount ?? 0)}){g.cost != null && g.cost !== reg.listPrice ? `, though this group is ${money(g.cost)}` : ''}. To make an adjustment, issue a refund or create a separate invoice in Stripe.
+                </Text>
               </Card>
             ) : null}
             <Field label="Reason">
@@ -375,7 +353,7 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
             ) : null}
             <Flex as="label" gap={2} align="center">
               <Checkbox checked={notify} disabled={!reg.email} onChange={() => setNotify((x) => !x)} />
-              <Text size={1}>Email the family {reg.email ? `(${reg.email})` : ''} the new group and class times{choice === 'collect' && diff > 0 ? ' and the Pay button' : refundAmount ? ' and the refund' : ''}</Text>
+              <Text size={1}>Email the family {reg.email ? `(${reg.email})` : ''} the new group and class times</Text>
             </Flex>
             <Problems list={problems} />
           </Stack>

@@ -98,8 +98,8 @@ export const EMAIL_TEMPLATES = {
     },
   },
   futuresMoved: {
-    title: 'Futures player moved', when: 'Sent to the family when staff move a player to another Futures session or age group (Move to another group or session), if Email the family is ticked. A Pay the difference button is added when there is a balance to pay.',
-    fields: ['{Parent first name}', '{Parent full name}', '{Player}', '{Player first name}', '{From}', '{To}', '{Balance}'],
+    title: 'Futures player moved', when: 'Sent to the family when staff move a player to another Futures session or age group (Move to another group or session), if Email the family is ticked.',
+    fields: ['{Parent first name}', '{Parent full name}', '{Player}', '{Player first name}', '{From}', '{To}'],
     defaults: {
       subject: '{Player} has moved to {To}',
       preview: '{Player first name} is now in {To}. Here are the new class times.',

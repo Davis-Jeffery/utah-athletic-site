@@ -181,7 +181,6 @@ function registrations(S: StructureBuilder, list: ListFn) {
   return S.list().title('Futures registrations').items([
     list('futuresRegistration', 'Enrolled (paid)', ENROLLED_GROQ),
     list('futuresRegistration', 'Removed from the program', 'status == "removed"'),
-    list('futuresRegistration', 'Balance due (moved to a dearer group)', 'balanceDue > 0 && ' + ENROLLED_GROQ),
     list('futuresRegistration', 'Checkout started, not paid', 'payment in ["pending", "expired", "failed"]'),
     list('futuresRegistration', 'Refunded (in full or in part)', 'payment in ["refunded", "partiallyRefunded"]'),
     list('futuresRegistration', 'All registrations', 'true'),

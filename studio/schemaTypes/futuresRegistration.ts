@@ -68,16 +68,11 @@ export const futuresRegistration = defineType({
     ro('orderTotal', 'Checkout total ($)', 'number', { fieldset: 'payment', description: 'Everything paid in that checkout, for all players and sessions.' }),
     ro('receivedAt', 'Started', 'datetime', { fieldset: 'payment' }),
     ro('paidAt', 'Paid at', 'datetime', { fieldset: 'payment' }),
-    ro('balanceDue', 'Balance due ($)', 'number', { fieldset: 'payment', description: 'The price difference from a move that the family still has to pay. They were emailed a link to pay it.', hidden: ({ value }: { value?: number }) => !value }),
-    ro('balancePaidAt', 'Balance paid at', 'datetime', { fieldset: 'payment', hidden: ({ value }: { value?: string }) => !value }),
-    ro('balancePaymentIntent', 'Stripe payment id (balance)', 'string', { fieldset: 'payment', hidden: ({ value }: { value?: string }) => !value }),
-    ro('priceWaived', 'Waived ($)', 'number', { fieldset: 'payment', description: 'Price differences from moves that the club waived.', hidden: ({ value }: { value?: number }) => !value }),
-    ro('balanceToken', 'Balance link key', 'string', { hidden: true }),
     // The latest move asked for in the Studio, while the site carries it out (enrollment.ts).
     ro('move', 'Move request', 'object', {
       hidden: true,
-      fields: ['state', 'requestedAt', 'requestedBy', 'reason', 'note', 'difference', 'error'].map((name) => ({ name, type: 'string' }))
-        .concat([{ name: 'notify', type: 'boolean' }, { name: 'reopen', type: 'boolean' }, { name: 'refund', type: 'number' },
+      fields: ['state', 'requestedAt', 'requestedBy', 'reason', 'note', 'error'].map((name) => ({ name, type: 'string' }))
+        .concat([{ name: 'notify', type: 'boolean' }, { name: 'reopen', type: 'boolean' },
           { name: 'to', type: 'object', fields: [{ name: 'session', type: 'string' }, { name: 'group', type: 'string' }] }] as never),
     }),
     ro('amountRefunded', 'Refunded ($)', 'number', { fieldset: 'payment', description: 'Refunded for this registration through Remove from program or a full refund in Stripe.' }),
@@ -94,7 +89,7 @@ export const futuresRegistration = defineType({
         .concat([{ name: 'refund', type: 'number' }, { name: 'notify', type: 'boolean' }, { name: 'reopen', type: 'boolean' }] as never),
     }),
     ro('history', 'History', 'array', {
-      description: 'Moves, removals, refunds and payments made to this registration after it was paid.',
+      description: 'Moves, removals and refunds made to this registration after it was paid.',
       of: [{
         type: 'object', name: 'historyEntry',
         fields: [{ name: 'at', title: 'When', type: 'datetime' }, { name: 'text', title: 'What', type: 'string' }],
