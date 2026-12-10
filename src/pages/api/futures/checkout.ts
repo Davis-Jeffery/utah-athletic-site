@@ -13,6 +13,8 @@ import { sessionStatus, fmtRange } from '../../../lib/schedule';
 import { ageLabel, seasonEnd, seasonLabel } from '../../../../studio/shared/registrants';
 import { ageFor, ageProblem, groupAges, groupFor, quotePlayer, type Bundle, type FuturesGroup } from '../../../../studio/shared/futuresPricing';
 
+import { ENROLLED_GROQ } from '../../../../studio/shared/enrollment';
+
 export const prerender = false;
 
 /** Checkout links last 30 minutes (Stripe's minimum); a pending spot is held a little longer. */
@@ -106,7 +108,7 @@ export const POST: APIRoute = async ({ request, clientAddress, url }) => {
   for (const [k, l] of groupsWanted) {
     const wanted = lines.filter((m) => `${m.x._id}:${m.g._key}` === k).length;
     const taken = await db.fetch<number>(
-      `count(*[_type == "futuresRegistration" && session._ref == $sid && coalesce(groupKey, "${LEGACY}") == $gk && (payment == "paid" || (payment == "pending" && receivedAt > $since))])`,
+      `count(*[_type == "futuresRegistration" && session._ref == $sid && coalesce(groupKey, "${LEGACY}") == $gk && (${ENROLLED_GROQ} || (payment == "pending" && receivedAt > $since))])`,
       { sid: l.x._id, gk: l.g._key, since },
     );
     if (taken + wanted > l.g.capacity!) {

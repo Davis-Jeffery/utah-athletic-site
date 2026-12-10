@@ -178,6 +178,7 @@ export function autoReply(f: Submitted, contact: Person): Email {
     adult: [...(contact.name !== 'Utah Athletic' ? [director] : []), { kind: 'details', title: 'What you sent', rows: [['League', f.programName], ['Position', f.position], ['Joining as', f.topic], ['Played for', f.club]] }, ...quote],
     contact: [{ kind: 'details', title: 'What you sent', rows: [['Topic', f.topic], ['Tournament or event', f.eventName], ['Program', f.programName], ['Region', f.regionName]] }, ...quote],
     futuresPaid: [],
+    futuresRemoved: [],
   };
   return {
     subject: t.subject,
@@ -282,6 +283,25 @@ export function futuresStaffNotice(r: FuturesPaid): Email {
         { kind: 'button', label: 'Open Futures registrations in the Studio', href: STUDIO },
       ],
       footer: 'Saved in the Studio under Futures registrations.',
+    }),
+  };
+}
+
+/** To the family when staff remove a player from a Futures session (/api/futures/remove/). */
+export function futuresRemoved(r: { parentName?: string; player: string; session: string; dates?: string; refund: number; contact?: Person }): Email {
+  const t = wording('futuresRemoved', {
+    '{Parent first name}': first(r.parentName), '{Parent full name}': r.parentName?.trim() || 'there', '{Player}': r.player, '{Player first name}': first(r.player),
+    '{Session}': r.session, '{Refund}': r.refund ? usd(r.refund) : '',
+  });
+  return {
+    subject: t.subject,
+    ...render({
+      preheader: t.preview, kicker: t.kicker, heading: t.heading, headingAccent: t.headingAccent, intro: t.message,
+      blocks: [
+        { kind: 'details', title: 'Registration', rows: [['Player', r.player], ['Session', r.session], ['Dates', r.dates], ['Refund', r.refund ? `${usd(r.refund)} to the card you paid with. It usually shows within 5 to 10 business days.` : 'None']] },
+        ...(r.contact ? [{ kind: 'person' as const, title: 'Your Futures contact', person: r.contact, note: 'Questions? Reply to this email or write to them directly.' }] : []),
+      ],
+      signoff: t.signoff, footer: t.footer,
     }),
   };
 }

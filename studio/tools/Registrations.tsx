@@ -9,13 +9,15 @@ import { RichTextEditor } from '../components/RichTextEditor';
 import { isEmpty, toPlain, type RichBlock } from '../shared/richText';
 import { useToast } from '@sanity/ui/toast';
 import {
-  AGE_MAX, AGE_MIN, GENDERS, SOURCES, ageChart, ageLabel, describe, matches, recipientsOf, seasonEnd, seasonLabel,
+  AGE_MAX, AGE_MIN, GENDERS, SOURCES, ageChart, ageLabel, describe, matches, recipientsOf, seasonEnd, seasonLabel, stateOf,
   type Audience, type Registrant,
 } from '../shared/registrants';
 
 // The website that sends the emails. Change when the site moves to its own domain.
 const SITE_URL = (process.env.SANITY_STUDIO_SITE_URL || 'https://utah-athletic-site.vercel.app').replace(/\/$/, '');
-const PAYMENT = [{ value: 'paid', label: 'Paid' }, { value: 'pending', label: 'Checkout started' }, { value: 'refunded', label: 'Refunded' }];
+// Paid means enrolled (paid, or partly refunded and still in the program); Removed includes refunded in full (stateOf).
+const PAYMENT = [{ value: 'paid', label: 'Enrolled (paid)' }, { value: 'pending', label: 'Checkout started' }, { value: 'removed', label: 'Removed' }];
+const stateLabel = (r: Registrant) => PAYMENT.find((p) => p.value === stateOf(r))?.label.replace(/ \(.*\)/, '') ?? r.payment ?? '';
 
 const cell: React.CSSProperties = { padding: '8px 10px', borderBottom: '1px solid var(--card-border-color)', textAlign: 'left', verticalAlign: 'top', whiteSpace: 'nowrap' };
 const genderLabel = (g?: string) => GENDERS.find((x) => x.value === g)?.label ?? g ?? '';
@@ -56,8 +58,8 @@ export function Registrations() {
   };
   const csv = () => {
     const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lines = [['Player first', 'Player last', 'Age group', 'Gender', 'Birth date', 'Session', 'Season', 'Parent', 'Email', 'Phone', 'Payment'],
-      ...rows.map((r) => [r.first, r.last, r.ageNumber != null ? ageLabel(r.ageNumber) : '', genderLabel(r.gender), r.birthDate, r.session, r.season, r.parentName, r.email, r.phone, r.payment])];
+    const lines = [['Player first', 'Player last', 'Age group', 'Gender', 'Birth date', 'Session', 'Season', 'Parent', 'Email', 'Phone', 'Status'],
+      ...rows.map((r) => [r.first, r.last, r.ageNumber != null ? ageLabel(r.ageNumber) : '', genderLabel(r.gender), r.birthDate, r.session, r.season, r.parentName, r.email, r.phone, stateLabel(r)])];
     const url = URL.createObjectURL(new Blob([lines.map((l) => l.map(q).join(',')).join('\n')], { type: 'text/csv' }));
     const link = Object.assign(document.createElement('a'), { href: url, download: `${describe(a).replace(/[^\w]+/g, '-').toLowerCase()}.csv` });
     link.click();
@@ -89,7 +91,7 @@ export function Registrations() {
                 </Select>
               </Stack>
               <Stack gap={2}>
-                <Text size={1} weight="medium">Payment</Text>
+                <Text size={1} weight="medium">Status</Text>
                 <Flex gap={3} wrap="wrap">
                   {PAYMENT.map((p) => (
                     <Flex key={p.value} as="label" gap={2} align="center" style={{ cursor: 'pointer' }}>

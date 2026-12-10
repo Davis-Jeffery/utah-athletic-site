@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useClient, useCurrentUser, useWorkspace } from 'sanity';
 import { IntentLink } from 'sanity/router';
 import { Badge, Box, Card, Flex, Heading, Stack, Text } from '@sanity/ui';
+import { ENROLLED_GROQ } from '../shared/enrollment';
 
 type Counts = { messages: number; paid: number };
 
@@ -14,7 +15,7 @@ export function StartHere() {
   const at = (path: string) => `${basePath.replace(/\/$/, '')}/${path}`;
   const [n, setN] = useState<Counts | null>(null);
   useEffect(() => {
-    client.fetch<Counts>('{ "messages": count(*[_type == "submission" && status == "new"]), "paid": count(*[_type == "futuresRegistration" && payment == "paid"]) }')
+    client.fetch<Counts>(`{ "messages": count(*[_type == "submission" && status == "new"]), "paid": count(*[_type == "futuresRegistration" && ${ENROLLED_GROQ}]) }`)
       .then(setN).catch(() => setN(null));
   }, [client]);
 

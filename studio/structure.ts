@@ -23,6 +23,7 @@ import { COMPONENT_TYPES } from './schemaTypes/components';
 import { BlockElementIcon } from '@sanity/icons/BlockElement';
 import { DocumentTextIcon } from '@sanity/icons/DocumentText';
 import { EMAIL_TEMPLATES, TEMPLATE_KEYS } from './shared/emailTemplates';
+import { ENROLLED_GROQ } from './shared/enrollment';
 
 export const FIXED_TYPES = new Set(['program', 'adultLeague', 'region', 'siteSettings', 'networkPage', 'emailTemplate', ...PAGE_TYPES, ...COMPONENT_TYPES]);
 
@@ -175,12 +176,13 @@ function programExtras(S: StructureBuilder, id: string, title: string, list: Lis
   ];
 }
 
-// Futures registrations by payment, plus by session. Shown under Futures and in the Inbox.
+// Futures registrations by status, plus by session. Shown under Futures and in the Inbox.
 function registrations(S: StructureBuilder, list: ListFn) {
   return S.list().title('Futures registrations').items([
-    list('futuresRegistration', 'Paid', 'payment == "paid"'),
+    list('futuresRegistration', 'Enrolled (paid)', ENROLLED_GROQ),
+    list('futuresRegistration', 'Removed from the program', 'status == "removed"'),
     list('futuresRegistration', 'Checkout started, not paid', 'payment in ["pending", "expired", "failed"]'),
-    list('futuresRegistration', 'Refunded', 'payment in ["refunded", "partiallyRefunded"]'),
+    list('futuresRegistration', 'Refunded (in full or in part)', 'payment in ["refunded", "partiallyRefunded"]'),
     list('futuresRegistration', 'All registrations', 'true'),
     S.divider(),
     S.listItem().title('By session').id('by-session').child(
