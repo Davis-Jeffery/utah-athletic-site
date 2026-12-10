@@ -103,7 +103,7 @@ export function describe(a: Audience) {
   const genders = (a.genders ?? []).map((g) => GENDERS.find((x) => x.value === g)?.label ?? g);
   return [
     PROGRAM_LABEL[a.program] ?? a.program, a.season, ...(a.sessionNames ?? []), ...(a.groups?.length ? [`${a.groups.join(' and ')} group${a.groups.length > 1 ? 's' : ''}`] : []),
-    ages.length ? ages.join(', ') : 'All ages', genders.length ? genders.join(' and ') : 'Boys and girls',
+    ...(ages.length ? [ages.join(', ')] : a.groups?.length ? [] : ['All ages']), genders.length ? genders.join(' and ') : 'Boys and girls',
   ].filter(Boolean).join(' · ');
 }
 
