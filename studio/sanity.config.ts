@@ -10,6 +10,7 @@ import { StartHere } from './tools/StartHere';
 import { Pricing } from './tools/Pricing';
 import { Tryouts } from './tools/Tryouts';
 import { DUPLICABLE_TYPES, DuplicateWithDatesAction } from './components/DuplicateDialog';
+import { MoveAction, PutBackAction, RemoveFromProgramAction } from './components/RemoveRegistration';
 import { CalendarIcon } from '@sanity/icons/Calendar';
 import { TagIcon } from '@sanity/icons/Tag';
 import { HomeIcon } from '@sanity/icons/Home';
@@ -47,12 +48,15 @@ export default defineConfig({
 
   document: {
     // Fixed documents can be edited and published, but not deleted, duplicated or unpublished.
-    // Submissions can be deleted (spam); Futures registrations are payment records and can't.
+    // Submissions can be deleted (spam); Futures registrations are payment records and can't, but a
+    // player can be moved to another group or session, removed from the program (with a refund) or put
+    // back (RemoveRegistration.tsx).
     actions: (actions, { schemaType }) =>
       FIXED_TYPES.has(schemaType)
         ? actions.filter((a) => ['publish', 'discardChanges', 'restore'].includes(a.action ?? ''))
         : schemaType === 'submission' ? actions.filter((a) => a.action === 'delete')
-          : schemaType === 'futuresRegistration' || schemaType === 'emailBroadcast' ? []
+          : schemaType === 'futuresRegistration' ? [MoveAction, RemoveFromProgramAction, PutBackAction]
+            : schemaType === 'emailBroadcast' ? []
             // Sessions, tryouts and tournaments can also be copied with every date moved (DuplicateDialog).
             : DUPLICABLE_TYPES.has(schemaType) ? [...actions, DuplicateWithDatesAction]
               : actions,

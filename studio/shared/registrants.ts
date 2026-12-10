@@ -33,9 +33,23 @@ export const GENDERS: { value: Gender; label: string }[] = [{ value: 'Boy', labe
 /** One player as the Registrations page and email audiences see them, whatever program they're from. */
 export type Registrant = {
   id: string; program: string; first: string; last: string; birthDate?: string; gender?: string;
-  parentName?: string; email?: string; phone?: string; session?: string;
-  season?: string; ageNumber?: number; payment?: string; receivedAt?: string;
+  parentName?: string; email?: string; phone?: string;
+  /** The session as saved at registration, e.g. "Spring 2027 · West · U4 to U5". */
+  session?: string;
+  /** The session itself (for the Session filter): id, "Spring 2027 · West" and first day. */
+  sessionId?: string; sessionTitle?: string; sessionStart?: string;
+  /** The session's age group they're in, e.g. "U4 to U5" (empty for a session with one group). */
+  group?: string;
+  season?: string; ageNumber?: number; payment?: string; status?: string; receivedAt?: string;
 };
+
+/**
+ * A registration's state for the Registrations page and group emails: 'paid' (enrolled: paid, or
+ * partly refunded and still in the program), 'removed' (taken out, or refunded in full), else its
+ * payment ('pending', 'expired', 'failed'). Saved filters from before use 'refunded' for removed.
+ */
+export const stateOf = (r: Pick<Registrant, 'payment' | 'status'>) =>
+  r.status === 'removed' || r.payment === 'refunded' ? 'removed' : r.payment === 'partiallyRefunded' ? 'paid' : r.payment;
 
 /**
  * Where each program's registrations come from. Futures registers on the site today; another
@@ -43,45 +57,55 @@ export type Registrant = {
  */
 export const SOURCES = [
   {
-    program: 'futures', label: 'Futures',
+    program: 'futures', label: 'Futures', docType: 'futuresRegistration',
     query: `*[_type == "futuresRegistration"]{
       _id, playerFirst, playerLast, birthDate, gender, parentName, email, phone, sessionName,
-      season, seasonEnd, ageNumber, payment, receivedAt, "sessionStart": session->start
+      season, seasonEnd, ageNumber, payment, status, receivedAt, groupLabel,
+      "sessionId": session._ref, "sessionTitle": session->name, "sessionRegion": session->region, "sessionStart": session->start
     }`,
     toRegistrant: (d: Record<string, any>): Registrant => {
       // Age group as saved at registration, or worked out from the session (or registration) date.
       const end: number | undefined = d.seasonEnd ?? (d.sessionStart || d.receivedAt ? seasonEnd(String(d.sessionStart ?? d.receivedAt).slice(0, 10)) : undefined);
       return {
         id: d._id, program: 'futures', first: d.playerFirst ?? '', last: d.playerLast ?? '', birthDate: d.birthDate, gender: d.gender,
-        parentName: d.parentName, email: d.email, phone: d.phone, session: d.sessionName, payment: d.payment, receivedAt: d.receivedAt,
+        parentName: d.parentName, email: d.email, phone: d.phone, session: d.sessionName, payment: d.payment, status: d.status, receivedAt: d.receivedAt,
         season: d.season ?? (end ? seasonLabel(end) : undefined),
         ageNumber: d.ageNumber ?? (end && d.birthDate ? ageNumber(d.birthDate, end) : undefined),
+        sessionId: d.sessionId, sessionStart: d.sessionStart, group: d.groupLabel,
+        sessionTitle: d.sessionTitle ? `${d.sessionTitle}${d.sessionRegion ? ` · ${d.sessionRegion[0].toUpperCase()}${d.sessionRegion.slice(1)}` : ''}` : d.sessionName,
       };
     },
   },
 ] as const;
 export const PROGRAM_LABEL = Object.fromEntries(SOURCES.map((s) => [s.program, s.label])) as Record<string, string>;
 
-/** Who an email goes to: everything left empty means "all". Payments default to paid only. */
+/**
+ * Who an email goes to: everything left empty means "all". Payments default to enrolled (paid) only.
+ * `sessions` are session ids and `groups` the sessions' age groups ("U4 to U5"); `sessionNames`
+ * keeps the picked sessions' names for the group's description.
+ */
 export type Audience = {
-  program: string; season?: string; sessions?: string[]; ages?: number[]; genders?: string[]; payments?: string[];
+  program: string; season?: string; sessions?: string[]; sessionNames?: string[]; groups?: string[]; ages?: number[]; genders?: string[]; payments?: string[];
 };
 
 export const matches = (r: Registrant, a: Audience) =>
   r.program === a.program &&
   (!a.season || r.season === a.season) &&
-  (!a.sessions?.length || (r.session != null && a.sessions.includes(r.session))) &&
+  (!a.sessions?.length || (r.sessionId != null && a.sessions.includes(r.sessionId))) &&
+  (!a.groups?.length || (r.group != null && a.groups.includes(r.group))) &&
   (!a.ages?.length || (r.ageNumber != null && a.ages.includes(r.ageNumber))) &&
   (!a.genders?.length || (r.gender != null && a.genders.includes(r.gender))) &&
-  (a.payments?.length ? r.payment != null && a.payments.includes(r.payment) : r.payment === 'paid');
+  (a.payments?.length
+    ? a.payments.map((p) => (p === 'refunded' ? 'removed' : p)).includes(stateOf(r) ?? '')
+    : stateOf(r) === 'paid');
 
 /** "Futures · 2026-27 · U7, U8 · Girls" */
 export function describe(a: Audience) {
   const ages = [...(a.ages ?? [])].sort((x, y) => x - y).map(ageLabel);
   const genders = (a.genders ?? []).map((g) => GENDERS.find((x) => x.value === g)?.label ?? g);
   return [
-    PROGRAM_LABEL[a.program] ?? a.program, a.season, ...(a.sessions ?? []),
-    ages.length ? ages.join(', ') : 'All ages', genders.length ? genders.join(' and ') : 'Boys and girls',
+    PROGRAM_LABEL[a.program] ?? a.program, a.season, ...(a.sessionNames ?? []), ...(a.groups?.length ? [`${a.groups.join(' and ')} group${a.groups.length > 1 ? 's' : ''}`] : []),
+    ...(ages.length ? [ages.join(', ')] : a.groups?.length ? [] : ['All ages']), genders.length ? genders.join(' and ') : 'Boys and girls',
   ].filter(Boolean).join(' · ');
 }
 

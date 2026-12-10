@@ -1,5 +1,7 @@
 // A family's Futures registration. Created by the site when they start checkout (Payment: Pending)
-// and updated by Stripe (Paid, Expired, Refunded). Staff only add notes; refunds are made in Stripe.
+// and updated by Stripe (Paid, Expired, Refunded). Status says whether the player is still in the
+// program (studio/shared/enrollment.ts): staff use Remove from program (with a full, partial or no
+// refund), Put back in the program and Move to another group or session (studio/components/RemoveRegistration.tsx). Staff also add notes.
 // Ids contain a dot, so they're hidden from anonymous reads of the dataset.
 import { defineField, defineType } from 'sanity';
 import { CreditCardIcon } from '@sanity/icons/CreditCard';
@@ -11,6 +13,10 @@ export const PAYMENT_OPTIONS = [
   { title: 'Failed', value: 'failed' },
   { title: 'Refunded', value: 'refunded' },
   { title: 'Partly refunded', value: 'partiallyRefunded' },
+];
+export const STATUS_OPTIONS = [
+  { title: 'Enrolled', value: 'enrolled' },
+  { title: 'Removed from the program', value: 'removed' },
 ];
 const ro = (name: string, title: string, type = 'string', extra: Record<string, unknown> = {}) =>
   defineField({ name, title, type, readOnly: true, ...extra } as never);
@@ -27,9 +33,14 @@ export const futuresRegistration = defineType({
     { name: 'parent', title: 'Parent and emergency contact' },
     { name: 'payment', title: 'Payment', options: { collapsible: true, collapsed: true } },
     { name: 'waiver', title: 'Waivers', options: { collapsible: true, collapsed: true } },
+    { name: 'removal', title: 'Removal', options: { collapsible: true, collapsed: false }, hidden: ({ document }) => !document?.removedAt },
   ],
   fields: [
-    ro('payment', 'Payment', 'string', { options: { list: PAYMENT_OPTIONS }, description: 'Updated by Stripe. Make refunds in the Stripe dashboard; this updates itself.' }),
+    ro('status', 'Status', 'string', {
+      options: { list: STATUS_OPTIONS },
+      description: 'Empty means enrolled once paid. Use Remove from program (the menu at the bottom) to take a player out, with or without a refund.',
+    }),
+    ro('payment', 'Payment', 'string', { options: { list: PAYMENT_OPTIONS }, description: 'Updated by Stripe. To refund one registration, use Remove from program; refunds made in the Stripe dashboard also update this.' }),
     ro('sessionName', 'Session'),
     defineField({ name: 'session', title: 'Session (link)', type: 'reference', to: [{ type: 'futuresSession' }], weak: true, readOnly: true }),
     defineField({ name: 'notes', title: 'Internal notes', type: 'text', rows: 3, description: 'Only staff see these.' }),
@@ -57,7 +68,34 @@ export const futuresRegistration = defineType({
     ro('orderTotal', 'Checkout total ($)', 'number', { fieldset: 'payment', description: 'Everything paid in that checkout, for all players and sessions.' }),
     ro('receivedAt', 'Started', 'datetime', { fieldset: 'payment' }),
     ro('paidAt', 'Paid at', 'datetime', { fieldset: 'payment' }),
+    // The latest move asked for in the Studio, while the site carries it out (enrollment.ts).
+    ro('move', 'Move request', 'object', {
+      hidden: true,
+      fields: ['state', 'requestedAt', 'requestedBy', 'reason', 'note', 'error'].map((name) => ({ name, type: 'string' }))
+        .concat([{ name: 'notify', type: 'boolean' }, { name: 'reopen', type: 'boolean' },
+          { name: 'to', type: 'object', fields: [{ name: 'session', type: 'string' }, { name: 'group', type: 'string' }] }] as never),
+    }),
+    ro('amountRefunded', 'Refunded ($)', 'number', { fieldset: 'payment', description: 'Refunded for this registration through Remove from program or a full refund in Stripe.' }),
     ro('refundedAt', 'Refunded at', 'datetime', { fieldset: 'payment' }),
+    ro('otherRefunds', 'Refunded in Stripe, not assigned ($)', 'number', { fieldset: 'payment', description: 'Partial refunds made in the Stripe dashboard for this checkout, not tied to one registration.', hidden: ({ value }: { value?: number }) => !value }),
+    ro('removedAt', 'Removed', 'datetime', { fieldset: 'removal' }),
+    ro('removedBy', 'Removed by', 'string', { fieldset: 'removal' }),
+    ro('removedReason', 'Reason', 'string', { fieldset: 'removal' }),
+    ro('removedNote', 'Note', 'text', { fieldset: 'removal', rows: 2 }),
+    // The latest removal asked for in the Studio, while the site carries it out (enrollment.ts).
+    ro('removal', 'Removal request', 'object', {
+      hidden: true,
+      fields: ['state', 'requestedAt', 'requestedBy', 'reason', 'note', 'error'].map((name) => ({ name, type: 'string' }))
+        .concat([{ name: 'refund', type: 'number' }, { name: 'notify', type: 'boolean' }, { name: 'reopen', type: 'boolean' }] as never),
+    }),
+    ro('history', 'History', 'array', {
+      description: 'Moves, removals and refunds made to this registration after it was paid.',
+      of: [{
+        type: 'object', name: 'historyEntry',
+        fields: [{ name: 'at', title: 'When', type: 'datetime' }, { name: 'text', title: 'What', type: 'string' }],
+        preview: { select: { title: 'text', subtitle: 'at' } },
+      }],
+    }),
     ro('stripeCheckoutId', 'Stripe checkout id', 'string', { fieldset: 'payment' }),
     ro('stripePaymentIntent', 'Stripe payment id', 'string', { fieldset: 'payment', description: 'Search for this in the Stripe dashboard to find the payment.' }),
     // Every waiver they accepted, as it read then (Settings > Waivers).
@@ -80,10 +118,10 @@ export const futuresRegistration = defineType({
   ],
   orderings: [{ title: 'Newest first', name: 'received', by: [{ field: 'receivedAt', direction: 'desc' }] }],
   preview: {
-    select: { first: 'playerFirst', last: 'playerLast', session: 'sessionName', payment: 'payment', age: 'ageGroup', gender: 'gender' },
-    prepare: ({ first, last, session, payment, age, gender }) => ({
+    select: { first: 'playerFirst', last: 'playerLast', session: 'sessionName', payment: 'payment', status: 'status', age: 'ageGroup', gender: 'gender' },
+    prepare: ({ first, last, session, payment, status, age, gender }) => ({
       title: `${first ?? ''} ${last ?? ''}`.trim() || 'Registration',
-      subtitle: [PAYMENT_OPTIONS.find((o) => o.value === payment)?.title.replace(/ \(.*\)/, ''), age && gender ? `${age} ${gender === 'Girl' ? 'Girls' : 'Boys'}` : age, session].filter(Boolean).join(' · '),
+      subtitle: [status === 'removed' ? 'Removed' : null, PAYMENT_OPTIONS.find((o) => o.value === payment)?.title.replace(/ \(.*\)/, ''), age && gender ? `${age} ${gender === 'Girl' ? 'Girls' : 'Boys'}` : age, session].filter(Boolean).join(' · '),
     }),
   },
 });

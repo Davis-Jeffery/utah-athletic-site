@@ -86,6 +86,28 @@ export const EMAIL_TEMPLATES = {
       signoff: 'See you on the field.\nUtah Athletic', footer: 'You\'re getting this because you registered a player for Utah Athletic Futures.',
     },
   },
+  futuresRemoved: {
+    title: 'Futures player removed', when: 'Sent to the family when staff remove a player from a Futures session (Remove from program), if Email the family is ticked.',
+    fields: ['{Parent first name}', '{Parent full name}', '{Player}', '{Player first name}', '{Session}', '{Refund}'],
+    defaults: {
+      subject: '{Player} is no longer registered for Futures · {Session}',
+      preview: 'We\'ve taken {Player first name} off the {Session} roster.',
+      kicker: 'Registration update', heading: '{Player first name} is no longer', headingAccent: 'registered.',
+      message: 'Hi {Parent first name},\nWe\'ve taken {Player} off the {Session} roster. If you think this is a mistake, reply to this email and we\'ll sort it out.',
+      signoff: 'Utah Athletic', footer: 'You\'re getting this because you registered a player for Utah Athletic Futures.',
+    },
+  },
+  futuresMoved: {
+    title: 'Futures player moved', when: 'Sent to the family when staff move a player to another Futures session or age group (Move to another group or session), if Email the family is ticked.',
+    fields: ['{Parent first name}', '{Parent full name}', '{Player}', '{Player first name}', '{From}', '{To}'],
+    defaults: {
+      subject: '{Player} has moved to {To}',
+      preview: '{Player first name} is now in {To}. Here are the new class times.',
+      kicker: 'Registration update', heading: '{Player first name} has a', headingAccent: 'new group.',
+      message: 'Hi {Parent first name},\nWe\'ve moved {Player} from {From} to {To}. The new class dates and times are below. Questions? Reply to this email.',
+      signoff: 'See you on the field.\nUtah Athletic', footer: 'You\'re getting this because you registered a player for Utah Athletic Futures.',
+    },
+  },
 } as const satisfies Record<string, Template>;
 
 export type TemplateKey = keyof typeof EMAIL_TEMPLATES;

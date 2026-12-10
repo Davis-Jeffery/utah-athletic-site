@@ -31,7 +31,7 @@ Out of the app's first scope: player registration (Sports Connect; today Ollie l
 | Recreation sessions | Sanity `recSession` | App | First slice candidate. |
 | Futures sessions and classes | Sanity `futuresSession` | App | Registrations point at these, see section 7. |
 | Tournaments (`event`) dates, registration windows, fees, links | Sanity `event` | Later, maybe | Page content for hosted events stays in Sanity. |
-| Futures registrations, payments, group emails | Sanity + website API | Website (for now) | Sensitive. Not in the app's first scope. |
+| Futures registrations, payments, removals and refunds, group emails | Sanity + website API | Website (for now) | Sensitive. Not in the app's first scope. Enrollment (`status`, removal history) is separate from `payment`; see `studio/shared/enrollment.ts`. |
 | Page copy, layout, photos, emails, waivers, site settings | Sanity | Sanity | |
 
 Rule of thumb: changed by program leaders every season, the app owns it. Changed by marketing now and then, Sanity owns it.

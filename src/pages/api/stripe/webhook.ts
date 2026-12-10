@@ -1,7 +1,8 @@
 // POST /api/stripe/webhook: Stripe tells us how a Futures payment went.
 // Paid: mark every registration in the checkout paid, email the family once and each region's Futures
 // leaders, and set sessions to Full when their spots are taken. Expired: free the held spots.
-// Refunded: mark them refunded.
+// Refunded: refunds made with Remove from program are already recorded; a full refund in the Stripe
+// dashboard refunds and removes everyone in the payment, a partial one leaves them enrolled.
 // Set up in Stripe > Developers > Webhooks with these events: checkout.session.completed,
 // checkout.session.async_payment_succeeded, checkout.session.async_payment_failed,
 // checkout.session.expired, charge.refunded.
@@ -10,6 +11,7 @@ import Stripe from 'stripe';
 import { brandEmails, env, futuresConfirmation, futuresStaffNotice, json, recipients, sanity, sendEmail, type FuturesItem } from '../../../lib/server';
 import { fmtDate, fmtRange } from '../../../lib/schedule';
 import { groupAges } from '../../../../studio/shared/futuresPricing';
+import { ENROLLED_GROQ } from '../../../../studio/shared/enrollment';
 
 export const prerender = false;
 
@@ -61,14 +63,41 @@ export const POST: APIRoute = async ({ request }) => {
       break;
     }
     case 'charge.refunded': {
-      // A full refund marks every registration in the payment refunded. A partial refund marks them
-      // partly refunded: staff see in Stripe which session it was for.
+      // Refunds made with Remove from program are already on their registration (or being made,
+      // removal.state "processing"), so those change nothing here. A refund made in the Stripe
+      // dashboard: in full, every registration in the payment is refunded and removed; in part, it
+      // isn't known whose it was, so everyone stays enrolled, the payment shows Partly refunded and
+      // staff use Remove from program for whoever left (studio/shared/enrollment.ts).
       const ch = event.data.object;
       const pi = typeof ch.payment_intent === 'string' ? ch.payment_intent : ch.payment_intent?.id;
-      const ids = await db.fetch<string[]>(`*[_type == "futuresRegistration" && stripePaymentIntent == $pi]._id`, { pi });
+      if (!pi) break;
+      type R = { _id: string; status?: string; payment?: string; amount?: number; amountPaid?: number; amountRefunded?: number; otherRefunds?: number; removal?: { state?: string; refund?: number } };
+      const regs = await db.fetch<R[]>(`*[_type == "futuresRegistration" && stripePaymentIntent == $pi]{ _id, status, payment, amount, amountPaid, amountRefunded, otherRefunds, removal }`, { pi });
+      if (!regs.length) break;
+      const cents = (n: number) => Math.round(n * 100);
+      const inFlight = (x?: { state?: string; refund?: number }) => (x?.state === 'processing' ? cents(x.refund ?? 0) : 0);
+      const known = regs.reduce((a, r) => a + cents(r.amountRefunded ?? 0) + inFlight(r.removal), 0)
+        + cents(Math.max(0, ...regs.map((r) => r.otherRefunds ?? 0)));
+      if (ch.amount_refunded <= known) break;
+      const now = new Date().toISOString();
+      const entry = (text: string) => ({ _key: Math.random().toString(36).slice(2, 12), _type: 'historyEntry', at: now, text });
       const tx = db.transaction();
-      for (const id of ids) tx.patch(id, (p) => p.set({ payment: ch.amount_refunded >= ch.amount ? 'refunded' : 'partiallyRefunded', refundedAt: new Date().toISOString() }));
-      if (ids.length) await tx.commit();
+      if (ch.amount_refunded >= ch.amount) {
+        for (const r of regs) {
+          tx.patch(r._id, (p) => p.set({
+            payment: 'refunded', refundedAt: now, amountRefunded: r.amountPaid ?? r.amount ?? 0,
+            ...(r.status === 'removed' ? {} : { status: 'removed', removedAt: now, removedBy: 'Stripe', removedReason: 'Refunded in full in Stripe' }),
+          }).setIfMissing({ history: [] }).append('history', [entry(`The whole payment was refunded in Stripe.${r.status === 'removed' ? '' : ' Removed from the program.'}`)]));
+        }
+      } else {
+        const other = (ch.amount_refunded - regs.reduce((a, r) => a + cents(r.amountRefunded ?? 0), 0)) / 100;
+        const added = (ch.amount_refunded - known) / 100;
+        for (const r of regs) {
+          tx.patch(r._id, (p) => p.set({ otherRefunds: other, refundedAt: now, ...(r.payment === 'paid' ? { payment: 'partiallyRefunded' } : {}) })
+            .setIfMissing({ history: [] }).append('history', [entry(`$${added.toFixed(2)} of this checkout was refunded in Stripe.${r.status === 'removed' ? '' : ' Still enrolled: use Remove from program for anyone who left.'}`)]));
+        }
+      }
+      await tx.commit();
       break;
     }
   }
@@ -121,7 +150,7 @@ export const POST: APIRoute = async ({ request }) => {
       await sendEmail({ to: leads.map((p) => p.email), replyTo: head.email, ...futuresStaffNotice({ ...family, items: mine, total: sum(mine, 'paid'), savings: sum(mine, 'savings') }) });
     }
 
-    // An age group is Full once its paid registrations reach its spots (a session saved before age
+    // An age group is Full once its enrolled players reach its spots (a session saved before age
     // groups: the session). Patches the draft too, if one is open.
     const filled = new Map<string, { s: NonNullable<Registration['session']>; key: string; capacity: number }>();
     for (const r of done) {
@@ -130,7 +159,7 @@ export const POST: APIRoute = async ({ request }) => {
       if (s && capacity) filled.set(`${s._id}:${g?._key ?? LEGACY}`, { s, key: g?._key ?? LEGACY, capacity });
     }
     for (const { s, key: gk, capacity } of filled.values()) {
-      const paid = await db.fetch<number>(`count(*[_type == "futuresRegistration" && session._ref == $sid && coalesce(groupKey, "${LEGACY}") == $gk && payment == "paid"])`, { sid: s._id, gk });
+      const paid = await db.fetch<number>(`count(*[_type == "futuresRegistration" && session._ref == $sid && coalesce(groupKey, "${LEGACY}") == $gk && ${ENROLLED_GROQ}])`, { sid: s._id, gk });
       if (paid < capacity) continue;
       const set = s.groups?.length ? { [`groups[_key=="${gk}"].full`]: true } : { status: 'full' };
       const draft = `drafts.${s._id}`;

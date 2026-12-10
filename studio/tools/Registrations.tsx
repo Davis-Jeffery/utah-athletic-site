@@ -4,18 +4,21 @@
 // /api/broadcast/ to send it, which works out the same recipients from the same filter.
 import { useEffect, useMemo, useState } from 'react';
 import { useClient, useCurrentUser } from 'sanity';
+import { IntentLink } from 'sanity/router';
 import { Badge, Box, Button, Card, Checkbox, Dialog, Flex, Heading, Select, Stack, Text, TextInput } from '@sanity/ui';
 import { RichTextEditor } from '../components/RichTextEditor';
 import { isEmpty, toPlain, type RichBlock } from '../shared/richText';
 import { useToast } from '@sanity/ui/toast';
 import {
-  AGE_MAX, AGE_MIN, GENDERS, SOURCES, ageChart, ageLabel, describe, matches, recipientsOf, seasonEnd, seasonLabel,
+  GENDERS, SOURCES, ageChart, ageLabel, describe, matches, recipientsOf, seasonEnd, seasonLabel, stateOf,
   type Audience, type Registrant,
 } from '../shared/registrants';
 
 // The website that sends the emails. Change when the site moves to its own domain.
 const SITE_URL = (process.env.SANITY_STUDIO_SITE_URL || 'https://utah-athletic-site.vercel.app').replace(/\/$/, '');
-const PAYMENT = [{ value: 'paid', label: 'Paid' }, { value: 'pending', label: 'Checkout started' }, { value: 'refunded', label: 'Refunded' }];
+// Paid means enrolled (paid, or partly refunded and still in the program); Removed includes refunded in full (stateOf).
+const PAYMENT = [{ value: 'paid', label: 'Enrolled (paid)' }, { value: 'pending', label: 'Checkout started' }, { value: 'removed', label: 'Removed' }];
+const stateLabel = (r: Registrant) => PAYMENT.find((p) => p.value === stateOf(r))?.label.replace(/ \(.*\)/, '') ?? r.payment ?? '';
 
 const cell: React.CSSProperties = { padding: '8px 10px', borderBottom: '1px solid var(--card-border-color)', textAlign: 'left', verticalAlign: 'top', whiteSpace: 'nowrap' };
 const genderLabel = (g?: string) => GENDERS.find((x) => x.value === g)?.label ?? g ?? '';
@@ -34,21 +37,39 @@ export function Registrations() {
     .catch(() => setAll([]));
   useEffect(() => { load(); }, [client]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Clicking a player opens their registration (to remove them, refund or read the history).
+  const docType = SOURCES.find((s) => s.program === a.program)?.docType ?? 'futuresRegistration';
   const inProgram = useMemo(() => (all ?? []).filter((r) => r.program === a.program), [all, a.program]);
-  const seasons = useMemo(() => [...new Set(inProgram.map((r) => r.season).filter(Boolean) as string[])].sort().reverse(), [inProgram]);
-  // Default to the newest season once data arrives.
-  useEffect(() => { if (a.season === undefined && seasons.length) setA((x) => ({ ...x, season: seasons[0] })); }, [seasons]); // eslint-disable-line react-hooks/exhaustive-deps
-  const inSeason = inProgram.filter((r) => !a.season || r.season === a.season);
-  const sessions = [...new Set(inSeason.map((r) => r.session).filter(Boolean) as string[])].sort();
+  // Futures registers by session, so the page filters by session (and the session's age group), not season.
+  const inSeason = inProgram;
+  // Session and session age group filters, with counts (ignoring their own picks and the age and gender picks).
+  const forChips = inSeason.filter((r) => matches(r, { ...a, sessions: [], groups: [], ages: [], genders: [] }));
+  const sessions = [...new Map(inSeason.filter((r) => r.sessionId).map((r) => [r.sessionId!, { id: r.sessionId!, title: r.sessionTitle ?? r.session ?? '', start: r.sessionStart ?? '' }])).values()]
+    .sort((x, y) => x.start.localeCompare(y.start) || x.title.localeCompare(y.title));
+  const inPickedSessions = forChips.filter((r) => !a.sessions?.length || a.sessions.includes(r.sessionId ?? ''));
+  const groups = [...new Set(inSeason.map((r) => r.group).filter(Boolean) as string[])]
+    .sort((x, y) => parseInt(x.replace(/\D+/, ''), 10) - parseInt(y.replace(/\D+/, ''), 10) || x.localeCompare(y));
+  const pickSession = (id: string) => setA((x) => ({ ...x, sessions: id ? [id] : [], sessionNames: sessions.filter((s) => s.id === id).map((s) => s.title), groups: [] }));
   // Counts for the grid ignore the age and gender picks, so the grid always shows the whole season.
   const base = inSeason.filter((r) => matches(r, { ...a, ages: [], genders: [] }));
   const rows = inSeason.filter((r) => matches(r, a)).sort((x, y) => (x.ageNumber ?? 99) - (y.ageNumber ?? 99) || (x.gender ?? '').localeCompare(y.gender ?? '') || x.last.localeCompare(y.last));
   const families = recipientsOf(rows);
-  const ages = [...new Set(base.map((r) => r.ageNumber).filter((n): n is number => n != null))].sort((x, y) => x - y);
+  // A player in several sessions has a row per session; count them once.
+  const players = new Set(rows.map((r) => `${(r.email ?? '').toLowerCase()}|${r.first.toLowerCase()}|${r.last.toLowerCase()}|${r.birthDate ?? ''}`)).size;
   const count = (n?: number, g?: string) => base.filter((r) => (n == null || r.ageNumber === n) && (!g || r.gender === g)).length;
-  const toggle = <K extends 'ages' | 'genders' | 'sessions' | 'payments'>(k: K, v: NonNullable<Audience[K]>[number]) =>
+  const toggle = <K extends 'ages' | 'genders' | 'groups' | 'payments'>(k: K, v: NonNullable<Audience[K]>[number]) =>
     setA((x) => { const cur = (x[k] ?? []) as (typeof v)[]; return { ...x, [k]: cur.includes(v) ? cur.filter((y) => y !== v) : [...cur, v] }; });
-  const only = (n?: number, g?: string) => setA((x) => ({ ...x, ages: n == null ? [] : [n], genders: g ? [g] : [] }));
+  // Players per session and per session age group, by gender (ignores the session, group, age and gender picks).
+  const bySession = sessions.map((x) => {
+    const inS = forChips.filter((r) => r.sessionId === x.id);
+    const gs = groups.filter((g) => inS.some((r) => r.group === g));
+    return { ...x, rows: inS, groups: gs };
+  }).filter((x) => x.rows.length && (!a.sessions?.length || a.sessions.includes(x.id)));
+  const tally = (rs: Registrant[], g?: string) => rs.filter((r) => !g || r.gender === g).length;
+  // Click a number: show exactly that session, group and gender.
+  const pick = (id: string, group?: string, gender?: string) => setA((x) => ({
+    ...x, sessions: [id], sessionNames: sessions.filter((s) => s.id === id).map((s) => s.title), groups: group ? [group] : [], ages: [], genders: gender ? [gender] : [],
+  }));
 
   const copy = async () => {
     await navigator.clipboard.writeText(families.map((f) => f.email).join(', '));
@@ -56,8 +77,8 @@ export function Registrations() {
   };
   const csv = () => {
     const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const lines = [['Player first', 'Player last', 'Age group', 'Gender', 'Birth date', 'Session', 'Season', 'Parent', 'Email', 'Phone', 'Payment'],
-      ...rows.map((r) => [r.first, r.last, r.ageNumber != null ? ageLabel(r.ageNumber) : '', genderLabel(r.gender), r.birthDate, r.session, r.season, r.parentName, r.email, r.phone, r.payment])];
+    const lines = [['Player first', 'Player last', 'Age group', 'Gender', 'Birth date', 'Session', 'Session age group', 'Season', 'Parent', 'Email', 'Phone', 'Status'],
+      ...rows.map((r) => [r.first, r.last, r.ageNumber != null ? ageLabel(r.ageNumber) : '', genderLabel(r.gender), r.birthDate, r.sessionTitle ?? r.session, r.group, r.season, r.parentName, r.email, r.phone, stateLabel(r)])];
     const url = URL.createObjectURL(new Blob([lines.map((l) => l.map(q).join(',')).join('\n')], { type: 'text/csv' }));
     const link = Object.assign(document.createElement('a'), { href: url, download: `${describe(a).replace(/[^\w]+/g, '-').toLowerCase()}.csv` });
     link.click();
@@ -69,27 +90,29 @@ export function Registrations() {
       <Stack gap={5}>
         <Stack gap={3}>
           <Heading size={3}>Registrations</Heading>
-          <Text muted size={1}>Players grouped by US Soccer age group (season runs Aug 1 to Jul 31) and gender. Pick a group, then email it, copy the emails or download a list.</Text>
+          <Text muted size={1}>Futures players by session, the session's age group and gender. Pick a group, then email it, copy the emails or download a list.</Text>
         </Stack>
 
         <Card padding={4} radius={3} border>
           <Stack gap={4}>
             <Flex gap={3} wrap="wrap" align="flex-end">
-              <Stack gap={2} style={{ minWidth: 160 }}>
-                <Text size={1} weight="medium">Program</Text>
-                <Select value={a.program} onChange={(e) => setA({ program: e.currentTarget.value, payments: ['paid'] })}>
-                  {SOURCES.map((s) => <option key={s.program} value={s.program}>{s.label}</option>)}
-                </Select>
-              </Stack>
-              <Stack gap={2} style={{ minWidth: 140 }}>
-                <Text size={1} weight="medium">Season</Text>
-                <Select value={a.season ?? ''} onChange={(e) => setA((x) => ({ ...x, season: e.currentTarget.value || '', sessions: [] }))}>
-                  {seasons.map((s) => <option key={s} value={s}>{s}</option>)}
-                  <option value="">All seasons</option>
+              {SOURCES.length > 1 ? (
+                <Stack gap={2} style={{ minWidth: 160 }}>
+                  <Text size={1} weight="medium">Program</Text>
+                  <Select value={a.program} onChange={(e) => setA({ program: e.currentTarget.value, payments: ['paid'] })}>
+                    {SOURCES.map((s) => <option key={s.program} value={s.program}>{s.label}</option>)}
+                  </Select>
+                </Stack>
+              ) : null}
+              <Stack gap={2} style={{ minWidth: 240 }}>
+                <Text size={1} weight="medium">Session</Text>
+                <Select value={a.sessions?.[0] ?? ''} onChange={(e) => pickSession(e.currentTarget.value)}>
+                  <option value="">All sessions ({forChips.length})</option>
+                  {sessions.map((x) => <option key={x.id} value={x.id}>{x.title} ({forChips.filter((r) => r.sessionId === x.id).length})</option>)}
                 </Select>
               </Stack>
               <Stack gap={2}>
-                <Text size={1} weight="medium">Payment</Text>
+                <Text size={1} weight="medium">Status</Text>
                 <Flex gap={3} wrap="wrap">
                   {PAYMENT.map((p) => (
                     <Flex key={p.value} as="label" gap={2} align="center" style={{ cursor: 'pointer' }}>
@@ -101,24 +124,17 @@ export function Registrations() {
               </Stack>
             </Flex>
 
-            {sessions.length > 1 ? (
+            {groups.length ? (
               <Stack gap={2}>
-                <Text size={1} weight="medium">Sessions <Text as="span" size={1} muted>(none picked = all)</Text></Text>
+                <Text size={1} weight="medium">Age group <Text as="span" size={1} muted>(the session's group they joined; none picked = all)</Text></Text>
                 <Flex gap={2} wrap="wrap">
-                  {sessions.map((s) => <Button key={s} text={s} mode={(a.sessions ?? []).includes(s) ? 'default' : 'ghost'} tone={(a.sessions ?? []).includes(s) ? 'primary' : 'default'} fontSize={1} padding={2} onClick={() => toggle('sessions', s)} />)}
+                  {groups.map((g) => {
+                    const on = (a.groups ?? []).includes(g), c = inPickedSessions.filter((r) => r.group === g).length;
+                    return <Button key={g} text={`${g} · ${c}`} mode={on ? 'default' : 'ghost'} tone={on ? 'primary' : 'default'} fontSize={1} padding={2} disabled={!c && !on} onClick={() => toggle('groups', g)} />;
+                  })}
                 </Flex>
               </Stack>
             ) : null}
-
-            <Stack gap={2}>
-              <Text size={1} weight="medium">Age groups <Text as="span" size={1} muted>(none picked = all)</Text></Text>
-              <Flex gap={2} wrap="wrap">
-                {Array.from({ length: AGE_MAX - AGE_MIN + 1 }, (_, i) => AGE_MIN + i).map((n) => {
-                  const on = (a.ages ?? []).includes(n), c = count(n);
-                  return <Button key={n} text={`${ageLabel(n)}${c ? ` · ${c}` : ''}`} mode={on ? 'default' : 'ghost'} tone={on ? 'primary' : 'default'} fontSize={1} padding={2} disabled={!c && !on} onClick={() => toggle('ages', n)} />;
-                })}
-              </Flex>
-            </Stack>
 
             <Stack gap={2}>
               <Text size={1} weight="medium">Gender</Text>
@@ -133,35 +149,13 @@ export function Registrations() {
           </Stack>
         </Card>
 
-        {/* Quick counts: click a number to pick that group. */}
-        {ages.length ? (
-          <Card padding={4} radius={3} border>
-            <Stack gap={3}>
-              <Text size={1} weight="medium">Players by age group{a.season ? ` · ${a.season}` : ''}</Text>
-              <Box style={{ overflowX: 'auto' }}>
-                <table style={{ borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead><tr>{['', ...GENDERS.map((g) => g.label), 'Total'].map((h) => <th key={h} style={{ ...cell, fontWeight: 500 }}><Text size={1} muted>{h}</Text></th>)}</tr></thead>
-                  <tbody>
-                    {ages.map((n) => (
-                      <tr key={n}>
-                        <td style={cell}><Text size={1} weight="medium">{ageLabel(n)}</Text></td>
-                        {[...GENDERS.map((g) => g.value), undefined].map((g) => (
-                          <td key={g ?? 'all'} style={cell}><Button mode="bleed" padding={1} fontSize={1} text={String(count(n, g))} onClick={() => only(n, g)} /></td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </Box>
-            </Stack>
-          </Card>
-        ) : null}
 
         <Card padding={4} radius={3} border tone="primary">
           <Flex gap={3} wrap="wrap" align="center" justify="space-between">
             <Stack gap={2}>
               <Text weight="medium">{describe(a)}</Text>
-              <Text size={1} muted>{rows.length} players · {families.length} families</Text>
+              <Text size={1} muted>{players} player{players === 1 ? '' : 's'} · {families.length} famil{families.length === 1 ? 'y' : 'ies'}{rows.length > players ? ` · ${rows.length} registrations (some in more than one session)` : ''}</Text>
+              {rows.length ? <Text size={1} muted>Click a player to open their registration: payment, history, and Remove from program (with or without a refund).</Text> : null}
             </Stack>
             <Flex gap={2} wrap="wrap">
               <Button text="Email this group" tone="primary" disabled={!families.length} onClick={() => setCompose(true)} />
@@ -174,15 +168,23 @@ export function Registrations() {
         {all === null ? <Text muted>Loading…</Text> : rows.length ? (
           <Card radius={3} border style={{ overflowX: 'auto' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-              <thead><tr>{['Player', 'Age group', 'Gender', 'Birth date', 'Session', 'Parent', 'Email', 'Phone'].map((h) => <th key={h} style={{ ...cell, fontWeight: 500 }}><Text size={1} muted>{h}</Text></th>)}</tr></thead>
+              <thead><tr>{['Player', 'Age group', 'Gender', 'Birth date', 'Session', 'Group', 'Status', 'Parent', 'Email', 'Phone'].map((h) => <th key={h} style={{ ...cell, fontWeight: 500 }}><Text size={1} muted>{h}</Text></th>)}</tr></thead>
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td style={cell}><Text size={1} weight="medium">{r.first} {r.last}</Text></td>
+                    <td style={cell}>
+                      <Text size={1} weight="medium">
+                        <IntentLink intent="edit" params={{ id: r.id, type: docType }} title="Open the registration: payment, history, Remove from program" style={{ color: 'inherit' }}>{r.first} {r.last}</IntentLink>
+                      </Text>
+                    </td>
                     <td style={cell}><Badge tone="primary">{r.ageNumber != null ? ageLabel(r.ageNumber) : '?'}</Badge></td>
                     <td style={cell}><Text size={1}>{genderLabel(r.gender)}</Text></td>
                     <td style={cell}><Text size={1}>{r.birthDate}</Text></td>
-                    <td style={cell}><Text size={1}>{r.session}</Text></td>
+                    <td style={cell}><Text size={1}>{r.sessionTitle ?? r.session}</Text></td>
+                    <td style={cell}><Text size={1}>{r.group ?? ''}</Text></td>
+                    <td style={cell}>
+                      <Badge tone={stateOf(r) === 'paid' ? 'positive' : stateOf(r) === 'removed' ? 'critical' : 'caution'}>{stateLabel(r)}</Badge>
+                    </td>
                     <td style={cell}><Text size={1}>{r.parentName}</Text></td>
                     <td style={cell}><Text size={1}><a href={`mailto:${r.email}`}>{r.email}</a></Text></td>
                     <td style={cell}><Text size={1}>{r.phone}</Text></td>
@@ -192,6 +194,41 @@ export function Registrations() {
             </table>
           </Card>
         ) : <Card padding={4} radius={3} border><Text muted size={1}>No registrations match. {inProgram.length ? 'Try a different season or group.' : 'Registrations appear here as families register on the website.'}</Text></Card>}
+
+        {/* Counts per session and its age groups, boys and girls; click a number to pick that group. */}
+        {bySession.length ? (
+          <Card padding={4} radius={3} border>
+            <Stack gap={3}>
+              <Text size={1} weight="medium">Players by session</Text>
+              <Box style={{ overflowX: 'auto' }}>
+                <table style={{ borderCollapse: 'collapse', fontSize: 13, minWidth: 420 }}>
+                  <thead><tr>{['', ...GENDERS.map((g) => g.label), 'Total'].map((h) => <th key={h} style={{ ...cell, fontWeight: 500 }}><Text size={1} muted>{h}</Text></th>)}</tr></thead>
+                  <tbody>
+                    {bySession.flatMap((x) => [
+                      <tr key={x.id} style={{ background: 'var(--card-muted-bg-color, transparent)' }}>
+                        <td style={cell}><Text size={1} weight="semibold">{x.title}</Text></td>
+                        {[...GENDERS.map((g) => g.value), undefined].map((g) => (
+                          <td key={g ?? 'all'} style={cell}><Button mode="bleed" padding={1} fontSize={1} text={String(tally(x.rows, g))} onClick={() => pick(x.id, undefined, g)} /></td>
+                        ))}
+                      </tr>,
+                      ...(x.groups.length > 1 || (x.groups.length === 1 && x.rows.some((r) => !r.group)) ? x.groups.map((grp) => {
+                        const rs = x.rows.filter((r) => r.group === grp);
+                        return (
+                          <tr key={`${x.id}:${grp}`}>
+                            <td style={{ ...cell, paddingLeft: 26 }}><Text size={1}>{grp}</Text></td>
+                            {[...GENDERS.map((g) => g.value), undefined].map((g) => (
+                              <td key={g ?? 'all'} style={cell}><Button mode="bleed" padding={1} fontSize={1} text={String(tally(rs, g))} onClick={() => pick(x.id, grp, g)} /></td>
+                            ))}
+                          </tr>
+                        );
+                      }) : []),
+                    ])}
+                  </tbody>
+                </table>
+              </Box>
+            </Stack>
+          </Card>
+        ) : null}
 
         <Stack gap={3}>
           <Box><Button mode="bleed" fontSize={1} text={chart ? 'Hide the age group chart' : `Show the age group chart${a.season ? ` for ${a.season}` : ''}`} onClick={() => setChart(!chart)} /></Box>
