@@ -320,18 +320,22 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
               <Text size={1} weight="medium">New age group{age != null ? ` (${reg.playerFirst ?? 'they'} ${age ? `will be U${age}` : ''} in this session)` : ''}</Text>
               {groups.map((x) => {
                 const n = takenIn(x._key), isCurrent = sid === reg.session?._ref && x._key === (reg.groupKey ?? 'all');
-                const fits = age == null || ((x.minAge == null || age >= x.minAge) && (x.maxAge == null || age <= x.maxAge));
+                const up = age != null && x.minAge != null && age < x.minAge, down = age != null && x.maxAge != null && age > x.maxAge;
                 return (
                   <Flex key={x._key} as="label" gap={2} align="center" style={{ cursor: isCurrent ? 'default' : 'pointer', opacity: isCurrent ? 0.6 : 1 }}>
                     <Radio checked={gk === x._key} disabled={isCurrent} onChange={() => { setGk(x._key); setDiffChoice(null); }} />
                     <Text size={1}>
                       {groupAges(x) ?? 'Everyone'} · {money(x.cost ?? 0)} · {x.capacity ? `${n} of ${x.capacity} spots taken` : `${n} enrolled`}
-                      {x.full ? ' · Full' : ''}{isCurrent ? ' · current group' : ''}{!fits ? ' · outside their age' : ''}
+                      {x.full ? ' · Full' : ''}{isCurrent ? ' · current group' : ''}{up ? ' · plays up' : down ? ' · plays down' : ''}
                     </Text>
                   </Flex>
                 );
               })}
-              {outside ? <Text size={1} style={{ color: 'var(--card-badge-caution-fg-color)' }}>{reg.playerFirst ?? 'This player'} is outside this group's ages. That's fine for a skill move; just make sure it's intended.</Text> : null}
+              {outside ? (
+                <Text size={1} muted>
+                  {reg.playerFirst ?? 'This player'} (U{age}) {g?.minAge != null && age! < g.minAge ? 'plays up' : 'plays down'} in this group. That's allowed, for example for an exceptional player. The history records it with the reason.
+                </Text>
+              ) : null}
               {g && (g.full || (g.capacity && takenIn(g._key) >= g.capacity)) ? <Text size={1} style={{ color: 'var(--card-badge-caution-fg-color)' }}>This group is full. Moving them in goes over its spots.</Text> : null}
             </Stack>
             {g && !same ? (

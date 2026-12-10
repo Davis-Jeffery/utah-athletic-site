@@ -98,6 +98,9 @@ export const POST: APIRoute = async ({ request, url }) => {
     : diff < 0 ? `${money(-diff)} cheaper: ${refund ? `refunded ${money(refund)}` : 'difference kept (no refund)'}.`
       : `${money(diff)} more: ${collect ? 'the family was asked to pay it' : 'waived'}.`;
   const by = q.requestedBy || 'Staff';
+  // Exceptional players can play up (or down) a group: allowed, and noted.
+  const playing = age != null && toGroup?.minAge != null && age < toGroup.minAge ? `Plays up (U${age} in a ${label} group). `
+    : age != null && toGroup?.maxAge != null && age > toGroup.maxAge ? `Plays down (U${age} in a ${label} group). ` : '';
   await db.patch(id).set({
     session: { _type: 'reference', _ref: to._id, _weak: true }, sessionName: toLabel,
     groupKey: toKey, ...(label ? { groupLabel: label } : {}),
@@ -109,7 +112,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     ...(collect ? { balanceDue: balance, balanceToken: token } : {}),
     'move.state': 'done',
   }).unset(label ? [] : ['groupLabel']).setIfMissing({ history: [] })
-    .append('history', [historyEntry(`Moved by ${by} from ${fromLabel} to ${toLabel} (${q.reason}${q.note ? `: ${q.note}` : ''}). ${money$}`, now)]).commit();
+    .append('history', [historyEntry(`Moved by ${by} from ${fromLabel} to ${toLabel} (${q.reason}${q.note ? `: ${q.note}` : ''}). ${playing}${money$}`, now)]).commit();
 
   // Spots: the old group may open again, the new one may now be full.
   const reopened = q.reopen && from ? await reopenIfRoom(db, from, r.groupKey ?? LEGACY) : false;
