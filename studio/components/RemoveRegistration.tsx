@@ -17,6 +17,20 @@ import { Field, Problems, errText, key } from '../tools/formParts';
 // The website that carries out removals. Change when the site moves to its own domain (as Registrations.tsx).
 const SITE_URL = (process.env.SANITY_STUDIO_SITE_URL || 'https://utah-athletic-site.vercel.app').replace(/\/$/, '');
 
+/** Asks the website to carry out a saved request. Explains a site that can't be reached or doesn't have the route yet. */
+async function callSite(path: string, id: string) {
+  let r: Response;
+  try {
+    r = await fetch(`${SITE_URL}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+  } catch {
+    throw new Error(`Couldn't reach the website (${SITE_URL}). If this feature was just added, the website needs the same update before it works. Nothing was changed.`);
+  }
+  const out = await r.json().catch(() => ({}));
+  if (r.status === 404 && !out.error) throw new Error(`The website (${SITE_URL}) doesn't have this feature yet. It works once the update is live. Nothing was changed.`);
+  if (!r.ok) throw new Error(out.error || `The website answered ${r.status}.`);
+  return out;
+}
+
 type Reg = {
   _id: string; _rev: string; status?: string; payment?: string; playerFirst?: string; playerLast?: string; sessionName?: string; groupLabel?: string; groupKey?: string;
   amount?: number; amountPaid?: number; amountRefunded?: number; stripePaymentIntent?: string; orderId?: string; email?: string;
@@ -70,9 +84,7 @@ function RemoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
         reason, note: note.trim() || undefined, refund: amount, notify, reopen: isFull && reopen,
       };
       await client.patch(reg._id).ifRevisionId(reg._rev).set({ removal }).commit();
-      const r = await fetch(`${SITE_URL}/api/futures/remove/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: reg._id }) });
-      const out = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(out.error || `The website answered ${r.status}.`);
+      const out = await callSite('/api/futures/remove/', reg._id);
       toast.push({
         status: 'success', title: `${nameOf(reg)} removed`,
         description: [out.refunded ? `Refunded ${money(out.refunded)} in Stripe.` : 'No refund.', out.emailed ? 'The family was emailed.' : null, out.reopened ? 'The group is open again.' : null].filter(Boolean).join(' '),
@@ -262,9 +274,7 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
         reason, note: note.trim() || undefined, to: { session: sid, group: gk }, notify, reopen: currentFull && reopen,
       };
       await client.patch(reg._id).ifRevisionId(reg._rev).set({ move }).commit();
-      const r = await fetch(`${SITE_URL}/api/futures/move/`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: reg._id }) });
-      const out = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(out.error || `The website answered ${r.status}.`);
+      const out = await callSite('/api/futures/move/', reg._id);
       toast.push({
         status: 'success', title: `${nameOf(reg)} moved`,
         description: [
