@@ -97,6 +97,17 @@ export const EMAIL_TEMPLATES = {
       signoff: 'Utah Athletic', footer: 'You\'re getting this because you registered a player for Utah Athletic Futures.',
     },
   },
+  futuresMoved: {
+    title: 'Futures player moved', when: 'Sent to the family when staff move a player to another Futures session or age group (Move to another group or session), if Email the family is ticked. A Pay the difference button is added when there is a balance to pay.',
+    fields: ['{Parent first name}', '{Parent full name}', '{Player}', '{Player first name}', '{From}', '{To}', '{Balance}'],
+    defaults: {
+      subject: '{Player} has moved to {To}',
+      preview: '{Player first name} is now in {To}. Here are the new class times.',
+      kicker: 'Registration update', heading: '{Player first name} has a', headingAccent: 'new group.',
+      message: 'Hi {Parent first name},\nWe\'ve moved {Player} from {From} to {To}. The new class dates and times are below. Questions? Reply to this email.',
+      signoff: 'See you on the field.\nUtah Athletic', footer: 'You\'re getting this because you registered a player for Utah Athletic Futures.',
+    },
+  },
 } as const satisfies Record<string, Template>;
 
 export type TemplateKey = keyof typeof EMAIL_TEMPLATES;

@@ -50,6 +50,7 @@ export const POST: APIRoute = async ({ request }) => {
     case 'checkout.session.async_payment_succeeded': {
       const c = event.data.object;
       if (c.payment_status !== 'paid') break; // a delayed method; async_payment_succeeded follows
+      if (c.metadata?.balanceFor) { await balancePaid(c.metadata.balanceFor, c); break; }
       await markPaid(keys(c.metadata, c.client_reference_id), c);
       break;
     }
@@ -71,11 +72,12 @@ export const POST: APIRoute = async ({ request }) => {
       const ch = event.data.object;
       const pi = typeof ch.payment_intent === 'string' ? ch.payment_intent : ch.payment_intent?.id;
       if (!pi) break;
-      type R = { _id: string; status?: string; payment?: string; amount?: number; amountPaid?: number; amountRefunded?: number; otherRefunds?: number; removal?: { state?: string; refund?: number } };
-      const regs = await db.fetch<R[]>(`*[_type == "futuresRegistration" && stripePaymentIntent == $pi]{ _id, status, payment, amount, amountPaid, amountRefunded, otherRefunds, removal }`, { pi });
+      type R = { _id: string; status?: string; payment?: string; amount?: number; amountPaid?: number; amountRefunded?: number; otherRefunds?: number; removal?: { state?: string; refund?: number }; move?: { state?: string; refund?: number } };
+      const regs = await db.fetch<R[]>(`*[_type == "futuresRegistration" && stripePaymentIntent == $pi]{ _id, status, payment, amount, amountPaid, amountRefunded, otherRefunds, removal, move }`, { pi });
       if (!regs.length) break;
       const cents = (n: number) => Math.round(n * 100);
-      const known = regs.reduce((a, r) => a + cents(r.amountRefunded ?? 0) + (r.removal?.state === 'processing' ? cents(r.removal.refund ?? 0) : 0), 0)
+      const inFlight = (x?: { state?: string; refund?: number }) => (x?.state === 'processing' ? cents(x.refund ?? 0) : 0);
+      const known = regs.reduce((a, r) => a + cents(r.amountRefunded ?? 0) + inFlight(r.removal) + inFlight(r.move), 0)
         + cents(Math.max(0, ...regs.map((r) => r.otherRefunds ?? 0)));
       if (ch.amount_refunded <= known) break;
       const now = new Date().toISOString();
@@ -101,6 +103,20 @@ export const POST: APIRoute = async ({ request }) => {
     }
   }
   return json({ received: true });
+
+  // A family paid the price difference from a move (/futures/pay/, src/pages/api/futures/balance.ts).
+  async function balancePaid(id: string, c: Stripe.Checkout.Session) {
+    const r = await db.fetch<{ _rev: string; balanceDue?: number; amountPaid?: number; amount?: number } | null>('*[_id == $id][0]{ _rev, balanceDue, amountPaid, amount }', { id });
+    if (!r || !r.balanceDue) return;
+    const paid = (c.amount_total ?? 0) / 100;
+    const pi = typeof c.payment_intent === 'string' ? c.payment_intent : c.payment_intent?.id;
+    const now = new Date().toISOString();
+    await db.patch(id).ifRevisionId(r._rev).set({
+      balanceDue: Math.max(0, Math.round((r.balanceDue - paid) * 100) / 100), balancePaidAt: now,
+      amountPaid: Math.round(((r.amountPaid ?? r.amount ?? 0) + paid) * 100) / 100, ...(pi ? { balancePaymentIntent: pi } : {}),
+    }).setIfMissing({ history: [] }).append('history', [{ _key: Math.random().toString(36).slice(2, 12), _type: 'historyEntry', at: now, text: `The family paid the $${paid.toFixed(2)} difference.` }])
+      .commit().catch(() => {});
+  }
 
   async function markPaid(k: { order: string; reg: string }, c: Stripe.Checkout.Session) {
     const all = await db.fetch<Registration[]>(

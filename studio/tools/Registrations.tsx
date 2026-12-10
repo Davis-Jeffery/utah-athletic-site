@@ -17,7 +17,9 @@ import {
 // The website that sends the emails. Change when the site moves to its own domain.
 const SITE_URL = (process.env.SANITY_STUDIO_SITE_URL || 'https://utah-athletic-site.vercel.app').replace(/\/$/, '');
 // Paid means enrolled (paid, or partly refunded and still in the program); Removed includes refunded in full (stateOf).
-const PAYMENT = [{ value: 'paid', label: 'Enrolled (paid)' }, { value: 'pending', label: 'Checkout started' }, { value: 'removed', label: 'Removed' }];
+const PAYMENT = [{ value: 'paid', label: 'Enrolled (paid)' }, { value: 'balance', label: 'Balance due' }, { value: 'pending', label: 'Checkout started' }, { value: 'removed', label: 'Removed' }];
+const owes = (r: Registrant) => (r.balanceDue && stateOf(r) === 'paid' ? r.balanceDue : 0);
+const dollars = (n: number) => '$' + (n % 1 ? n.toFixed(2) : String(n));
 const stateLabel = (r: Registrant) => PAYMENT.find((p) => p.value === stateOf(r))?.label.replace(/ \(.*\)/, '') ?? r.payment ?? '';
 
 const cell: React.CSSProperties = { padding: '8px 10px', borderBottom: '1px solid var(--card-border-color)', textAlign: 'left', verticalAlign: 'top', whiteSpace: 'nowrap' };
@@ -78,7 +80,7 @@ export function Registrations() {
   const csv = () => {
     const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const lines = [['Player first', 'Player last', 'Age group', 'Gender', 'Birth date', 'Session', 'Session age group', 'Season', 'Parent', 'Email', 'Phone', 'Status'],
-      ...rows.map((r) => [r.first, r.last, r.ageNumber != null ? ageLabel(r.ageNumber) : '', genderLabel(r.gender), r.birthDate, r.sessionTitle ?? r.session, r.group, r.season, r.parentName, r.email, r.phone, stateLabel(r)])];
+      ...rows.map((r) => [r.first, r.last, r.ageNumber != null ? ageLabel(r.ageNumber) : '', genderLabel(r.gender), r.birthDate, r.sessionTitle ?? r.session, r.group, r.season, r.parentName, r.email, r.phone, stateLabel(r) + (owes(r) ? ', owes ' + dollars(owes(r)) : '')])];
     const url = URL.createObjectURL(new Blob([lines.map((l) => l.map(q).join(',')).join('\n')], { type: 'text/csv' }));
     const link = Object.assign(document.createElement('a'), { href: url, download: `${describe(a).replace(/[^\w]+/g, '-').toLowerCase()}.csv` });
     link.click();
@@ -182,7 +184,12 @@ export function Registrations() {
                     <td style={cell}><Text size={1}>{r.birthDate}</Text></td>
                     <td style={cell}><Text size={1}>{r.sessionTitle ?? r.session}</Text></td>
                     <td style={cell}><Text size={1}>{r.group ?? ''}</Text></td>
-                    <td style={cell}><Badge tone={stateOf(r) === 'paid' ? 'positive' : stateOf(r) === 'removed' ? 'critical' : 'caution'}>{stateLabel(r)}</Badge></td>
+                    <td style={cell}>
+                      <Flex gap={1} wrap="wrap">
+                        <Badge tone={stateOf(r) === 'paid' ? 'positive' : stateOf(r) === 'removed' ? 'critical' : 'caution'}>{stateLabel(r)}</Badge>
+                        {owes(r) ? <Badge tone="caution">Owes {dollars(owes(r))}</Badge> : null}
+                      </Flex>
+                    </td>
                     <td style={cell}><Text size={1}>{r.parentName}</Text></td>
                     <td style={cell}><Text size={1}><a href={`mailto:${r.email}`}>{r.email}</a></Text></td>
                     <td style={cell}><Text size={1}>{r.phone}</Text></td>

@@ -179,6 +179,7 @@ export function autoReply(f: Submitted, contact: Person): Email {
     contact: [{ kind: 'details', title: 'What you sent', rows: [['Topic', f.topic], ['Tournament or event', f.eventName], ['Program', f.programName], ['Region', f.regionName]] }, ...quote],
     futuresPaid: [],
     futuresRemoved: [],
+    futuresMoved: [],
   };
   return {
     subject: t.subject,
@@ -299,6 +300,34 @@ export function futuresRemoved(r: { parentName?: string; player: string; session
       preheader: t.preview, kicker: t.kicker, heading: t.heading, headingAccent: t.headingAccent, intro: t.message,
       blocks: [
         { kind: 'details', title: 'Registration', rows: [['Player', r.player], ['Session', r.session], ['Dates', r.dates], ['Refund', r.refund ? `${usd(r.refund)} to the card you paid with. It usually shows within 5 to 10 business days.` : 'None']] },
+        ...(r.contact ? [{ kind: 'person' as const, title: 'Your Futures contact', person: r.contact, note: 'Questions? Reply to this email or write to them directly.' }] : []),
+      ],
+      signoff: t.signoff, footer: t.footer,
+    }),
+  };
+}
+
+/** To the family when staff move a player to another Futures session or age group (/api/futures/move/). */
+export function futuresMoved(r: {
+  parentName?: string; player: string; from: string; to: string; dates?: string; where?: string; classes: string[];
+  refund: number; balance: number; payUrl?: string; contact?: Person;
+}): Email {
+  const t = wording('futuresMoved', {
+    '{Parent first name}': first(r.parentName), '{Parent full name}': r.parentName?.trim() || 'there', '{Player}': r.player, '{Player first name}': first(r.player),
+    '{From}': r.from, '{To}': r.to, '{Balance}': r.balance ? usd(r.balance) : '',
+  });
+  return {
+    subject: t.subject,
+    ...render({
+      preheader: t.preview, kicker: t.kicker, heading: t.heading, headingAccent: t.headingAccent, intro: t.message,
+      blocks: [
+        { kind: 'details', title: 'New group', rows: [
+          ['Player', r.player], ['Session', r.to], ['Dates', r.dates], ['Where', r.where],
+          ...(r.refund ? [['Refund', `${usd(r.refund)} (the new group costs less). It goes back to the card you paid with within 5 to 10 business days.`]] as Row[] : []),
+          ...(r.balance ? [['To pay', `${usd(r.balance)} (the new group costs more)`]] as Row[] : []),
+        ] },
+        ...(r.balance && r.payUrl ? [{ kind: 'button' as const, label: `Pay the ${usd(r.balance)} difference`, href: r.payUrl }] : []),
+        ...(r.classes.length ? [{ kind: 'list' as const, title: 'Class dates', items: r.classes }] : []),
         ...(r.contact ? [{ kind: 'person' as const, title: 'Your Futures contact', person: r.contact, note: 'Questions? Reply to this email or write to them directly.' }] : []),
       ],
       signoff: t.signoff, footer: t.footer,

@@ -41,6 +41,8 @@ export type Registrant = {
   /** The session's age group they're in, e.g. "U4 to U5" (empty for a session with one group). */
   group?: string;
   season?: string; ageNumber?: number; payment?: string; status?: string; receivedAt?: string;
+  /** A price difference from a move the family still has to pay. */
+  balanceDue?: number;
 };
 
 /**
@@ -60,7 +62,7 @@ export const SOURCES = [
     program: 'futures', label: 'Futures', docType: 'futuresRegistration',
     query: `*[_type == "futuresRegistration"]{
       _id, playerFirst, playerLast, birthDate, gender, parentName, email, phone, sessionName,
-      season, seasonEnd, ageNumber, payment, status, receivedAt, groupLabel,
+      season, seasonEnd, ageNumber, payment, status, receivedAt, groupLabel, balanceDue,
       "sessionId": session._ref, "sessionTitle": session->name, "sessionRegion": session->region, "sessionStart": session->start
     }`,
     toRegistrant: (d: Record<string, any>): Registrant => {
@@ -71,7 +73,7 @@ export const SOURCES = [
         parentName: d.parentName, email: d.email, phone: d.phone, session: d.sessionName, payment: d.payment, status: d.status, receivedAt: d.receivedAt,
         season: d.season ?? (end ? seasonLabel(end) : undefined),
         ageNumber: d.ageNumber ?? (end && d.birthDate ? ageNumber(d.birthDate, end) : undefined),
-        sessionId: d.sessionId, sessionStart: d.sessionStart, group: d.groupLabel,
+        sessionId: d.sessionId, sessionStart: d.sessionStart, group: d.groupLabel, balanceDue: d.balanceDue || undefined,
         sessionTitle: d.sessionTitle ? `${d.sessionTitle}${d.sessionRegion ? ` · ${d.sessionRegion[0].toUpperCase()}${d.sessionRegion.slice(1)}` : ''}` : d.sessionName,
       };
     },
@@ -95,7 +97,9 @@ export const matches = (r: Registrant, a: Audience) =>
   (!a.groups?.length || (r.group != null && a.groups.includes(r.group))) &&
   (!a.ages?.length || (r.ageNumber != null && a.ages.includes(r.ageNumber))) &&
   (!a.genders?.length || (r.gender != null && a.genders.includes(r.gender))) &&
-  (a.payments?.length ? a.payments.map((p) => (p === 'refunded' ? 'removed' : p)).includes(stateOf(r) ?? '') : stateOf(r) === 'paid');
+  (a.payments?.length
+    ? a.payments.map((p) => (p === 'refunded' ? 'removed' : p)).includes(stateOf(r) ?? '') || (a.payments.includes('balance') && !!r.balanceDue && stateOf(r) === 'paid')
+    : stateOf(r) === 'paid');
 
 /** "Futures · 2026-27 · U7, U8 · Girls" */
 export function describe(a: Audience) {
