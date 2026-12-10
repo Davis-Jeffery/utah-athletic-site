@@ -62,11 +62,20 @@ export function Registrations() {
   const families = recipientsOf(rows);
   // A player in several sessions has a row per session; count them once.
   const players = new Set(rows.map((r) => `${(r.email ?? '').toLowerCase()}|${r.first.toLowerCase()}|${r.last.toLowerCase()}|${r.birthDate ?? ''}`)).size;
-  const ages = [...new Set(base.map((r) => r.ageNumber).filter((n): n is number => n != null))].sort((x, y) => x - y);
   const count = (n?: number, g?: string) => base.filter((r) => (n == null || r.ageNumber === n) && (!g || r.gender === g)).length;
   const toggle = <K extends 'ages' | 'genders' | 'groups' | 'payments'>(k: K, v: NonNullable<Audience[K]>[number]) =>
     setA((x) => { const cur = (x[k] ?? []) as (typeof v)[]; return { ...x, [k]: cur.includes(v) ? cur.filter((y) => y !== v) : [...cur, v] }; });
-  const only = (n?: number, g?: string) => setA((x) => ({ ...x, ages: n == null ? [] : [n], genders: g ? [g] : [] }));
+  // Players per session and per session age group, by gender (ignores the session, group, age and gender picks).
+  const bySession = sessions.map((x) => {
+    const inS = forChips.filter((r) => r.sessionId === x.id);
+    const gs = groups.filter((g) => inS.some((r) => r.group === g));
+    return { ...x, rows: inS, groups: gs };
+  }).filter((x) => x.rows.length);
+  const tally = (rs: Registrant[], g?: string) => rs.filter((r) => !g || r.gender === g).length;
+  // Click a number: show exactly that session, group and gender.
+  const pick = (id: string, group?: string, gender?: string) => setA((x) => ({
+    ...x, sessions: [id], sessionNames: sessions.filter((s) => s.id === id).map((s) => s.title), groups: group ? [group] : [], ages: [], genders: gender ? [gender] : [],
+  }));
 
   const copy = async () => {
     await navigator.clipboard.writeText(families.map((f) => f.email).join(', '));
@@ -166,29 +175,6 @@ export function Registrations() {
           </Stack>
         </Card>
 
-        {/* Quick counts: click a number to pick that group. */}
-        {ages.length ? (
-          <Card padding={4} radius={3} border>
-            <Stack gap={3}>
-              <Text size={1} weight="medium">Players by age group{a.season ? ` · ${a.season}` : ''}</Text>
-              <Box style={{ overflowX: 'auto' }}>
-                <table style={{ borderCollapse: 'collapse', fontSize: 13 }}>
-                  <thead><tr>{['', ...GENDERS.map((g) => g.label), 'Total'].map((h) => <th key={h} style={{ ...cell, fontWeight: 500 }}><Text size={1} muted>{h}</Text></th>)}</tr></thead>
-                  <tbody>
-                    {ages.map((n) => (
-                      <tr key={n}>
-                        <td style={cell}><Text size={1} weight="medium">{ageLabel(n)}</Text></td>
-                        {[...GENDERS.map((g) => g.value), undefined].map((g) => (
-                          <td key={g ?? 'all'} style={cell}><Button mode="bleed" padding={1} fontSize={1} text={String(count(n, g))} onClick={() => only(n, g)} /></td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </Box>
-            </Stack>
-          </Card>
-        ) : null}
 
         <Card padding={4} radius={3} border tone="primary">
           <Flex gap={3} wrap="wrap" align="center" justify="space-between">
@@ -227,6 +213,41 @@ export function Registrations() {
             </table>
           </Card>
         ) : <Card padding={4} radius={3} border><Text muted size={1}>No registrations match. {inProgram.length ? 'Try a different season or group.' : 'Registrations appear here as families register on the website.'}</Text></Card>}
+
+        {/* Counts per session and its age groups, boys and girls; click a number to pick that group. */}
+        {bySession.length ? (
+          <Card padding={4} radius={3} border>
+            <Stack gap={3}>
+              <Text size={1} weight="medium">Players by session{a.season ? ` · ${a.season}` : ''}</Text>
+              <Box style={{ overflowX: 'auto' }}>
+                <table style={{ borderCollapse: 'collapse', fontSize: 13, minWidth: 420 }}>
+                  <thead><tr>{['', ...GENDERS.map((g) => g.label), 'Total'].map((h) => <th key={h} style={{ ...cell, fontWeight: 500 }}><Text size={1} muted>{h}</Text></th>)}</tr></thead>
+                  <tbody>
+                    {bySession.flatMap((x) => [
+                      <tr key={x.id} style={{ background: 'var(--card-muted-bg-color, transparent)' }}>
+                        <td style={cell}><Text size={1} weight="semibold">{x.title}</Text></td>
+                        {[...GENDERS.map((g) => g.value), undefined].map((g) => (
+                          <td key={g ?? 'all'} style={cell}><Button mode="bleed" padding={1} fontSize={1} text={String(tally(x.rows, g))} onClick={() => pick(x.id, undefined, g)} /></td>
+                        ))}
+                      </tr>,
+                      ...(x.groups.length > 1 || (x.groups.length === 1 && x.rows.some((r) => !r.group)) ? x.groups.map((grp) => {
+                        const rs = x.rows.filter((r) => r.group === grp);
+                        return (
+                          <tr key={`${x.id}:${grp}`}>
+                            <td style={{ ...cell, paddingLeft: 26 }}><Text size={1}>{grp}</Text></td>
+                            {[...GENDERS.map((g) => g.value), undefined].map((g) => (
+                              <td key={g ?? 'all'} style={cell}><Button mode="bleed" padding={1} fontSize={1} text={String(tally(rs, g))} onClick={() => pick(x.id, grp, g)} /></td>
+                            ))}
+                          </tr>
+                        );
+                      }) : []),
+                    ])}
+                  </tbody>
+                </table>
+              </Box>
+            </Stack>
+          </Card>
+        ) : null}
 
         <Stack gap={3}>
           <Box><Button mode="bleed" fontSize={1} text={chart ? 'Hide the age group chart' : `Show the age group chart${a.season ? ` for ${a.season}` : ''}`} onClick={() => setChart(!chart)} /></Box>
