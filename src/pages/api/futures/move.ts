@@ -14,7 +14,7 @@ import { brandEmails, env, futuresMoved, recipients, sanity, sendEmail } from '.
 import {
   LEGACY, SESSION_FIELDS, classLines, fillIfAtCapacity, fmtDates, groupOf, historyEntry, reopenIfRoom, sessionLabel, studioOptions, studioReply as reply, type Session,
 } from '../../../lib/server/futuresAdmin';
-import { REQUEST_TTL_MS, isEnrolled, money, movedAmount, refundable, type MoveRequest } from '../../../../studio/shared/enrollment';
+import { ENROLLED_GROQ, REQUEST_TTL_MS, isEnrolled, money, movedAmount, refundable, type MoveRequest } from '../../../../studio/shared/enrollment';
 import { ageFor, groupAges } from '../../../../studio/shared/futuresPricing';
 import { ageLabel, seasonEnd, seasonLabel } from '../../../../studio/shared/registrants';
 
@@ -48,6 +48,11 @@ export const POST: APIRoute = async ({ request, url }) => {
   if (to.groups?.length && !toGroup) return reply(request, { error: 'That age group no longer exists in the session.' }, 404);
   const toKey = toGroup?._key ?? LEGACY;
   if (from && from._id === to._id && (r.groupKey ?? LEGACY) === toKey) return reply(request, { error: 'The player is already in that group.' }, 400);
+  // Not into a session they already have a place in (e.g. moving Spring into Summer when they're in both).
+  if ((!from || from._id !== to._id) && await db.fetch<boolean>(
+    `count(*[_type == "futuresRegistration" && _id != $id && session._ref == $sid && email == $email && playerFirst == $first && birthDate == $birth && ${ENROLLED_GROQ}]) > 0`,
+    { id, sid: to._id, email: r.email ?? '', first: r.playerFirst ?? '', birth: r.birthDate ?? '' },
+  )) return reply(request, { error: `${r.playerFirst ?? 'This player'} already has a registration in ${to.name}. Move or remove that one instead.` }, 409);
 
   // The price difference, with the player's multi-session savings kept as they were.
   const oldAmount = r.amount ?? 0;

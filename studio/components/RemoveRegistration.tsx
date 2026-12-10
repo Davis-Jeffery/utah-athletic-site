@@ -203,12 +203,16 @@ export const PutBackAction: DocumentActionComponent = (props) => {
 type Grp = { _key: string; minAge?: number; maxAge?: number; cost?: number; capacity?: number; full?: boolean };
 type Sess = { _id: string; name: string; region: string; start?: string; end?: string; cost?: number; capacity?: number; status?: string; groups?: Grp[] };
 const region = (r: string) => r[0].toUpperCase() + r.slice(1);
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const md = (iso: string) => `${MON[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
+/** "Jun 16 to Jul 28" */
+const dateSpan = (start: string, end?: string) => (end && end !== start ? `${md(start)} to ${md(end)}` : md(start));
 
 function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
   const client = useClient({ apiVersion: '2025-10-01' });
   const user = useCurrentUser();
   const toast = useToast();
-  const [data, setData] = useState<{ sessions: Sess[]; taken: { s: string; g: string }[] } | null>(null);
+  const [data, setData] = useState<{ sessions: Sess[]; taken: { s: string; g: string }[]; mine: string[] } | null>(null);
   const [sid, setSid] = useState(reg.session?._ref ?? '');
   const [gk, setGk] = useState('');
   const [reason, setReason] = useState<string>(MOVE_REASONS[0]);
@@ -220,11 +224,13 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
 
   useEffect(() => {
     const today = new Date().toISOString().slice(0, 10);
-    client.fetch<{ sessions: Sess[]; taken: { s: string; g: string }[] }>(`{
+    client.fetch<{ sessions: Sess[]; taken: { s: string; g: string }[]; mine: string[] }>(`{
       "sessions": *[_type == "futuresSession" && !(_id in path("drafts.**")) && (coalesce(end, start) >= $today || _id == $current)] | order(start asc){ _id, name, region, start, end, cost, capacity, status, groups[]{ _key, minAge, maxAge, cost, capacity, full } },
-      "taken": *[_type == "futuresRegistration" && ${ENROLLED_GROQ}]{ "s": session._ref, "g": coalesce(groupKey, "all") }
-    }`, { today, current: reg.session?._ref ?? '' }).then(setData).catch(() => setData({ sessions: [], taken: [] }));
-  }, [client, reg]);
+      "taken": *[_type == "futuresRegistration" && ${ENROLLED_GROQ}]{ "s": session._ref, "g": coalesce(groupKey, "all") },
+      "mine": *[_type == "futuresRegistration" && _id != $id && email == $email && playerFirst == $first && birthDate == $birth && ${ENROLLED_GROQ}].session._ref
+    }`, { today, current: reg.session?._ref ?? '', id: reg._id, email: reg.email ?? '', first: reg.playerFirst ?? '', birth: reg.birthDate ?? '' })
+      .then(setData).catch(() => setData({ sessions: [], taken: [], mine: [] }));
+  }, [client, reg._id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const s = data?.sessions.find((x) => x._id === sid);
   // A session saved before age groups is one group ("all").
@@ -296,11 +302,20 @@ function MoveDialog({ reg, onClose }: { reg: Reg; onClose: () => void }) {
         {!data ? <Text size={1} muted>Loading sessions…</Text> : (
           <Stack gap={4}>
             <Text size={1} muted>Now in {reg.sessionName ?? 'their session'}. The registration moves with its payment, waiver and history.</Text>
-            <Field label="New session">
-              <Select value={sid} onChange={(e) => setSid(e.currentTarget.value)}>
-                {data.sessions.map((x) => <option key={x._id} value={x._id}>{label(x)}{x._id === reg.session?._ref ? ' (current)' : ''}</option>)}
-              </Select>
-            </Field>
+            <Stack gap={2}>
+              <Text size={1} weight="medium">New session</Text>
+              <Flex gap={2} wrap="wrap">
+                {data.sessions.map((x) => {
+                  const isCurrent = x._id === reg.session?._ref, already = !isCurrent && data.mine.includes(x._id), on = sid === x._id;
+                  return (
+                    <Button key={x._id} mode={on ? 'default' : 'ghost'} tone={on ? 'primary' : 'default'} fontSize={1} padding={3} disabled={already}
+                      title={already ? `${reg.playerFirst ?? 'They'} already has a registration in this session.` : undefined}
+                      text={`${label(x)}${x.start ? ` · ${dateSpan(x.start, x.end)}` : ''}${isCurrent ? ' (current)' : already ? ' (already registered)' : ''}`}
+                      onClick={() => setSid(x._id)} />
+                  );
+                })}
+              </Flex>
+            </Stack>
             <Stack gap={3}>
               <Text size={1} weight="medium">New age group{age != null ? ` (${reg.playerFirst ?? 'they'} ${age ? `will be U${age}` : ''} in this session)` : ''}</Text>
               {groups.map((x) => {
