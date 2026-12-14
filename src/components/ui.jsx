@@ -76,9 +76,14 @@ export const PhotoSlot = ({ label, style }) => (
   <div style={{ background: 'repeating-linear-gradient(135deg,#20232b 0 8px,#252830 8px 16px)', display: 'flex', alignItems: 'flex-end', padding: '8px', font: '500 10px/1 ui-monospace,Menlo,monospace', color: 'var(--color-neutral-600)', textTransform: 'uppercase', ...style }}>{label}</div>
 );
 
-// Uploaded headshot ({ src, pos?, alt? }), or the dashed placeholder until one is added in the Studio.
-export function Headshot({ pic, name, label = 'Headshot', style, slotStyle }) {
-  if (!pic) return <PhotoSlot label={label} style={{ ...style, ...slotStyle }} />;
+// Uploaded headshot ({ src, pos?, alt? }), or a "Photo coming soon" card until one is added in the Studio.
+export function Headshot({ pic, name, style, slotStyle }) {
+  if (!pic) return (
+    <div role="img" aria-label={name ? `Photo of ${name} coming soon` : 'Photo coming soon'} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '10px', padding: '12px', background: 'linear-gradient(160deg,rgba(120,183,179,.1),transparent 60%),var(--color-surface)', boxShadow: 'inset 0 0 0 1px var(--color-divider)', color: 'var(--color-neutral-500)', textAlign: 'center', ...style, ...slotStyle }}>
+      <svg viewBox="0 0 24 24" width="32%" style={{ maxWidth: '64px', minWidth: '28px', opacity: 0.6 }} fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true"><circle cx="12" cy="8.5" r="4" /><path d="M4 20.5c1.4-3.8 4.4-5.8 8-5.8s6.6 2 8 5.8" strokeLinecap="round" /></svg>
+      <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', lineHeight: 1.3 }}>Coming soon</span>
+    </div>
+  );
   return <img src={pic.src} alt={pic.alt ?? name} loading="lazy" decoding="async" style={{ display: 'block', width: '100%', objectFit: 'cover', objectPosition: pic.pos ?? 'center 25%', ...style }} />;
 }
 

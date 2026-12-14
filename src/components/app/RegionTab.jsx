@@ -61,7 +61,7 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,190px),1fr))', gap: '16px' }}>
                 {rd.coaches.map((c, i) => (
                   <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <Headshot pic={c.headshot} name={c.name} label="Coach photo" style={{ aspectRatio: '1', borderRadius: '8px' }} slotStyle={{ padding: '10px', background: 'repeating-linear-gradient(135deg,#1a1d23 0 8px,#1f2229 8px 16px)' }} />
+                    <Headshot pic={c.headshot} name={c.name} style={{ aspectRatio: '1', borderRadius: '8px' }} />
                     <span style={{ font: '500 17px/1.2 var(--font-heading)' }}>{c.name}</span>
                     <span style={{ fontSize: '13px', color: 'var(--color-neutral-400)' }}>{c.role}</span>
                     <StaffBio person={c} size={13} color="var(--color-neutral-500)" />
@@ -242,7 +242,7 @@ function FeeTabs({ p, tabs, n }) {
 function LeadCard({ lead }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: '18px', padding: '14px', borderRadius: '8px', background: 'var(--color-surface)', boxShadow: 'var(--shadow-sm)' }}>
-      <Headshot pic={lead.headshot} name={lead.name} label="Headshot" style={{ aspectRatio: '4 / 5', borderRadius: '6px' }} />
+      <Headshot pic={lead.headshot} name={lead.name} style={{ aspectRatio: '4 / 5', borderRadius: '6px' }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '4px 4px 4px 0', minWidth: 0 }}>
         <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{lead.role}</span>
         <span style={{ font: '500 24px/1.05 var(--font-heading)', letterSpacing: '-.03em' }}>{lead.name}</span>
