@@ -25,6 +25,7 @@ export const siteSettings = defineType({
   ],
   fields: [
     defineField({ name: 'mainEmail', title: 'Main contact email', type: 'email', group: 'general', description: 'Contact form messages go here, and anything for a region without leaders. Shown on the Contact page.', validation: (r) => r.required() }),
+    defineField({ name: 'formCopyEmail', title: 'Copy all form submissions to', type: 'email', group: 'general', description: 'Every form on the site (tryout and trial applications, interest, contact, adult leagues) also emails a copy here, on top of the region leaders who get it. Empty sends no copy.' }),
     str('tryoutsLabel', 'Header Tryouts button', { required: true, group: 'general', description: 'The button at the top of every page, e.g. "Tryouts 2027". Also the small heading on the Tryouts page.' }),
     defineField({
       name: 'social', title: 'Social links', type: 'array', group: 'general',

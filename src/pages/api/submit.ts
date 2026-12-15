@@ -40,9 +40,13 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   const event = form === 'contact' ? await eventOf(s(body.event, 100)) : null;
   const to = await recipients(event ? { directors: event.directors ?? [] } : form === 'contact' ? { main: true } : { program, region, leader: s(body.leader, 100) || undefined });
+  // Site settings > Copy all form submissions to: the club's inbox gets every notice too.
+  const copy = s(await sanity().fetch<string | null>('*[_id == "siteSettings"][0].formCopyEmail'), 200);
+  const staffTo = [...to.map((p) => p.email)];
+  if (isEmail(copy) && !staffTo.some((e) => e.toLowerCase() === copy.toLowerCase())) staffTo.push(copy);
   const doc = {
     _id: privateId('submission'), _type: 'submission', form, receivedAt: new Date().toISOString(), status: 'new',
-    program, region, sentTo: to.map((p) => p.email), page: s(body.page, 300),
+    program, region, sentTo: staffTo, page: s(body.page, 300),
     ...(event ? { event: { _type: 'reference', _ref: event._id, _weak: true } } : {}),
     ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)),
   };
@@ -61,7 +65,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   };
   await brandEmails();
   const staff = staffNotice(sent, FORMS[form]);
-  await sendEmail({ to: to.map((p) => p.email), replyTo: f.email, ...staff });
+  await sendEmail({ to: staffTo, replyTo: f.email, ...staff });
   // The confirmation goes out only when the message is saved; replies reach whoever will answer.
   if (autoRepliesOn()) await sendEmail({ to: [f.email], replyTo: to[0].email, ...autoReply(sent, to[0]) });
   else console.warn('Auto-reply skipped: set TURNSTILE_SECRET_KEY and PUBLIC_TURNSTILE_SITE_KEY to send confirmations.');
