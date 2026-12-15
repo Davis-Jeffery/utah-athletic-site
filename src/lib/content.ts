@@ -155,9 +155,10 @@ async function build() {
   const builtOn = new Date().toISOString().slice(0, 10);
   const programDoc = (k: string) => c.program.find((p) => p.key === k)!;
   const sessions = [
-    ...c.recSession.map((s) => ({ ...s, program: 'rec' as const, groups: [] as FuturesGroup[], schedule: fileUrl(s.schedulePdf) ?? s.scheduleUrl ?? null })),
+    ...c.recSession.map((s) => ({ ...s, program: 'rec' as const, groups: [] as FuturesGroup[], schedule: fileUrl(s.schedulePdf) ?? s.scheduleUrl ?? null,
+      games: [...s.gameDays].sort((a, b) => a.date.localeCompare(b.date)).map((g) => ({ date: g.date, note: g.note ?? null })) })),
     // Futures: priced and scheduled by age group; the card shows the lowest price ("From" when they differ).
-    ...c.futuresSession.map((s) => ({ ...s, program: 'futures' as const, schedule: null as string | null, cost: Math.min(...s.groups.map((g) => g.cost)) })),
+    ...c.futuresSession.map((s) => ({ ...s, program: 'futures' as const, schedule: null as string | null, games: [] as { date: string; note: string | null }[], cost: Math.min(...s.groups.map((g) => g.cost)) })),
   ]
     .map((s) => {
       const v = venue(s.venue._ref), p = programDoc(s.program);
@@ -176,6 +177,8 @@ async function build() {
         agePriceLine: agePriceLine(s),
         // Recreation: the season schedule (an uploaded PDF, else a link), shown as View schedule once registration closes.
         schedule: s.schedule,
+        // Recreation: the season's game days (shown grouped by month on its card).
+        games: s.games,
         venueName: v.name, mapUrl: v.mapUrl,
         opens: s.registrationOpens, closes: s.registrationCloses, start: s.start, end: s.end, dates: fmtRange(s.start, s.end),
         // Futures registers on the site (Stripe); Recreation uses the session's link, else its region's, else the program's Ollie link.

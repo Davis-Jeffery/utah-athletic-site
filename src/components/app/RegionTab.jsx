@@ -6,7 +6,7 @@ import { MapPin, ArrowUpRight } from '@phosphor-icons/react';
 import { REGION_ORDER, NO_COACH_LIST } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
 import StaffBio from '../StaffBio.jsx';
-import { tryoutsFor, money, sessionsFor, sessionLabel, sessionAction, regDone, earlyText, priceOn, sessionPriceOn, lowestPrice, earlyNote } from '../../lib/schedule';
+import { tryoutsFor, money, sessionsFor, sessionLabel, sessionAction, regDone, earlyText, priceOn, sessionPriceOn, lowestPrice, earlyNote, gameMonths, fmtDay } from '../../lib/schedule';
 import { Kicker, SectionHead, Field, SubmitButton, Sent, Headshot, GroupSchedules, FormGuard, useSubmit, ROW_RULE } from '../ui.jsx';
 
 const isExternal = (href) => /^https?:/.test(href);
@@ -383,6 +383,34 @@ function SessionCard({ s, today, cta }) {
               : null}
       </div>
       {s.groups?.length ? <div style={{ flex: '1 1 100%' }}><GroupSchedules groups={s.groups} /></div> : null}
+      {s.games?.length ? <GameDays games={s.games} today={today} /> : null}
+    </div>
+  );
+}
+
+// Recreation: the season's game days by month, as on the club's flyer. Days already played are dimmed.
+function GameDays({ games, today }) {
+  const { months, weekday } = gameMonths(games);
+  const notes = games.filter((g) => g.note);
+  return (
+    <div style={{ flex: '1 1 100%', display: 'flex', flexDirection: 'column', gap: '12px', paddingTop: '16px', borderTop: '1px solid var(--color-divider)' }}>
+      <span style={{ fontSize: '11px', fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-neutral-400)' }}>Game days{weekday ? ` · ${weekday}` : ''}</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px 40px' }}>
+        {months.map((m) => (
+          <div key={m.month} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <span style={{ fontSize: '13px', color: 'var(--color-neutral-300)' }}>{m.month}</span>
+            <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 10px', font: '500 20px/1.2 var(--font-heading)', fontVariantNumeric: 'tabular-nums' }}>
+              {m.days.map((d, i) => (
+                <React.Fragment key={d.date}>
+                  {i ? <span aria-hidden="true" style={{ color: 'var(--color-neutral-600)', fontSize: '14px' }}>·</span> : null}
+                  <span title={d.note ?? undefined} style={{ color: d.date < today ? 'var(--color-neutral-600)' : d.note ? 'var(--color-accent)' : 'var(--color-neutral-100)' }}>{d.n}{d.note ? '*' : ''}</span>
+                </React.Fragment>
+              ))}
+            </span>
+          </div>
+        ))}
+      </div>
+      {notes.length ? <span style={{ fontSize: '13px', color: 'var(--color-neutral-400)' }}>{notes.map((g) => `* ${fmtDay(g.date)}: ${g.note}`).join('  ·  ')}</span> : null}
     </div>
   );
 }
