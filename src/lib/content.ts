@@ -122,14 +122,14 @@ async function build() {
 
   // Staff, by id. Program lists point at these; the person's details live only here.
   const people = new Map(c.staff.map(({ _id, title, headshot, ...x }) => [idOf(_id), { id: idOf(_id), ...x, title, headshot: img(headshot, W.headshot), headshotLg: img(headshot, W.section) }]));
-  type Person = { id: string; name: string; role: string; bio?: string; email?: string; headshot?: Pic; headshotLg?: Pic };
+  type Person = { id: string; name: string; role: string; offContact?: boolean; bio?: string; email?: string; headshot?: Pic; headshotLg?: Pic };
   /** A program list (leadership, a region's leaders or coaches) as people. `role` is the title for
    *  this spot, or the person's own title. A pick of someone whose Staff entry isn't published is skipped. */
-  const staff = (list: { person: { _ref: string }; title?: string }[]): Person[] =>
-    list.flatMap(({ person, title }) => {
+  const staff = (list: { person: { _ref: string }; title?: string; offContact?: boolean }[]): Person[] =>
+    list.flatMap(({ person, title, offContact }) => {
       const s = people.get(idOf(person._ref));
       // headshotLg: a sharper copy for the profile pop-up (StaffBio.jsx); only people with a bio need it.
-      return s ? [{ id: s.id, name: s.name, role: title || s.title, bio: s.bio, email: s.email, headshot: s.headshot, ...(s.bio ? { headshotLg: s.headshotLg } : {}) }] : [];
+      return s ? [{ id: s.id, name: s.name, role: title || s.title, ...(offContact ? { offContact: true } : {}), bio: s.bio, email: s.email, headshot: s.headshot, ...(s.bio ? { headshotLg: s.headshotLg } : {}) }] : [];
     });
   const regionFor = (p: (typeof c.program)[number], k: 'north' | 'south' | 'west') => {
     const { leaders, coaches, fees, ages, ...r } = p[k];
@@ -299,9 +299,13 @@ async function build() {
   const regions = [...c.region].sort((a, b) => a.order - b.order).map((r) => {
     const leaders = new Map<string, Person>();
     for (const p of programs) if (p.regions[r.key].status !== 'none') for (const l of p.regions[r.key].leaders) if (!leaders.has(l.id)) leaders.set(l.id, { ...l, role: people.get(l.id)!.title });
-    // /contact only: anyone else listed under this region on the Contact page, after the leaders.
-    const more = staff(settings.contactPeople?.[r.key] ?? []).filter((x) => !leaders.has(x.id));
-    return { id: r.key, label: r.label, area: r.area, leaders: [...leaders.values()], more };
+    // /contact: the leaders not marked "Leave off the Contact page" (in every program they lead
+    // here), then anyone else listed under this region on the Contact page.
+    const shown = new Set<string>();
+    for (const p of programs) if (p.regions[r.key].status !== 'none') for (const l of p.regions[r.key].leaders) if (!l.offContact) shown.add(l.id);
+    const listed = [...leaders.values()].filter((l) => shown.has(l.id));
+    const contacts = [...listed, ...staff(settings.contactPeople?.[r.key] ?? []).filter((x) => !shown.has(x.id))];
+    return { id: r.key, label: r.label, area: r.area, leaders: [...leaders.values()], contacts };
   });
 
   // Tryouts: a named tryout (e.g. "2027 Academy Tryouts") per program and region, with age groups,
