@@ -1,7 +1,7 @@
 // Home page: collage hero with the pathway pyramid, tryouts near you, tournaments,
 // the Athletic Global teaser, the docuseries and the closing call to action.
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarBlank, MapPin, ArrowUpRight, Triangle, ListBullets } from '@phosphor-icons/react';
+import { CalendarBlank, MapPin, ArrowUpRight } from '@phosphor-icons/react';
 import { ORDER, REGION_ORDER, PYRAMID_POINTS as PTS, PYRAMID_LABELS, COLLAGE_TILES } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
 import { eventsWithStatus, isExternal, nextFor, EVENT_BADGE, EVENT_STATUS_LABEL } from '../../lib/schedule';
@@ -18,7 +18,6 @@ const HeroHeading = ({ as: Tag, ...rest }) => <Tag {...rest} />;
 
 export default function Home({ data, hover, focus, intro, introDone, active, tilt: tiltOn, myRegion, today, onHover, onOpen, onNetwork }) {
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [heroView, setHeroView] = useState('list'); // phones only: pyramid or list (.hero-view in global.css)
   const heroMove = (e) => {
     if (!tiltOn || active) return;
     const r = e.currentTarget.getBoundingClientRect();
@@ -172,20 +171,20 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg,#111318 0%,rgba(17,19,24,.88) 30%,rgba(17,19,24,.35) 62%,rgba(17,19,24,.55) 100%)' }} />
           <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(17,19,24,.6) 0%,transparent 25%,transparent 70%,#111318 100%)' }} />
         </div>
-        <section id="programs" data-view={heroView} onMouseMove={heroMove} onMouseLeave={heroLeave} style={{ position: 'relative', maxWidth: '1440px', margin: '0 auto', padding: 'clamp(48px,7vw,104px) clamp(20px,4vw,56px) 72px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,440px),1fr))', gap: '56px', alignItems: 'center' }}>
+        <section id="programs" onMouseMove={heroMove} onMouseLeave={heroLeave} style={{ position: 'relative', maxWidth: '1440px', margin: '0 auto', padding: 'clamp(48px,7vw,104px) clamp(20px,4vw,56px) 72px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,440px),1fr))', gap: '56px', alignItems: 'center' }}>
           <div aria-hidden="true" style={{ position: 'absolute', right: '8%', top: '18%', width: '520px', height: '520px', maxWidth: '100%', borderRadius: '50%', background: 'radial-gradient(circle,rgba(120,183,179,.16),transparent 65%)', pointerEvents: 'none', transform: `translate(${(tilt.x * 40).toFixed(1)}px,${(tilt.y * 40).toFixed(1)}px)`, transition: 'transform .5s ease' }} />
           <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '26px' }}>
             <Kicker line>{home.hero.kicker}</Kicker>
             {/* The page's one main heading, unless a program is open on top (it has its own). */}
             <HeroHeading as={active ? 'p' : 'h1'} style={{ margin: 0, font: '500 clamp(54px,7.2vw,112px)/.94 var(--font-heading)', letterSpacing: '-.045em', textWrap: 'balance' }}>{home.hero.heading}<br /><span style={{ color: ACC }}>{home.hero.headingAccent}</span></HeroHeading>
             <p style={{ margin: 0, maxWidth: '470px', fontSize: '17px', lineHeight: 1.6, color: 'var(--color-neutral-300)', textWrap: 'pretty' }}>{home.hero.intro}</p>
-            <ViewToggle view={heroView} onChange={setHeroView} />
+            {/* Desktop only: on phones the pyramid alone lists the programs (.hero-list in global.css). */}
             <div className="hero-list" style={{ display: 'flex', flexDirection: 'column', maxWidth: '520px' }}>
               <LevelRow id="pro" num="Pro" name={pro.rowName} line={pro.rowLine} right={`${pro.rowLink} →`} on={focus === 'pro'}
                 onEnter={() => onHover('pro')} onLeave={() => onHover(null)} onClick={onNetwork} />
               {ORDER.map((id) => {
                 const p = P[id];
-                return <LevelRow key={id} id={id} num={p.num} kicker={p.kicker} name={p.name} line={p.line} right={`${p.ages} →`} on={focus === id}
+                return <LevelRow key={id} id={id} num={p.num} name={p.name} line={p.line} right={`${p.ages} →`} on={focus === id}
                   onEnter={() => onHover(id)} onLeave={() => onHover(null)} onClick={() => onOpen(id)} />;
               })}
             </div>
@@ -267,43 +266,13 @@ function TrialRequest({ data, region: start }) {
   );
 }
 
-// Phones only, in place of the row number: the whole pyramid in outline with this row's piece filled.
-function MiniPyramid({ id, on }) {
-  return (
-    <svg className="row-pyr" viewBox="-8 -8 616 496" width="36" height="29" aria-hidden="true" style={{ overflow: 'visible' }}>
-      {['pro', ...ORDER].map((k) => (
-        <polygon key={k} points={ptsAttr(k)} vectorEffect="non-scaling-stroke" strokeWidth="1"
-          fill={k === id ? (on ? ACC : 'var(--color-accent-300)') : 'transparent'} stroke={k === id ? 'none' : 'rgba(120,183,179,.45)'} />
-      ))}
-    </svg>
-  );
-}
-
-// Phones only: switch the hero between the program list and the pyramid (the adult boxes stay in both).
-function ViewToggle({ view, onChange }) {
-  const opt = (k, Icon, label) => (
-    <button type="button" aria-pressed={view === k} onClick={() => onChange(k)} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', minHeight: '40px', padding: '0 14px', borderRadius: '8px', border: 0, font: '500 14px/1 var(--font-body)', transition: 'all .2s', background: view === k ? 'rgba(120,183,179,.14)' : 'transparent', boxShadow: view === k ? 'inset 0 0 0 1px #78b7b3' : 'none', color: view === k ? ACC : 'var(--color-neutral-300)' }}>
-      <Icon size={18} weight={view === k ? 'fill' : 'regular'} aria-hidden="true" />{label}
-    </button>
-  );
-  return (
-    <div role="group" aria-label="Show programs as" className="hero-toggle" style={{ alignSelf: 'center', gap: '4px', padding: '3px', borderRadius: '10px', background: 'var(--color-surface)', boxShadow: 'inset 0 0 0 1px var(--color-divider)' }}>
-      {opt('list', ListBullets, 'List')}
-      {opt('pyramid', Triangle, 'Pyramid')}
-    </div>
-  );
-}
-
-function LevelRow({ id, num, kicker, name, line, right, on, onEnter, onLeave, onClick }) {
+function LevelRow({ id, num, name, line, right, on, onEnter, onLeave, onClick }) {
   return (
     <button type="button" onMouseEnter={onEnter} onMouseLeave={onLeave} onFocus={onEnter} onBlur={onLeave} onClick={onClick} style={{ all: 'unset', cursor: 'pointer', display: 'grid', gridTemplateColumns: '36px 1fr auto', alignItems: 'center', gap: '12px', padding: '15px 14px', borderRadius: '8px', background: on ? 'rgba(120,183,179,.08)' : 'transparent', transition: 'background .25s' }}>
       <span style={{ fontSize: '12px', color: on ? ACC : 'var(--color-neutral-500)', fontVariantNumeric: 'tabular-nums' }}>
-        <span className="row-num">{num}</span>
-        <MiniPyramid id={id} on={on} />
+        {num}
       </span>
       <span style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-        {/* The pyramid's tier label (Elite, Competitive ...); phones only, where the list stands in for the pyramid. */}
-        {kicker ? <span className="row-kicker" style={{ fontSize: '10px', letterSpacing: '.16em', textTransform: 'uppercase', color: on ? ACC : 'var(--color-accent-300)' }}>{kicker}</span> : null}
         <span style={{ font: '500 21px/1.1 var(--font-heading)', letterSpacing: '-.02em' }}>{name}</span>
         <span style={{ fontSize: '13px', color: 'var(--color-neutral-500)' }}>{line}</span>
       </span>

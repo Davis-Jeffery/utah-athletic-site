@@ -365,16 +365,8 @@ select.ua-input{padding:8px 10px}
 .hero-single{display:none}
 @media (max-width: 720px){ .hero-collage{display:none} .hero-single{display:block} }
 
-/* Home hero on phones: a Pyramid / List switch shows one of the two (data-view on #programs). */
-.hero-toggle,.row-kicker,.row-pyr{display:none}
-@media (max-width: 720px){
-  .hero-toggle{display:flex}
-  .row-kicker{display:inline}
-  .row-pyr{display:block}
-  .row-num{display:none}
-  #programs[data-view="pyramid"] .hero-list{display:none !important}
-  #programs[data-view="list"] .hero-pyr{display:none !important}
-}
+/* Home hero on phones: the pyramid only (the program list beside it is for wider screens). */
+@media (max-width: 720px){ #programs .hero-list{display:none !important} }
 
 /* Pyramid hint: touch screens get "Tap" wording */
 .hint-touch{display:none}
