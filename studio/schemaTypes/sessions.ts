@@ -4,6 +4,8 @@ import { defineArrayMember, defineField, defineType } from 'sanity';
 import { ClockIcon } from '@sanity/icons/Clock';
 import { SunIcon } from '@sanity/icons/Sun';
 import { AGE_OPTIONS, REGION_OPTIONS, TIME_OPTIONS, earlyBird, fmtTime, link, str } from './helpers';
+import { SessionStatusNow } from '../components/SessionStatusNow';
+import { sessionSummary } from '../shared/seasonStatus';
 
 const label = (opts: { title: string; value: unknown }[], v: unknown) => opts.find((o) => o.value === v)?.title ?? '';
 const date = (name: string, title: string, description?: string, after?: [string, string]) =>
@@ -21,7 +23,7 @@ const afterStart = (end: unknown, ctx: { parent?: unknown }) => {
   return start && typeof end === 'string' && end <= start ? 'Must be after the start time.' : true;
 };
 
-const STATUS_HELP = 'Leave on Automatic and the site works it out from the dates: "Registration opens …" before the open date, open until the close date, then closed, "In season" from the start date, and the session drops off after the end date. Pick another option only to override that.';
+const STATUS_HELP = 'Leave on Automatic and the site works it out from the dates: "Registration opens …" before the open date, open through the close date (counting down in its last week), then closed, "In season" from the start date, and "Season complete" after the end date (Recreation keeps its latest season, with View schedule, until a newer one is posted in the region; Futures drops off). Pick another option only to override that, e.g. Full.';
 
 function sessionType(o: { name: string; title: string; program: string; icon: typeof ClockIcon; statuses: { title: string; value: string }[]; classes?: boolean }) {
   return defineType({
@@ -30,6 +32,8 @@ function sessionType(o: { name: string; title: string; program: string; icon: ty
     type: 'document',
     icon: o.icon,
     fields: [
+      // Shows only (saves nothing): what the website shows for this session today.
+      defineField({ name: 'websiteNow', title: 'On the website today', type: 'string', readOnly: true, components: { field: SessionStatusNow } }),
       str('name', 'Name', { required: true, description: o.classes ? 'e.g. "Spring 2027, Saturday mornings".' : 'e.g. "Spring 2027".' }),
       defineField({ name: 'region', title: 'Region', type: 'string', options: { list: REGION_OPTIONS, layout: 'radio', direction: 'horizontal' }, validation: (r) => r.required() }),
       defineField({ name: 'venue', title: 'Venue', type: 'reference', to: [{ type: 'venue' }], description: 'Not listed? Add it under Venues first.', validation: (r) => r.required() }),
@@ -48,9 +52,9 @@ function sessionType(o: { name: string; title: string; program: string; icon: ty
         ...earlyBird(),
       ]),
       date('registrationOpens', 'Registration opens'),
-      date('registrationCloses', 'Registration closes', undefined, ['registrationOpens', 'open date']),
+      date('registrationCloses', 'Registration closes', o.classes ? undefined : 'The last day to sign up, usually the day before the season starts. The Sign up button then becomes View schedule.', ['registrationOpens', 'open date']),
       date('start', o.classes ? 'First class' : 'Season starts', o.classes ? 'The first class in any age group.' : undefined),
-      date('end', o.classes ? 'Last class' : 'Season ends', o.classes ? 'The last class in any age group. The session drops off the site after this day.' : 'The session drops off the site after this day.', ['start', 'start date']),
+      date('end', o.classes ? 'Last class' : 'Season ends', o.classes ? 'The last class in any age group. The session drops off the site after this day.' : 'After this day it shows as Season complete (with View schedule) until a newer session is posted in this region.', ['start', 'start date']),
       defineField({
         name: 'status', title: 'Registration status', type: 'string', initialValue: 'auto', description: STATUS_HELP,
         options: { list: [{ title: 'Automatic', value: 'auto' }, ...o.statuses], layout: 'radio', direction: 'horizontal' },
@@ -109,15 +113,27 @@ function sessionType(o: { name: string; title: string; program: string; icon: ty
           })],
         })]
         // Recreation still registers on its region's own site (Ollie).
-        : [link('registerUrl', 'Registration link', { description: `Optional. Leave empty to use the ${o.program} program's Default Ollie link.` })]),
+        : [
+          link('registerUrl', 'Registration link', { description: `Optional. Leave empty to use the ${o.program} program's Default Ollie link.` }),
+          defineField({ name: 'schedulePdf', title: 'Schedule (PDF)', type: 'file', options: { accept: 'application/pdf' }, description: 'Once registration closes (or the session is Full), the Sign up button becomes View schedule and opens this. Until one is added it says "Schedule coming soon".' }),
+          link('scheduleUrl', 'Or a schedule link', { description: 'Used when no PDF is uploaded, e.g. a Google Drive or league page link.' }),
+        ]),
     ],
     orderings: [{ title: 'Start date', name: 'start', by: [{ field: 'start', direction: 'asc' }] }],
     preview: {
-      select: { name: 'name', region: 'region', start: 'start', end: 'end', cost: 'cost', g0: 'groups.0.cost', venue: 'venue.name' },
-      prepare: ({ name, region, start, end, cost: rec, g0, venue }) => ({
-        title: name,
-        subtitle: [label(REGION_OPTIONS, region), start && `${start} to ${end ?? '?'}`, typeof (rec ?? g0) === 'number' && `$${rec ?? g0}`, venue].filter(Boolean).join(' · '),
-      }),
+      select: {
+        name: 'name', region: 'region', start: 'start', end: 'end', cost: 'cost', g0: 'groups.0.cost', venue: 'venue.name', _type: '_type',
+        registrationOpens: 'registrationOpens', registrationCloses: 'registrationCloses', status: 'status', earlyCost: 'earlyCost', earlyEnds: 'earlyEnds', groups: 'groups', scheduleUrl: 'scheduleUrl', schedulePdf: 'schedulePdf',
+      },
+      // Region, then what the website shows today ("Registration open until Mar 11 · $85 early bird until Dec 31, then $100").
+      prepare: (d: any) => {
+        const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const sum = sessionSummary(d, today);
+        return {
+          title: d.name,
+          subtitle: [label(REGION_OPTIONS, d.region), sum?.short ?? (d.start && `${d.start} to ${d.end ?? '?'}`), d.venue].filter(Boolean).join(' · '),
+        };
+      },
     },
   });
 }

@@ -29,8 +29,8 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
   // No region chosen (header menu): "Play for us" shows every region, each card naming its region.
   const region = data.regions.find((r) => r.id === myRegion) ?? null;
   const tryoutsHref = `/tryouts/?region=${region ? region.id : 'all'}`;
-  // "Play for us" cards: only programs with something to register for in the region (past dates
-  // drop off on the visitor's date); nothing posted, no card. With no tryouts, Academy and Club
+  // "Play for us" cards: only programs running in the region (Active) with something to register for
+  // (past dates drop off on the visitor's date); nothing posted, no card. With no tryouts, Academy and Club
   // become a trial request form.
   const cards = ORDER.flatMap((id) => (region ? [region.id] : REGION_ORDER).map((r) => ({ id, r, n: nextFor(data, id, r, today) })))
     .filter((c) => c.n.kind !== 'none');
@@ -66,6 +66,7 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
           {noTryouts ? <TrialRequest key={region ? region.id : 'all'} data={data} region={region ? region.id : REGION_ORDER[0]} /> : null}
           {noTryouts ? (cards.length ? (
             <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Open for registration</span>
               {cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}
             </div>
           ) : null) : cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}

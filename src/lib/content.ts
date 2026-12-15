@@ -155,9 +155,9 @@ async function build() {
   const builtOn = new Date().toISOString().slice(0, 10);
   const programDoc = (k: string) => c.program.find((p) => p.key === k)!;
   const sessions = [
-    ...c.recSession.map((s) => ({ ...s, program: 'rec' as const, groups: [] as FuturesGroup[] })),
+    ...c.recSession.map((s) => ({ ...s, program: 'rec' as const, groups: [] as FuturesGroup[], schedule: fileUrl(s.schedulePdf) ?? s.scheduleUrl ?? null })),
     // Futures: priced and scheduled by age group; the card shows the lowest price ("From" when they differ).
-    ...c.futuresSession.map((s) => ({ ...s, program: 'futures' as const, cost: Math.min(...s.groups.map((g) => g.cost)) })),
+    ...c.futuresSession.map((s) => ({ ...s, program: 'futures' as const, schedule: null as string | null, cost: Math.min(...s.groups.map((g) => g.cost)) })),
   ]
     .map((s) => {
       const v = venue(s.venue._ref), p = programDoc(s.program);
@@ -174,6 +174,8 @@ async function build() {
             .map((x) => ({ date: x.date, time: fmtTimeRange(x.startTime, x.endTime), note: x.note })),
         })),
         agePriceLine: agePriceLine(s),
+        // Recreation: the season schedule (an uploaded PDF, else a link), shown as View schedule once registration closes.
+        schedule: s.schedule,
         venueName: v.name, mapUrl: v.mapUrl,
         opens: s.registrationOpens, closes: s.registrationCloses, start: s.start, end: s.end, dates: fmtRange(s.start, s.end),
         // Futures registers on the site (Stripe); Recreation uses the session's link, else its region's, else the program's Ollie link.
@@ -384,6 +386,31 @@ async function build() {
     closing: n.closing,
   };
 
+  // Site banners (studio/schemaTypes/banner.ts): what each needs to decide on the visitor's date whether
+  // it shows and what it says (src/lib/banners.ts). A banner promoting something that's gone is dropped.
+  const regionLabel = (k: string) => regions.find((r) => r.id === k)?.label ?? k;
+  const banners = c.banner.filter((b) => b.on).flatMap((b) => {
+    const ref = b.item?._ref ? idOf(b.item._ref) : null;
+    const base = {
+      id: idOf(b._id), rev: b._rev, tone: b.tone, pages: b.pages, regions: b.regions, starts: b.startsOn ?? null, ends: b.endsOn ?? null,
+      message: b.message?.trim() || null, linkLabel: b.linkLabel?.trim() || null, link: b.link?.trim() || null,
+    };
+    if (!ref) return base.message ? [{ ...base, item: null }] : [];
+    const s = sessions.find((x) => x.id === ref);
+    if (s) return [{ ...base, item: {
+      kind: 'session' as const, name: s.name, program: s.program, programName: programs.find((p) => p.id === s.program)?.name ?? s.program, region: s.region, regionLabel: regionLabel(s.region),
+      cost: s.cost, earlyCost: s.earlyCost, earlyEnds: s.earlyEnds, opens: s.opens, closes: s.closes, start: s.start, end: s.end, status: s.status, dates: s.dates, url: s.url,
+    } }];
+    const t = tryouts.find((x) => x.id === ref);
+    if (t) return [{ ...base, item: {
+      kind: 'tryout' as const, name: t.name, program: t.program, programName: programs.find((p) => p.id === t.program)?.name ?? t.program, region: t.region, regionLabel: regionLabel(t.region),
+      days: [...new Set(t.groups.flatMap((g) => g.days.map((d) => d.date)))].sort(),
+    } }];
+    const e = events.find((x) => x.id === ref);
+    if (e) return [{ ...base, item: { kind: 'event' as const, name: e.name, href: e.href, runs: e.sessions.map((r) => ({ start: r.start, end: r.end, regOpen: r.regOpen, regClose: r.regClose, full: r.full, dates: r.dates, registerUrl: r.registerUrl })) } }];
+    return [];
+  });
+
   const site = {
     // pyramidShort: the word inside the pyramid's top triangle ("Pro" unless the editor set one).
     home, pro: { ...proTier, pyramidShort: proTier.pyramidShort?.trim() || 'Pro' }, network,
@@ -403,7 +430,7 @@ async function build() {
       tryouts: { ...settings.tryoutsPage, hide: settings.tryoutsHide, order: settings.tryoutsSectionOrder }, events: { ...counted(settings.eventsPage), hide: settings.eventsHide, order: settings.eventsSectionOrder },
       contact: { ...settings.contactPage, hide: settings.contactHide }, futures: settings.futuresPages,
     },
-    programs, adult, regions, venues, tryouts, sessions, events,
+    programs, adult, regions, venues, tryouts, sessions, events, banners,
     // lg: a larger copy for the phone hero, which shows one photo full screen instead of the collage.
     collage: settings.collage.map((x) => ({ ...img(x, W.section, 66)!, lg: imageUrl(x, W.phoneHero, 66)! })),
     videos: settings.videos.map((v) => ({ title: v.title, len: v.len, url: v.url, img: img(v.thumbnail, W.video)! })),

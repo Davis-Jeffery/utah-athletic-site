@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Analytics from '@vercel/analytics/astro';
 import { loadSite } from '../lib/content';
+import SiteBanner from '../components/SiteBanner.jsx';
 
 interface Props {
   title: string;
@@ -111,6 +112,8 @@ const mk = data.marketing;
     </script>}
   </head>
   <body class={bodyClass}>
+    {/* Site banners (Studio > Site-wide components > Banners), above the header. */}
+    {data.banners.length ? <SiteBanner client:load banners={data.banners} path={Astro.url.pathname} builtOn={new Date().toISOString().slice(0, 10)} hideOnPrograms /> : null}
     <slot />
     <script is:inline>
       // The header's Tryouts button opens on the visitor's remembered region.

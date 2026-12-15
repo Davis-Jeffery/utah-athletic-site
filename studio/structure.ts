@@ -2,6 +2,7 @@
 // and its sessions, events or registrations), then people and places, the inbox of things that come
 // in from the site, and settings. Fixed documents open directly by id.
 import type { StructureBuilder, StructureResolver } from 'sanity/structure';
+import { BellIcon } from '@sanity/icons/Bell';
 import { CalendarIcon } from '@sanity/icons/Calendar';
 import { ClockIcon } from '@sanity/icons/Clock';
 import { StarIcon } from '@sanity/icons/Star';
@@ -96,6 +97,8 @@ export const structure: StructureResolver = (S) => {
       S.divider().title('Site-wide components'),
       S.listItem().title('Development model').id('development-model').icon(BlockElementIcon)
         .child(S.document().schemaType('componentDevelopment').documentId('componentDevelopment').title('Development model')),
+      S.listItem().title('Banners').id('banners').icon(BellIcon)
+        .child(S.documentTypeList('banner').title('Banners')),
 
       S.divider().title('People and places'),
       S.listItem()

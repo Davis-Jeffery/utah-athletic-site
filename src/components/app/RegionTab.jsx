@@ -6,7 +6,7 @@ import { MapPin, ArrowUpRight } from '@phosphor-icons/react';
 import { REGION_ORDER, NO_COACH_LIST } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
 import StaffBio from '../StaffBio.jsx';
-import { tryoutsFor, money, sessionsFor, sessionLabel, priceOn, sessionPriceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
+import { tryoutsFor, money, sessionsFor, sessionLabel, sessionAction, regDone, earlyText, priceOn, sessionPriceOn, lowestPrice, earlyNote } from '../../lib/schedule';
 import { Kicker, SectionHead, Field, SubmitButton, Sent, Headshot, GroupSchedules, FormGuard, useSubmit, ROW_RULE } from '../ui.jsx';
 
 const isExternal = (href) => /^https?:/.test(href);
@@ -61,7 +61,7 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,190px),1fr))', gap: '16px' }}>
                 {rd.coaches.map((c, i) => (
                   <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                    <Headshot pic={c.headshot} name={c.name} label="Coach photo" style={{ aspectRatio: '1', borderRadius: '8px' }} slotStyle={{ padding: '10px', background: 'repeating-linear-gradient(135deg,#1a1d23 0 8px,#1f2229 8px 16px)' }} />
+                    <Headshot pic={c.headshot} name={c.name} style={{ aspectRatio: '1', borderRadius: '8px' }} />
                     <span style={{ font: '500 17px/1.2 var(--font-heading)' }}>{c.name}</span>
                     <span style={{ fontSize: '13px', color: 'var(--color-neutral-400)' }}>{c.role}</span>
                     <StaffBio person={c} size={13} color="var(--color-neutral-500)" />
@@ -89,7 +89,7 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
                           <span style={{ font: '500 20px/1.1 var(--font-heading)', letterSpacing: '-.02em' }}>{f.ages}</span>
                           {f.note ? <span style={{ fontSize: '13px', color: 'var(--color-neutral-400)' }}>{f.note}</span> : null}
                         </span>
-                        <FeePrice x={priceOn(f, today)} />
+                        <FeePrice x={priceOn(f, today)} today={today} />
                       </div>
                     ))}
                   </div>
@@ -99,7 +99,7 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
                       <span style={{ font: '500 clamp(80px,10vw,144px)/.9 var(--font-heading)', letterSpacing: '-.06em', color: 'var(--color-accent)', fontVariantNumeric: 'tabular-nums' }}>{low ? money(low.cost) : 'TBA'}</span>
                       <span style={{ fontSize: '15px', color: 'var(--color-neutral-400)' }}>{rd.fees.length ? [rd.fees[0].ages, p.unit, rd.fees[0].note].filter(Boolean).join(', ') : low ? (low.from ? 'and up, ' : '') + p.unit : p.kind === 'season' ? 'Prices post with the first session' : 'Prices to be announced'}</span>
                     </div>
-                    {earlyNote(low) ? <EarlyTag text={earlyNote(low)} /> : null}
+                    {earlyNote(low, today) ? <EarlyTag soon={earlyText(low.ends, today).soon} text={earlyNote(low, today)} /> : null}
                   </div>
                 )}
                 <p style={{ margin: 0, maxWidth: '460px', fontSize: '15px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{p.costNote}</p>
@@ -242,7 +242,7 @@ function FeeTabs({ p, tabs, n }) {
 function LeadCard({ lead }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr', gap: '18px', padding: '14px', borderRadius: '8px', background: 'var(--color-surface)', boxShadow: 'var(--shadow-sm)' }}>
-      <Headshot pic={lead.headshot} name={lead.name} label="Headshot" style={{ aspectRatio: '4 / 5', borderRadius: '6px' }} />
+      <Headshot pic={lead.headshot} name={lead.name} style={{ aspectRatio: '4 / 5', borderRadius: '6px' }} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', padding: '4px 4px 4px 0', minWidth: 0 }}>
         <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{lead.role}</span>
         <span style={{ font: '500 24px/1.05 var(--font-heading)', letterSpacing: '-.03em' }}>{lead.name}</span>
@@ -301,17 +301,29 @@ function SeasonSignUp({ p, rm, data, today, n }) {
   const rec = p.id === 'rec';
   const url = rd.registerUrl || p.registerUrl;
   const included = p.includes.length > 0 || !!p.costNote;
+  // Recreation once registration has closed for every session posted: no "Registration is open" copy,
+  // and the next-season sign-up under the cards.
+  const closed = rec && list.length > 0 && !list.some((s) => ['open', 'upcoming'].includes(sessionLabel(s, today).status));
   return (
     <section id="sec-rtry" style={{ padding: '48px 0', display: 'grid', gridTemplateColumns: included ? 'repeat(auto-fit,minmax(min(100%,420px),1fr))' : '1fr', gap: '48px', alignItems: 'start' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', minWidth: 0 }}>
         <Kicker>{n} · Sign up</Kicker>
         <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em' }}>Sign up in {rm.label}</h2>
-        {p.joinCopy ? <p style={{ margin: 0, maxWidth: '520px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{p.joinCopy}</p> : null}
+        {closed ? <p style={{ margin: 0, maxWidth: '520px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>Registration for this season is closed.</p>
+          : p.joinCopy ? <p style={{ margin: 0, maxWidth: '520px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{p.joinCopy}</p> : null}
         {list.length ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
             {list.map((s) => <SessionCard key={s.id} s={s} today={today} cta={rec ? 'Sign up' : 'Register'} />)}
           </div>
-        ) : !rec ? (
+        ) : null}
+        {/* Recreation, once registration has closed everywhere in the region: hear when the next season opens. */}
+        {closed ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
+            <span style={{ font: '500 20px/1.2 var(--font-heading)', letterSpacing: '-.02em' }}>Get notified when the next season opens</span>
+            <InterestForm p={p} rm={rm} to={rd.leaders.find((l) => l.email) || { email: data.settings.mainEmail }} title={`${rm.label} ${p.name}`} />
+          </div>
+        ) : null}
+        {list.length ? null : !rec ? (
           <>
             <p style={{ margin: 0, fontSize: '15px', color: 'var(--color-neutral-400)' }}>{rm.label} {p.name} sessions will be posted here soon.</p>
             <div style={{ borderRadius: '14px', background: 'var(--color-surface)', boxShadow: 'var(--shadow-md)', overflow: 'hidden' }}>
@@ -335,31 +347,40 @@ function SeasonSignUp({ p, rm, data, today, n }) {
 }
 
 // One session: name, ages, dates and place; the price large (early bird with the regular price struck
-// through); the sign-up button while open, a red Full when the session is full; Futures' classes under it.
+// through and when it ends, counting down in the last week); the sign-up button while open, a red Full
+// when the session is full; once registration closes, View schedule (Recreation) or "Schedule coming
+// soon", with the price no longer shown. Futures' classes under it.
 function SessionCard({ s, today, cta }) {
-  const l = sessionLabel(s, today), x = sessionPriceOn(s, today);
-  const full = l.status === 'full';
+  const l = sessionLabel(s, today), x = sessionPriceOn(s, today), act = sessionAction(s, today);
+  const full = l.status === 'full', done = regDone(l.status);
+  const early = x.ends && !full && !done ? earlyText(x.ends, today) : null;
+  const btn = { display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '46px', padding: '0 20px', borderRadius: '9px', font: '600 15px/1 var(--font-body)' };
   return (
     <div id={`session-${s.id}`} style={{ scrollMarginTop: '150px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '16px 24px', padding: '20px 22px', borderRadius: '12px', background: 'var(--color-surface)', boxShadow: full ? '0 0 0 1px var(--color-alert)' : l.canJoin ? '0 0 0 1px var(--color-accent-800)' : 'var(--shadow-sm)' }}>
       <div style={{ flex: '1 1 220px', display: 'flex', flexDirection: 'column', gap: '6px', minWidth: 0 }}>
         <span style={{ font: '500 22px/1.15 var(--font-heading)', letterSpacing: '-.02em' }}>{s.name}</span>
         <span style={{ fontSize: '14px', color: 'var(--color-neutral-300)' }}>{[s.ages, s.dates].filter(Boolean).join(' · ')}</span>
         <a href={s.mapUrl} target="_blank" rel="noopener" className="hv-link" style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--color-neutral-400)' }}><MapPin color="#78b7b3" aria-hidden="true" />{s.venueName}</a>
-        <span style={{ fontSize: '13px', color: full ? 'var(--color-alert)' : 'var(--color-accent-300)' }}>{full ? 'This session is full' : l.text}</span>
+        <span style={{ fontSize: '13px', fontWeight: l.soon ? 600 : 400, color: full || l.soon ? 'var(--color-alert)' : done ? 'var(--color-neutral-400)' : 'var(--color-accent-300)' }}>{full ? 'This session is full' : l.text}</span>
       </div>
       <div className="ua-sess-price" style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '10px' }}>
-        <span style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
-          {x.regular != null ? <s style={{ fontSize: '18px', color: 'var(--color-neutral-500)', fontVariantNumeric: 'tabular-nums' }}>{money(x.regular)}</s> : null}
-          {x.from ? <span style={{ fontSize: '14px', color: 'var(--color-neutral-400)' }}>From</span> : null}
-          <span style={{ font: '500 clamp(36px,3.4vw,48px)/1 var(--font-heading)', letterSpacing: '-.04em', color: full ? 'var(--color-neutral-400)' : 'var(--color-accent)', fontVariantNumeric: 'tabular-nums' }}>{money(x.cost)}</span>
-        </span>
-        {s.agePriceLine ? <span style={{ fontSize: '13px', color: 'var(--color-neutral-300)', textAlign: 'right' }}>{s.agePriceLine}</span> : null}
-        {x.ends && !full ? <EarlyTag end text={`Early bird until ${fmtDay(x.ends)}`} /> : null}
-        {full
-          ? <span style={{ display: 'inline-flex', alignItems: 'center', minHeight: '46px', padding: '0 20px', borderRadius: '9px', background: 'var(--color-alert)', color: '#fff', font: '700 14px/1 var(--font-body)', letterSpacing: '.08em', textTransform: 'uppercase' }}>Full</span>
-          : l.canJoin
-            ? <a href={s.url} {...(isExternal(s.url) ? { target: '_blank', rel: 'noopener' } : {})} className="hv-lift-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '46px', padding: '0 20px', borderRadius: '9px', background: 'var(--color-accent)', color: 'var(--color-bg)', font: '600 15px/1 var(--font-body)', transition: 'transform .2s,box-shadow .2s' }}>{cta} {isExternal(s.url) ? <ArrowUpRight aria-hidden="true" /> : '→'}</a>
-            : null}
+        {done ? null : (
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
+            {x.regular != null ? <s style={{ fontSize: '18px', color: 'var(--color-neutral-500)', fontVariantNumeric: 'tabular-nums' }}>{money(x.regular)}</s> : null}
+            {x.from ? <span style={{ fontSize: '14px', color: 'var(--color-neutral-400)' }}>From</span> : null}
+            <span style={{ font: '500 clamp(36px,3.4vw,48px)/1 var(--font-heading)', letterSpacing: '-.04em', color: full ? 'var(--color-neutral-400)' : 'var(--color-accent)', fontVariantNumeric: 'tabular-nums' }}>{money(x.cost)}</span>
+          </span>
+        )}
+        {s.agePriceLine && !done ? <span style={{ fontSize: '13px', color: 'var(--color-neutral-300)', textAlign: 'right' }}>{s.agePriceLine}</span> : null}
+        {early ? <EarlyTag end soon={early.soon} text={`${early.text}, then ${money(x.regular)}`} /> : null}
+        {full ? <span style={{ ...btn, background: 'var(--color-alert)', color: '#fff', font: '700 14px/1 var(--font-body)', letterSpacing: '.08em', textTransform: 'uppercase' }}>Full</span> : null}
+        {act.kind === 'signup'
+          ? <a href={s.url} {...(isExternal(s.url) ? { target: '_blank', rel: 'noopener' } : {})} className="hv-lift-sm" style={{ ...btn, background: 'var(--color-accent)', color: 'var(--color-bg)', transition: 'transform .2s,box-shadow .2s' }}>{cta} {isExternal(s.url) ? <ArrowUpRight aria-hidden="true" /> : '→'}</a>
+          : act.kind === 'schedule'
+            ? <a href={act.href} target="_blank" rel="noopener" className="hv-lift-sm" style={{ ...btn, background: full ? 'transparent' : 'var(--color-accent)', color: full ? 'var(--color-accent)' : 'var(--color-bg)', boxShadow: full ? 'inset 0 0 0 1px var(--color-accent)' : 'none', transition: 'transform .2s,box-shadow .2s' }}>{act.label} <ArrowUpRight aria-hidden="true" /></a>
+            : act.kind === 'soon'
+              ? <span style={{ ...btn, boxShadow: 'inset 0 0 0 1px var(--color-divider)', color: 'var(--color-neutral-400)', fontWeight: 500 }}>{act.label}</span>
+              : null}
       </div>
       {s.groups?.length ? <div style={{ flex: '1 1 100%' }}><GroupSchedules groups={s.groups} /></div> : null}
     </div>
@@ -439,20 +460,20 @@ function InterestForm({ p, rm, to, title }) {
 }
 
 // A fee row's price on the visitor's date: the early bird price, with the regular one and the end date under it.
-function FeePrice({ x }) {
+function FeePrice({ x, today }) {
   return (
     <span style={{ flex: 'none', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
       <span style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
         {x.regular != null ? <s style={{ fontSize: '18px', color: 'var(--color-neutral-500)', fontVariantNumeric: 'tabular-nums' }}>{money(x.regular)}</s> : null}
         <span style={{ font: '500 40px/1 var(--font-heading)', letterSpacing: '-.04em', color: 'var(--color-accent)', fontVariantNumeric: 'tabular-nums' }}>{money(x.cost)}</span>
       </span>
-      {x.ends ? <EarlyTag end text={`Early bird until ${fmtDay(x.ends)}`} /> : null}
+      {x.ends ? <EarlyTag end soon={earlyText(x.ends, today).soon} text={`${earlyText(x.ends, today).text}, then ${money(x.regular)}`} /> : null}
     </span>
   );
 }
 
 // The early bird pill.
-function EarlyTag({ text, end }) {
-  return <span style={{ alignSelf: end ? 'flex-end' : 'flex-start', padding: '5px 10px', borderRadius: '999px', background: 'rgba(120,183,179,.14)', color: 'var(--color-accent-300)', fontSize: '12px', fontWeight: 500 }}>{text}</span>;
+function EarlyTag({ text, end, soon }) {
+  return <span style={{ alignSelf: end ? 'flex-end' : 'flex-start', padding: '5px 10px', borderRadius: '999px', background: soon ? 'rgba(239,100,97,.16)' : 'rgba(120,183,179,.14)', color: soon ? 'var(--color-alert)' : 'var(--color-accent-300)', fontSize: '12px', fontWeight: soon ? 600 : 500 }}>{text}</span>;
 }
 
