@@ -299,7 +299,9 @@ async function build() {
   const regions = [...c.region].sort((a, b) => a.order - b.order).map((r) => {
     const leaders = new Map<string, Person>();
     for (const p of programs) if (p.regions[r.key].status !== 'none') for (const l of p.regions[r.key].leaders) if (!leaders.has(l.id)) leaders.set(l.id, { ...l, role: people.get(l.id)!.title });
-    return { id: r.key, label: r.label, area: r.area, leaders: [...leaders.values()] };
+    // /contact only: anyone else listed under this region on the Contact page, after the leaders.
+    const more = staff(settings.contactPeople?.[r.key] ?? []).filter((x) => !leaders.has(x.id));
+    return { id: r.key, label: r.label, area: r.area, leaders: [...leaders.values()], more };
   });
 
   // Tryouts: a named tryout (e.g. "2027 Academy Tryouts") per program and region, with age groups,

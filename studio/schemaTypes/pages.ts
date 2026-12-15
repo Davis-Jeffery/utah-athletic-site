@@ -8,6 +8,7 @@ import { CalendarIcon } from '@sanity/icons/Calendar';
 import { StarIcon } from '@sanity/icons/Star';
 import { EnvelopeIcon } from '@sanity/icons/Envelope';
 import { SunIcon } from '@sanity/icons/Sun';
+import { people } from './program';
 import { headingPair, hideSections, pageLayout, link, photo, placeholderNote, section, seo, str, txt } from './helpers';
 
 // ---------- Home page, in the order sections appear on the page ----------
@@ -150,6 +151,12 @@ export const CONTACT_FIELDS = [
     txt('intro', 'Intro', { required: true, rows: 2 }),
     defineField({ name: 'topics', title: 'Form topics', type: 'array', of: [{ type: 'string' }], description: 'The Topic choices on the contact form, in order. "Tournaments and events" is added at the end automatically while events are coming up; it asks which one and sends the message to that event\'s directors.', validation: (r) => r.required().min(1) }),
   ], 'Messages from the form go to the main contact email (Site settings), except tournament questions, which go to that event\'s directors (the event\'s Directors tab).'),
+  // Each region's card lists the leaders of every program there; these people are added after them.
+  section('contactPeople', 'More contacts by region', undefined, [
+    people('north', 'North', { titleHint: '' }),
+    people('south', 'South', { titleHint: '' }),
+    people('west', 'West', { titleHint: '' }),
+  ], 'Each region on the contact page lists the leaders of the programs there (set on each program). Add anyone else to list under a region here, e.g. a referee assignor. They show after the leaders, in this order, with their email.'),
   seo('contactSeo'),
 ];
 
