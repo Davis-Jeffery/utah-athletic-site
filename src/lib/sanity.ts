@@ -166,6 +166,7 @@ const settingsHome = {
     kicker: z.string(), ...heading, intro: z.string(), reelKicker: z.string(), reelHeading: z.string(),
     cards: z.array(z.object({ icon: z.enum(['flag', 'handshake', 'none']).default('flag'), kicker: z.string(), heading: z.string(), body: z.string(), button: z.string(), href: siteHref })).default([]),
   }),
+  contactPeople: z.object({ north: people, south: people, west: people }).partial().optional(),
   contactPage: z.object({ kicker: z.string(), ...heading, intro: z.string(), topics: z.array(z.string()).min(1) }),
   futuresPages: z.object({ ...heading, intro: z.string(), thanksHeading: z.string(), thanksHeadingAccent: opt, thanksBody: z.string() }),
   homeEvents: z.object({ kicker: z.string(), ...heading }),
