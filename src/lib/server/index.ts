@@ -6,6 +6,7 @@
 //   TURNSTILE_SECRET_KEY     Optional. With PUBLIC_TURNSTILE_SITE_KEY, forms must pass Cloudflare Turnstile.
 //   RESEND_API_KEY, EMAIL_FROM  Optional. Without them nothing is emailed; everything still lands in the Studio.
 //   STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET  Futures registration payments.
+//   FORM_LINKS_SECRET        Signs the status links in assignment emails and the Google Sheet key (followup.ts).
 import { createClient } from '@sanity/client';
 import { randomUUID } from 'node:crypto';
 import { setEmailLogo, setEmailTemplates, type Person } from './email';
