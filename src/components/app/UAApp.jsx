@@ -78,6 +78,7 @@ export default class UAApp extends React.Component {
   nav(path, replace) {
     if (this._silent || location.pathname === path) return;
     history[replace ? 'replaceState' : 'pushState']({ ua: path }, '', path);
+    window.dispatchEvent(new Event('ua:navigate')); // SiteBanner follows the page
     const m = path.match(ROUTE);
     const r = m && m[2] && this.props.data.regions.find((x) => x.id === m[2]);
     document.title = m ? `${r ? r.label + ' ' : ''}${this.program(m[1]).name} | Utah Athletic` : 'Utah Athletic Soccer Club';

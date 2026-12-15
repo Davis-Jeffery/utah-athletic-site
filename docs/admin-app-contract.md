@@ -142,12 +142,13 @@ TryoutDay: `date`, `venue` (venue id), `startTime`, `endTime` (all required; end
 | `cost` | number | yes | Regular price |
 | `earlyCost`, `earlyEnds` | number, date | | Both or neither; `earlyCost` < `cost` |
 | `registrationOpens`, `registrationCloses` | date | yes | closes >= opens |
-| `start`, `end` | date | yes | end >= start; drops off the site after `end` |
+| `start`, `end` | date | yes | end >= start; after `end` shows as Season complete until a newer session is posted in the region |
 | `status` | `auto` \| `open` \| `closed` \| `full` | yes | default `auto` |
 | `registerUrl` | url | | Else the region's link, else the program's |
+| `schedulePdf`, `scheduleUrl` | file, url | | The season schedule, behind View schedule once registration closes (the PDF wins) |
 
 ### Futures session
-Same as Recreation except: no early bird and no `cost`; status adds `inseason`; registration happens on the website (`/futures/register/?session=<id>`), so no `registerUrl`; and `groups` (Group[], at least one). `start` and `end` are the first and last class of any group. `minAge`/`maxAge` on the session limit who can join at all.
+Same as Recreation except: no early bird, no `cost` and no schedule; drops off the site after `end`; status adds `inseason`; registration happens on the website (`/futures/register/?session=<id>`), so no `registerUrl`; and `groups` (Group[], at least one). `start` and `end` are the first and last class of any group. `minAge`/`maxAge` on the session limit who can join at all.
 Group: `_key` (stable id; registrations point at it), `minAge`, `maxAge` (both or neither; neither = everyone the session takes; with more than one group every group has ages, and groups may not overlap), `cost` (required), `capacity` (optional, integer >= 1), `full` (boolean; the website sets it when paid registrations in the group reach `capacity`), `classes` (Class[], at least one). A player's age group for the session's season (Aug 1 to Jul 31, from their birth date) puts them in the first group that covers it. Each group has its own class days and times; the site shows a column per group.
 Class: `date`, `startTime`, `endTime` (required), `note` (e.g. "No class: Thanksgiving").
 Sessions saved before groups had `cost`, `capacity` and `classes` on the session; the website still reads them as one group (key `all`), and `.sanity-import/futures-age-groups-2026-12-09.mjs` converts them.
@@ -157,13 +158,13 @@ Futures program: `bundles` (optional Bundle[]): multi-session savings per player
 
 Program: name shown, tier, kicker, tagline, intros, leagues, photos, join copy, cost note, what's included lists, commitment, typical week, season timeline, development model, compare table, map pins, How we play (Recreation), page layout, search and sharing.
 Region pages: layout. Staff: possibly bio and headshot.
-Site-wide: home, tryouts, events, network and contact pages, site settings, emails, waivers, tournaments' hosted page content.
+Site-wide: home, tryouts, events, network and contact pages, site settings, emails, waivers, tournaments' hosted page content, site banners (which may point at a session, tryout or tournament by id).
 
 ## 6. Rules the website applies (the app should store raw data, not computed results)
 
 All on the visitor's own date, so a stale build never shows old information:
 
-- **Session status** (`auto`): before `registrationOpens` "Registration opens <date>"; through `registrationCloses` "Registration open until <date>" (can join); after that "In season" once `start` has passed, else "Registration closed"; after `end` the session is gone. A non-`auto` status overrides, except a session past `end` is always gone.
+- **Session status** (`auto`): before `registrationOpens` "Registration opens <date>"; through `registrationCloses` "Registration open until <date>" (can join); after that "In season" once `start` has passed, else "Registration closed"; after `end` "Season complete". A non-`auto` status overrides, except past `end`. The early bird and the close date count down in their last 7 days. Once registration closes (or Full) the button is View schedule (Recreation, when a schedule is set), else "Schedule coming soon". Recreation keeps its latest session per region after `end` until a newer one exists; Futures sessions past `end` are gone. The rules are in `studio/shared/seasonStatus.ts`.
 - **Early bird**: `earlyCost` applies through `earlyEnds`, shown with the regular price struck through, then `cost`. A program's "From" price is the lowest current price across its rows or sessions.
 - **Tryouts**: days before today drop off; a group with no days left drops off; a tryout with no groups left drops off. Summary: remaining date range, age range ("U10 to U13"), players ("Boys and Girls" when mixed or Coed).
 - **Next thing to sign up for** (home page, per program and region): Futures and Recreation, the first session open now, else the next upcoming; Recreation with none posted links to the region's registration site; Futures with none shows "Coming soon" and a notify-me form. Tryout programs: the soonest tryout, else "Request an invitation" (invite only) or "Dates to be announced".

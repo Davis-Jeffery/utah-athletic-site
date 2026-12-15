@@ -4,13 +4,14 @@
 import React from 'react';
 import { MapPin } from '@phosphor-icons/react';
 import { ORDER, PATHWAY, PYRAMID_POINTS as PTS, REGION_ORDER, NO_COACH_LIST } from '../../data/site';
-import { tryoutsFor, money, sessionLabel, sessionPriceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
+import { tryoutsFor, money, sessionLabel, sessionAction, sessionsFor, regDone, earlyText, sessionPriceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
 import { ACC, Kicker, SectionHead, Rule } from '../ui.jsx';
 import { RegionMenu } from '../SiteHeader.jsx';
 import DevModel from './DevModel.jsx';
 import CompareTable from './CompareTable.jsx';
 import RegionTab from './RegionTab.jsx';
 import RecFormats from '../RecFormats.jsx';
+import SiteBanner from '../SiteBanner.jsx';
 import { Season, WeekGrid, StaffGrid } from './sections.jsx';
 import { orderOf } from '../../../studio/shared/sections';
 
@@ -22,6 +23,9 @@ const ENROLLMENT = {
   tryouts: { label: 'Open tryouts', cta: 'Register for tryouts' },
 };
 const poly = (id) => PTS[id].slice(0, id === 'pro' ? 3 : 4).map((q) => q.join(',')).join(' ');
+// Regions running the program first, then coming soon, then not offered (North, South, West within each).
+const RANK = { active: 0, soon: 1, none: 2 };
+const regionsOf = (p) => [...REGION_ORDER].sort((a, b) => (RANK[p.regions[a].status] ?? 2) - (RANK[p.regions[b].status] ?? 2));
 const statusSub = (r) => (r.status === 'active' ? r.hub : r.status === 'soon' ? 'Coming ' + r.season : 'Not offered');
 
 export default function ProgramPage({ data, program: p, region, today, mounted, swap, regionMenu, copied, onClose, onSwitch, onRegion, onJoin, onCopy }) {
@@ -35,7 +39,7 @@ export default function ProgramPage({ data, program: p, region, today, mounted, 
   // The lowest price on the visitor's date, with the early bird's end date and regular price when it applies.
   const price = lowestPrice((rr ? rr.price : p.price)?.items, today);
   const investment = price ? (price.from ? 'From ' : '') + money(price.cost) + (p.unit === 'per year' ? ' / year' : ' / season') : 'To be announced';
-  const investmentNote = earlyNote(price);
+  const investmentNote = earlyNote(price, today);
   const status = en ? {
     label: en.label,
     next: p.enrollment === 'trial' ? p.nextTryout : firstTryout ? firstTryout.when : 'To be announced',
@@ -45,12 +49,14 @@ export default function ProgramPage({ data, program: p, region, today, mounted, 
   const regionLabel = (k) => data.regions.find((r) => r.id === k)?.label ?? k;
   // Recreation and Futures: the sessions still to come (on a region tab, that region's), at the top of the page.
   const heroSessions = p.kind === 'season'
-    ? data.sessions.filter((s) => s.program === p.id && s.end >= today && (!rr || s.region === region))
+    ? (rr ? [region] : data.regions.map((r) => r.id)).flatMap((k) => sessionsFor(data, p.id, k, today))
       .sort((a, b) => a.start.localeCompare(b.start) || a.region.localeCompare(b.region))
     : [];
 
   return (
     <>
+      {/* The site banner, here because the program view covers the page (Base.astro's copy hides on program pages). */}
+      {data.banners.length ? <SiteBanner banners={data.banners} path={`/${p.id}/${region ? region + '/' : ''}`} builtOn={today} follow={false} /> : null}
       <div style={{ position: 'sticky', top: 0, zIndex: 10, display: 'flex', alignItems: 'center', gap: '16px', minHeight: '57px', padding: '7px clamp(16px,3vw,40px)', background: 'rgba(17,19,24,.88)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
         <button type="button" onClick={onClose} className="hv-ghost" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: '12px', minHeight: '42px', cursor: 'pointer', background: 'transparent', border: '1px solid var(--color-divider)', color: 'var(--color-text)', padding: '0 14px 0 8px', borderRadius: '8px', font: '500 14px/1 var(--font-body)' }}>
           <svg viewBox="0 0 600 480" width="34" height="27" aria-hidden="true">
@@ -112,7 +118,7 @@ export default function ProgramPage({ data, program: p, region, today, mounted, 
 
         <nav id="rnav" aria-label={`${p.name} regions`} style={{ position: 'sticky', top: '57px', zIndex: 9, background: 'rgba(17,19,24,.92)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
           <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '0 clamp(20px,4vw,56px)', display: 'flex', alignItems: 'stretch', gap: '2px', overflowX: 'auto' }}>
-            {[[null, 'Overview'], ...REGION_ORDER.map((k) => [k, data.regions.find((r) => r.id === k).label])].map(([k, label]) => {
+            {[[null, 'Overview'], ...regionsOf(p).map((k) => [k, data.regions.find((r) => r.id === k).label])].map(([k, label]) => {
               const on = region === k, r = k ? p.regions[k] : null;
               return (
                 <a key={label} href={`/${p.id}/${k ? k + '/' : ''}`} onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); onRegion(k); }} aria-current={on ? 'page' : undefined} className="hv-faint"
@@ -294,7 +300,7 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
       <section id="sec-regions" style={{ padding: '64px 0 96px', display: 'flex', flexDirection: 'column', gap: '32px' }}>
         <SectionHead kicker={`${num('regions')} · Regions`} title="Choose your region" maxWidth="640px" intro="Tryouts, staff, locations and registration are run by region. Pick yours and we'll remember it across every program." />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,260px),1fr))', gap: '12px' }}>
-          {REGION_ORDER.map((k) => {
+          {regionsOf(p).map((k) => {
             const r = p.regions[k], rm = data.regions.find((x) => x.id === k);
             const tag = r.status === 'active' ? 'Active' : r.status === 'soon' ? 'Coming ' + r.season : 'Not offered';
             return (
@@ -354,7 +360,8 @@ function Fees({ p, kicker }) {
 }
 
 // Recreation and Futures, top of the page: each session still to come (region, name, dates, price and
-// status, Full in red). A card opens its region tab at that session, where families sign up.
+// status, Full in red; once registration closes, no price and View schedule; Recreation's last season
+// stays until the next is posted). A card opens its region tab at that session, where families sign up.
 function HeroSessions({ list, region, regionLabel, today, contactHref, onPick }) {
   if (!list.length) return (
     <p style={{ margin: '10px 0 0', maxWidth: '560px', padding: '16px 18px', borderRadius: '10px', background: 'rgba(27,29,36,.92)', fontSize: '15px', color: 'var(--color-neutral-300)' }}>
@@ -363,29 +370,30 @@ function HeroSessions({ list, region, regionLabel, today, contactHref, onPick })
   );
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
-      <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-accent-300)' }}>Upcoming sessions{region ? ` in ${regionLabel(region)}` : ''}</span>
+      <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-accent-300)' }}>{list.every((s) => regDone(sessionLabel(s, today).status)) ? 'Sessions' : 'Upcoming sessions'}{region ? ` in ${regionLabel(region)}` : ''}</span>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,270px),1fr))', gap: '10px' }}>
         {list.map((s) => {
-          const l = sessionLabel(s, today), x = sessionPriceOn(s, today), full = l.status === 'full';
+          const l = sessionLabel(s, today), x = sessionPriceOn(s, today), full = l.status === 'full', done = regDone(l.status), act = sessionAction(s, today);
+          const early = x.ends && !full && !done ? earlyText(x.ends, today) : null;
           return (
             <button key={s.id} type="button" onClick={() => onPick(s)} className="hv-lift-sm" style={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '8px', padding: '16px 18px', borderRadius: '12px', background: 'rgba(27,29,36,.92)', backdropFilter: 'blur(10px)', boxShadow: full ? '0 0 0 1px var(--color-alert)' : l.canJoin ? '0 0 0 1px var(--color-accent-800)' : 'inset 0 0 0 1px var(--color-divider)', transition: 'box-shadow .25s,transform .25s' }}>
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase' }}>
                 <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-neutral-300)' }}><MapPin size={14} weight="fill" color={ACC} aria-hidden="true" />{regionLabel(s.region)}</span>
-                <span style={{ fontWeight: full ? 700 : 400, color: full ? 'var(--color-alert)' : l.canJoin ? ACC : 'var(--color-neutral-400)' }}>{full ? 'Full' : l.canJoin ? 'Open' : l.status === 'upcoming' ? `Opens ${fmtDay(s.opens)}` : l.text}</span>
+                <span style={{ fontWeight: full || l.soon ? 700 : 400, color: full || l.soon ? 'var(--color-alert)' : l.canJoin ? ACC : 'var(--color-neutral-400)' }}>{full ? 'Full' : l.soon ? l.text.replace('Registration closes', 'Closes') : l.canJoin ? 'Open' : l.status === 'upcoming' ? `Opens ${fmtDay(s.opens)}` : l.text}</span>
               </span>
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px' }}>
                 <span style={{ font: '500 20px/1.15 var(--font-heading)', letterSpacing: '-.02em' }}>{s.name}</span>
-                <span style={{ flex: 'none', display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                {done ? null : <span style={{ flex: 'none', display: 'flex', alignItems: 'baseline', gap: '6px' }}>
                   {x.regular != null && !full ? <s style={{ fontSize: '13px', color: 'var(--color-neutral-500)' }}>{money(x.regular)}</s> : null}
                   {x.from ? <span style={{ fontSize: '12px', color: 'var(--color-neutral-400)' }}>From</span> : null}
                   <span style={{ font: '500 26px/1 var(--font-heading)', letterSpacing: '-.03em', color: full ? 'var(--color-neutral-400)' : ACC }}>{money(x.cost)}</span>
-                </span>
+                </span>}
               </span>
               <span style={{ fontSize: '13px', color: 'var(--color-neutral-300)' }}>{[s.ages, s.dates].filter(Boolean).join(' · ')}</span>
               {s.agePriceLine ? <span style={{ fontSize: '12px', color: 'var(--color-neutral-400)' }}>{s.agePriceLine}</span> : null}
               <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', fontSize: '13px' }}>
-                <span style={{ color: 'var(--color-accent-300)' }}>{x.ends && !full ? `Early bird until ${fmtDay(x.ends)}` : ''}</span>
-                <span style={{ color: ACC }}>{full ? 'Details →' : 'Sign up →'}</span>
+                <span style={{ color: early?.soon ? 'var(--color-alert)' : 'var(--color-accent-300)', fontWeight: early?.soon ? 600 : 400 }}>{early ? `${early.text}, then ${money(x.regular)}` : ''}</span>
+                <span style={{ flex: 'none', color: ACC }}>{act.kind === 'signup' ? 'Sign up →' : act.kind === 'schedule' ? 'View schedule →' : 'Details →'}</span>
               </span>
             </button>
           );

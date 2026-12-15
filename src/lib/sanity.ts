@@ -111,7 +111,7 @@ const sessionBase = {
   _id: z.string(), name: z.string(), region: z.enum(['north', 'south', 'west']), venue: ref, minAge: z.number().optional(), maxAge: z.number().optional(),
   registrationOpens: isoDate, registrationCloses: isoDate, start: isoDate, end: isoDate, registerUrl: webUrl.optional(),
 };
-const recSession = z.object({ ...sessionBase, cost: z.number(), earlyCost: z.number().optional(), earlyEnds: isoDate.optional(), status: z.enum(['auto', 'open', 'closed', 'full']).default('auto') });
+const recSession = z.object({ ...sessionBase, schedulePdf: z.object({ asset: ref }).optional(), scheduleUrl: webUrl.optional(), cost: z.number(), earlyCost: z.number().optional(), earlyEnds: isoDate.optional(), status: z.enum(['auto', 'open', 'closed', 'full']).default('auto') });
 const futuresClass = z.object({ date: isoDate, startTime: hhmm, endTime: hhmm, note: z.string().optional() });
 // Futures: age groups, each with its own price, spots and classes (studio/shared/futuresPricing.ts).
 // A session saved before age groups (one price, spots and class list) reads as one group for everyone.
@@ -235,7 +235,14 @@ const adultLeague = z.object({
 /** Page documents merged into Site settings (see fetchContent). Keep in step with PAGE_TYPES in studio/schemaTypes/pages.ts. */
 const PAGE_TYPES = ['pageHome', 'pageTryouts', 'pageEvents', 'pageContact', 'pageFutures', 'componentDevelopment'] as const;
 
-const SCHEMAS = { venue, staff, region, program, adultLeague, tryoutSession: tryout, recSession, futuresSession, event, siteSettings: settings, networkPage, waiver } as const;
+// Site banners (studio/schemaTypes/banner.ts): promotes a session, tryout or tournament, or free-form.
+const banner = z.object({
+  _id: z.string(), _rev: z.string(), title: z.string(), on: z.boolean().default(true), item: ref.optional(),
+  message: opt, linkLabel: opt, link: siteHref.optional(),
+  pages: z.array(z.string()).default([]), regions: z.array(z.enum(['north', 'south', 'west'])).default([]),
+  startsOn: isoDate.optional(), endsOn: isoDate.optional(), tone: z.enum(['accent', 'alert']).default('accent'),
+});
+const SCHEMAS = { venue, staff, region, program, adultLeague, tryoutSession: tryout, recSession, futuresSession, event, siteSettings: settings, networkPage, waiver, banner } as const;
 type Docs = { [K in keyof typeof SCHEMAS]: z.infer<(typeof SCHEMAS)[K]>[] };
 
 // ---------- fetch ----------

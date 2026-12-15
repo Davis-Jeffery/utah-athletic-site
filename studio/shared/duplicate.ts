@@ -69,7 +69,7 @@ function moved(v: unknown, days: number): unknown {
 /**
  * The copy: every date moved by `days`, the new name, and anything about the old one's progress
  * reset (status back to Automatic, Futures groups and tournament runnings no longer full, a
- * running's schedule and results links cleared).
+ * running's schedule and results links cleared, a Recreation season's schedule cleared).
  */
 export function duplicate<T extends Record<string, unknown>>(type: DuplicableType, doc: T, days: number, name?: string): Record<string, unknown> {
   const out = moved(doc, days) as Record<string, unknown>;
@@ -82,6 +82,8 @@ export function duplicate<T extends Record<string, unknown>>(type: DuplicableTyp
   }
   if (name !== undefined) out.name = name.trim();
   if ('status' in out) out.status = 'auto';
+  // A Recreation season's schedule belongs to that season.
+  if (type === 'recSession') { delete out.schedulePdf; delete out.scheduleUrl; }
   if (type === 'futuresSession' && Array.isArray(out.groups)) out.groups = out.groups.map((g) => ({ ...(g as object), full: false }));
   return out;
 }

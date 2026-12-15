@@ -1,4 +1,5 @@
 // Date and status helpers shared by Astro pages and the client islands.
+import { sessionStatus, statusText, earlyText, type SessionDates, type SessionStatus } from '../../studio/shared/seasonStatus';
 // Dates in content are YYYY-MM-DD strings; they're read at local noon so they never
 // shift a day across time zones.
 
@@ -14,30 +15,36 @@ export function fmtRange(start: string, end: string) {
 }
 
 // Recreation and Futures session status. 'auto' works it out from the dates on the visitor's own
-// day, so it never goes stale; any other value is the editor's override. Past sessions are 'past'.
-export type SessionStatus = 'upcoming' | 'open' | 'closed' | 'full' | 'inseason' | 'past';
-type Sess = { status: string; opens: string; closes: string; start: string; end: string };
-export function sessionStatus(s: Sess, today: string): SessionStatus {
-  if (today > s.end) return 'past';
-  if (s.status !== 'auto') return s.status as SessionStatus;
-  if (today < s.opens) return 'upcoming';
-  if (today <= s.closes) return 'open';
-  return today >= s.start ? 'inseason' : 'closed';
+// day, so it never goes stale; any other value is the editor's override. The rules are shared with the
+// Studio's status line (studio/shared/seasonStatus.ts).
+export { sessionStatus, type SessionStatus } from '../../studio/shared/seasonStatus';
+type Sess = SessionDates & { program?: string; schedule?: string | null };
+export function sessionLabel(s: SessionDates, today: string) {
+  const l = statusText(s, today);
+  return { ...l, canJoin: l.status === 'open' };
 }
-export function sessionLabel(s: Sess, today: string) {
+/** What a session's button does on the visitor's date: Sign up while open; once registration closes
+ *  (or the session is full), View schedule when Recreation has posted one, else "Schedule coming soon". */
+export function sessionAction(s: Sess, today: string): { kind: 'signup' | 'schedule' | 'soon' | 'none'; label?: string; href?: string } {
   const st = sessionStatus(s, today);
-  return {
-    status: st,
-    canJoin: st === 'open',
-    text: st === 'upcoming' ? `Registration opens ${fmtDay(s.opens)}`
-      : st === 'open' ? (s.status === 'auto' ? `Registration open until ${fmtDay(s.closes)}` : 'Registration open')
-        : st === 'full' ? 'Full' : st === 'inseason' ? 'In season' : 'Registration closed',
-  };
+  if (st === 'open') return { kind: 'signup' };
+  if (st === 'upcoming') return { kind: 'none' };
+  if (s.schedule) return { kind: 'schedule', label: 'View schedule', href: s.schedule };
+  return s.program === 'rec' && st !== 'full' ? { kind: 'soon', label: 'Schedule coming soon' } : { kind: 'none' };
 }
-// A program's sessions in a region that haven't ended, in date order.
+/** Registration is over (closed, in season, complete or full): price and early bird aren't shown. */
+export const regDone = (st: SessionStatus) => st === 'closed' || st === 'inseason' || st === 'past';
+// A program's sessions in a region that haven't ended, in date order. Recreation keeps its latest
+// season (with its schedule) after it ends, until a newer one is posted in that region.
 export function sessionsFor(data: SiteData, program: string, region: string, today: string) {
-  return data.sessions.filter((s) => s.program === program && s.region === region && s.end >= today);
+  const all = data.sessions.filter((s) => s.program === program && s.region === region);
+  const live = all.filter((s) => s.end >= today);
+  if (live.length || program !== 'rec') return live;
+  const last = [...all].sort((a, b) => b.end.localeCompare(a.end))[0];
+  return last ? [last] : [];
 }
+/** Early bird pill text on the visitor's date ("Early bird until Dec 31", "Early bird ends in 3 days"). */
+export { earlyText } from '../../studio/shared/seasonStatus';
 
 // Today as YYYY-MM-DD in the visitor's time zone.
 export const todayIso = (now = new Date()) =>
@@ -136,6 +143,10 @@ export function nextFor(data: SiteData, program: string, region: string, today: 
   const p = data.programs.find((x) => x.id === program)!;
   const r = data.regions.find((x) => x.id === region)!;
   const tryoutsPage = `/tryouts/?region=${region}&level=${program}`;
+  // A region where the program isn't running yet ("Coming soon" or "Not offered"): nothing to offer.
+  if (p.regions[region]?.status !== 'active') return {
+    kind: 'none', title: `${r.label} ${p.name}`, when: 'Not offered yet', where: `${r.label} region`, href: `/${program}/`, cta: 'Learn more', external: false,
+  };
   if (p.kind === 'season') {
     // Rec and Futures link to registration: the open session's sign-up, else the region's (Rec) or the program's.
     const reg = program === 'futures' ? '/futures/register/' : p.regions[region]?.registerUrl || p.registerUrl;
@@ -151,9 +162,12 @@ export function nextFor(data: SiteData, program: string, region: string, today: 
       kind: 'none', title: 'Coming soon!', when: 'Registration dates to be announced', where: `${r.label} region`,
       href: `/${program}/${region}/#notify`, cta: 'Get notified when registration opens', external: false,
     };
-    const l = sessionLabel(s, today);
-    const href = l.canJoin ? s.url : reg;
-    return { kind: 'season', title: s.name, when: `${s.dates} · ${l.text}`, where: s.venueName, href, cta: 'Register', external: /^https?:/.test(href) };
+    const l = sessionLabel(s, today), act = sessionAction(s, today);
+    // Once registration closes: View schedule when posted, else the region tab (nothing to register for).
+    const done = act.kind === 'soon' || (act.kind === 'none' && l.status !== 'upcoming');
+    const href = l.canJoin ? s.url : act.kind === 'schedule' ? act.href! : done ? `/${program}/${region}/` : reg;
+    const early = l.canJoin && s.earlyCost != null && s.earlyEnds && today <= s.earlyEnds ? ` · ${money(s.earlyCost)} ${earlyText(s.earlyEnds, today).text.replace('Early bird', 'early bird')}` : '';
+    return { kind: 'season', title: s.name, when: `${s.dates} · ${l.text}${early}`, where: s.venueName, href, cta: act.kind === 'schedule' ? 'View schedule' : done ? 'See details' : 'Register', external: /^https?:/.test(href) };
   }
   const t = tryoutsFor(data, { program, region }, today)[0];
   if (!t) return {
@@ -202,4 +216,4 @@ export function lowestPrice(items: Price[] | undefined, today: string): (PriceNo
   return { ...low, from: new Set(now.map((x) => x.cost)).size > 1 };
 }
 /** "Early bird until Mar 1, then $165", or null when the price isn't an early bird one. */
-export const earlyNote = (p: PriceNow | null) => (p?.ends && p.regular != null ? `Early bird until ${fmtDay(p.ends)}, then ${money(p.regular)}` : null);
+export const earlyNote = (p: PriceNow | null, today?: string) => (p?.ends && p.regular != null ? `${today ? earlyText(p.ends, today).text : `Early bird until ${fmtDay(p.ends)}`}, then ${money(p.regular)}` : null);

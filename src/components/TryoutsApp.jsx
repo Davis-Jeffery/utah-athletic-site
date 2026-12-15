@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { MapPin, CalendarBlank, Clock, Backpack, CalendarX, UserCircle, Check } from '@phosphor-icons/react';
 import { ORDER, REGION_ORDER } from '../data/site';
 import { orderOf } from '../../studio/shared/sections';
-import { fmtDate, tryoutsFor, readRegion, rememberRegion, sessionsFor, sessionLabel, money, priceOn, fmtDay } from '../lib/schedule';
+import { fmtDate, tryoutsFor, readRegion, rememberRegion, sessionsFor, sessionLabel, sessionAction, regDone, earlyText, money, priceOn } from '../lib/schedule';
 import { ACC, Field, GroupSchedules, FormGuard, useSubmit, useToday } from './ui.jsx';
 
 const LEVELS = [['', 'All levels'], ...ORDER.map((k) => [k, null])];
@@ -170,7 +170,9 @@ export default function TryoutsApp({ data }) {
               <>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,280px),1fr))', gap: '10px' }}>
                   {b.sessions.map((s) => {
-                    const l = sessionLabel(s, today);
+                    const l = sessionLabel(s, today), act = sessionAction(s, today), done = regDone(l.status);
+                    // The price, with the early bird and when it ends (counting down in its last week); not once registration is over.
+                    const price = s.agePriceLine ?? (({ cost, regular, ends }) => ends ? `${money(cost)}, ${earlyText(ends, today).text.replace('Early bird', 'early bird')}, then ${money(regular)}` : money(cost))(priceOn(s, today));
                     return (
                       <div key={s.id} style={card}>
                         <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
@@ -178,14 +180,16 @@ export default function TryoutsApp({ data }) {
                           <span style={{ fontSize: '12px', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-accent-300)' }}>{s.place ? `${s.place} · ` : ''}{s.ages}</span>
                         </span>
                         <span style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '14px', color: 'var(--color-neutral-300)' }}>
-                          <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><CalendarBlank color={ACC} aria-hidden="true" />{s.dates} · {s.agePriceLine ?? (({ cost, regular, ends }) => ends ? `${money(cost)} early bird until ${fmtDay(ends)}, then ${money(regular)}` : money(cost))(priceOn(s, today))}</span>
+                          <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><CalendarBlank color={ACC} aria-hidden="true" />{done ? s.dates : `${s.dates} · ${price}`}</span>
                           <a href={s.mapUrl} target="_blank" rel="noopener" className="hv-link" style={{ display: 'flex', gap: '8px', alignItems: 'center', color: 'var(--color-neutral-300)' }}><MapPin color={ACC} aria-hidden="true" />{s.venueName}</a>
-                          <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><Clock color={ACC} aria-hidden="true" />{l.text}</span>
+                          <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><Clock color={l.soon ? 'var(--color-alert)' : ACC} aria-hidden="true" /><span style={l.soon ? { color: 'var(--color-alert)', fontWeight: 600 } : undefined}>{l.text}</span></span>
                         </span>
                         {s.groups?.length ? <GroupSchedules groups={s.groups} /> : null}
-                        {l.canJoin
+                        {act.kind === 'schedule'
+                          ? <a href={act.href} target="_blank" rel="noopener" className="hv-t14" style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', borderRadius: '8px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 14px/1 var(--font-body)' }}>View {s.name} schedule →</a>
+                          : l.canJoin
                           ? <a href={s.url} {...(/^https?:/.test(s.url) ? { target: '_blank', rel: 'noopener' } : {})} className="hv-t14" style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', borderRadius: '8px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 14px/1 var(--font-body)' }}>Sign up for {s.name} →</a>
-                          : <span style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', borderRadius: '8px', boxShadow: 'inset 0 0 0 1px var(--color-divider)', color: 'var(--color-neutral-400)', font: '500 14px/1 var(--font-body)' }}>{l.text}</span>}
+                          : <span style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', borderRadius: '8px', boxShadow: 'inset 0 0 0 1px var(--color-divider)', color: 'var(--color-neutral-400)', font: '500 14px/1 var(--font-body)' }}>{act.kind === 'soon' ? act.label : l.text}</span>}
                       </div>
                     );
                   })}
