@@ -7,7 +7,7 @@ import { defineMiddleware } from 'astro:middleware';
 import { STUDIO_ORIGINS } from './lib/server/origins';
 
 const SAFE = ['GET', 'HEAD', 'OPTIONS'];
-const STUDIO_ROUTES = ['/api/broadcast/', '/api/futures/remove/', '/api/futures/move/'];
+const STUDIO_ROUTES = ['/api/broadcast/', '/api/futures/remove/', '/api/futures/move/', '/api/submissions/assigned/'];
 
 export const onRequest = defineMiddleware((context, next) => {
   const { request, url, isPrerendered } = context;

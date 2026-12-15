@@ -56,7 +56,7 @@ export const WAIVER_TEMPLATES = [{ id: 'waiver-futures', title: 'Futures waiver'
 const NEWEST = [{ field: 'receivedAt', direction: 'desc' as const }];
 const BY_START = [{ field: 'start', direction: 'asc' as const }];
 
-export const structure: StructureResolver = (S) => {
+export const structure: StructureResolver = (S, context) => {
   // A filtered list of submissions or registrations, newest first.
   const list = (type: string, title: string, filter: string, params: Record<string, string> = {}) =>
     S.listItem().title(title).id(title.toLowerCase().replace(/\W+/g, '-')).child(
@@ -115,6 +115,8 @@ export const structure: StructureResolver = (S) => {
         .icon(EnvelopeIcon)
         .child(
           S.list().title('Form messages').items([
+            // Matched by the email you sign in with and the one on your Staff profile.
+            list('submission', 'Assigned to me', 'status != "done" && assignedTo._ref in *[_type == "staff" && lower(email) == $me]._id', { me: (context.currentUser?.email ?? '').toLowerCase() }),
             list('submission', 'New', 'status == "new"'),
             list('submission', 'In progress', 'status == "inprogress"'),
             list('submission', 'Done', 'status == "done"'),

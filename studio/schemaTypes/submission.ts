@@ -4,6 +4,7 @@
 import { defineField, defineType } from 'sanity';
 import { EnvelopeIcon } from '@sanity/icons/Envelope';
 import { PROGRAM_OPTIONS, REGION_OPTIONS } from './helpers';
+import { AssignNotify } from '../components/AssignNotify';
 
 // Keep in step with FORMS in src/lib/server/index.ts.
 export const FORM_OPTIONS = [
@@ -33,8 +34,11 @@ export const submission = defineType({
       name: 'status', title: 'Status', type: 'string', group: 'track', initialValue: 'new',
       options: { list: [{ title: 'New', value: 'new' }, { title: 'In progress', value: 'inprogress' }, { title: 'Done', value: 'done' }], layout: 'radio', direction: 'horizontal' },
     }),
-    defineField({ name: 'assignedTo', title: 'Assigned to', type: 'reference', group: 'track', to: [{ type: 'staff' }], weak: true }),
-    defineField({ name: 'notes', title: 'Internal notes', type: 'text', rows: 4, group: 'track', description: 'Only staff see these.' }),
+    defineField({ name: 'assignedTo', title: 'Assigned to', type: 'reference', group: 'track', to: [{ type: 'staff' }], weak: true, components: { input: AssignNotify } }),
+    // Who the website last emailed about this assignment (/api/submissions/assigned/), so each is emailed once.
+    defineField({ name: 'notifiedTo', type: 'string', hidden: true, readOnly: true }),
+    defineField({ name: 'notifiedAt', type: 'datetime', hidden: true, readOnly: true }),
+    defineField({ name: 'notes', title: 'Internal notes', type: 'text', rows: 4, group: 'track', description: 'Only staff see these. Status changes and notes from the assignment email are added here with the person\'s name and the time.' }),
     ro('form', 'Form', 'string', { options: { list: FORM_OPTIONS } }),
     ro('receivedAt', 'Received', 'datetime'),
     ro('program', 'Program', 'string', { options: { list: SUBMISSION_PROGRAMS } }),

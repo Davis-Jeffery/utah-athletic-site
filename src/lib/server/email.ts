@@ -14,7 +14,7 @@ import { EMAIL_TEMPLATES, fillTemplate, type TemplateKey, type TemplateText } fr
 const DEFAULT_LOGO = 'https://cdn.sanity.io/images/03wnsd9x/production/7136068a606a4a8c18b238e508f4eda1a27b6a96-166x77.png';
 let LOGO = DEFAULT_LOGO;
 export const setEmailLogo = (url?: string | null) => { LOGO = url || DEFAULT_LOGO; };
-const STUDIO = 'https://utah-athletic.sanity.studio';
+export const STUDIO = 'https://utah-athletic.sanity.studio';
 
 // Wording for the automatic emails from Settings > Automatic emails (studio/shared/emailTemplates.ts).
 // brandEmails() (server/index.ts) loads it before sending; any field left empty uses the default.
@@ -30,17 +30,17 @@ const wording = (key: TemplateKey, values: Record<string, string | undefined | n
   return { ...text, message: blocks.map((b) => (b.k === 'p' ? { k: 'p', c: fill(b.c) } : { k: b.k, items: b.items.map(fill) })) };
 };
 
-const C = {
+export const C = {
   page: '#0c0d11', bg: '#111318', card: '#1b1d24', line: '#2c2f38',
   text: '#e9e9ed', soft: '#cfd3e5', mute: '#9397ab', accent: '#78b7b3', accentSoft: '#b5e1dd',
 };
-const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+export const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
 
 export type Person = { name: string; role?: string; email: string };
 export type Row = [label: string, value: string | undefined | null];
 type Email = { subject: string; html: string; text: string };
 
-const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const nl = (v: string) => esc(v).replace(/\n/g, '<br>');
 // Formatted text from the Studio's editor (studio/shared/richText.ts, already checked by parseRich).
 // Every piece of text is escaped here and links are limited to web, email and phone addresses.
@@ -208,6 +208,30 @@ export function staffNotice(f: Submitted, formName: string): Email {
         { kind: 'button', label: 'Open Submissions in the Studio', href: STUDIO },
       ],
       footer: 'Saved in the Studio under Submissions. Mark it In progress or Done there so the team knows it\'s handled.',
+    }),
+  };
+}
+
+/**
+ * What a staff member gets when a submission is assigned to them in the Studio. The buttons open a
+ * status page signed for them (followup.ts), so they can follow up without a Studio login.
+ */
+export function assignedNotice(f: Submitted, formName: string, a: { assignee: string; by?: string; received?: string; links?: { inprogress: string; done: string } ; studio: string }): Email {
+  const where = [f.eventName, f.programName, f.regionName].filter(Boolean).join(' · ');
+  const who = f.player || f.name || f.email;
+  return {
+    subject: `Assigned to you: ${who} · ${formName}${where ? ` · ${where}` : ''}`,
+    ...render({
+      preheader: `${a.by ? `${a.by} assigned you` : 'You were assigned'} ${formName.toLowerCase()} from ${f.name || f.email}`,
+      kicker: `Assigned to you · ${formName}`, heading: who,
+      intro: `Hi ${first(a.assignee)}, ${a.by ? `${a.by} assigned` : 'you\'ve been assigned'} this ${where ? `${where} ` : ''}${formName.toLowerCase()}${a.by ? ' to you' : ''}. Reply to this email to answer ${first(f.name) === 'there' ? 'the family' : first(f.name)} directly, then mark it In progress or Done so the team knows it's handled.`,
+      blocks: [
+        { kind: 'details', title: 'Details', rows: [['Received', a.received], ['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
+        ...(f.message ? [{ kind: 'quote' as const, title: 'Message', body: f.message }] : []),
+        ...(a.links ? [{ kind: 'button' as const, label: 'Mark in progress', href: a.links.inprogress }, { kind: 'button' as const, label: 'Mark done', href: a.links.done }] : []),
+        { kind: 'button', label: 'Open in the Studio', href: a.studio },
+      ],
+      footer: a.links ? 'The buttons open a page where you can set the status and add a note. They work without a Studio login; this email is your key, so don\'t forward it.' : 'Update the status in the Studio under Inbox > Form messages.',
     }),
   };
 }

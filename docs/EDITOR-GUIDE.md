@@ -75,6 +75,8 @@ The Studio opens on **Start here**: big buttons for the common jobs (new message
 | Google Analytics, Meta (Facebook) Pixel, Google Ads or Tag Manager | **Site settings**, **Marketing** tab. Paste the ID and publish; the site starts using it within a few minutes. Each field says where to find its ID. Leave a field empty to switch that tool off. The site reports Futures payments, trial requests, register interest, contact messages and Register clicks to Ollie on its own. |
 | The "Tryouts 2027" button in the header | **Site settings**, **General** tab, **Header Tryouts button** |
 | The main contact email | **Site settings**, **General** tab, **Main contact email** |
+| Where copies of every form submission go | **Site settings**, **General** tab, **Copy all form submissions to** |
+| Hand a form message to someone | Open it under **Inbox › Form messages** and pick them in **Assigned to**. They're emailed with buttons to mark it In progress or Done (no Studio login needed). Your own are under **Assigned to me**. |
 | Instagram and other social links | **Site settings**, **General** tab, **Social links** |
 | The "What to bring" list on /tryouts | **Tryouts page** |
 
