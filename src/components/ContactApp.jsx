@@ -52,7 +52,7 @@ export default function ContactApp({ regions, programs, mainEmail, topics, event
               <span style={{ font: '500 22px/1 var(--font-heading)', letterSpacing: '-.03em' }}>{r.label}</span>
               <span style={{ fontSize: '12px', color: 'var(--color-neutral-500)' }}>{r.area}</span>
             </div>
-            {r.leaders.length || r.more?.length ? [...r.leaders, ...(r.more ?? [])].map((person) => (
+            {r.contacts.length ? r.contacts.map((person) => (
               <div key={person.id} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '4px 12px', alignItems: 'center', paddingTop: '10px', background: ROW_RULE }}>
                 <span style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}><span style={{ fontSize: '11px', letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--color-accent-300)' }}>{person.role}</span><span style={{ fontSize: '15px' }}>{person.name}</span></span>
                 {person.email ? <a href={'mailto:' + person.email} style={{ fontSize: '13px', overflowWrap: 'anywhere' }}>{person.email}</a> : null}

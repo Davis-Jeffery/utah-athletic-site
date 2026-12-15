@@ -26,7 +26,7 @@ export const daySessions = (name: string, title: string) =>
 // A list of staff picked from Staff (program leadership, a region's leaders, a region's coaches).
 // People are entered once under Staff; here editors pick them, in display order, and can give
 // them a different title for this spot.
-export const people = (name: string, title: string, o: { description?: string; group?: string; hidden?: any; titleHint: string }) =>
+export const people = (name: string, title: string, o: { description?: string; group?: string; hidden?: any; titleHint: string; contactToggle?: boolean }) =>
   defineField({
     name, title, type: 'array', group: o.group, description: o.description, hidden: o.hidden,
     of: [defineArrayMember({
@@ -34,10 +34,12 @@ export const people = (name: string, title: string, o: { description?: string; g
       fields: [
         defineField({ name: 'person', title: 'Person', type: 'reference', to: [{ type: 'staff' }], validation: (r) => r.required() }),
         str('title', 'Title here (optional)', { description: `Leave empty to use their title from Staff. ${o.titleHint}` }),
+        // Region leaders are also listed under their region on the Contact page, unless left off here.
+        ...(o.contactToggle ? [defineField({ name: 'offContact', title: 'Leave off the Contact page', type: 'boolean', initialValue: false, description: 'Shown on this program\'s page only, not under the region on the Contact page.' })] : []),
       ],
       preview: {
-        select: { name: 'person.name', main: 'person.title', title: 'title', media: 'person.headshot' },
-        prepare: ({ name, main, title, media }) => ({ title: name || 'Pick a person', subtitle: title || main, media }),
+        select: { name: 'person.name', main: 'person.title', title: 'title', media: 'person.headshot', off: 'offContact' },
+        prepare: ({ name, main, title, media, off }) => ({ title: name || 'Pick a person', subtitle: [title || main, off && 'Not on the Contact page'].filter(Boolean).join(' · '), media }),
       },
     })],
     validation: (r) => r.unique(),
@@ -169,6 +171,7 @@ const regionStatus = (name: string, title: string) =>
         description: 'This program\'s leaders in this region, e.g. a managing director and a director of coaching. Pick people from Staff; add as many as you need and drag to reorder.',
         hidden: ({ parent }: any) => parent?.status === 'none',
         titleHint: 'e.g. "Managing Director".',
+        contactToggle: true,
       }),
       people('coaches', 'Coaches', {
         description: 'This program\'s coaches in this region. Pick people from Staff; add as many as you need and drag to reorder.',

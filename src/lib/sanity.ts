@@ -40,7 +40,7 @@ export const image = z.object({ asset: ref, crop: z.any().optional(), hotspot: z
 const keyedImage = image.extend({ _key: z.string() });
 // Program leadership, a region's leaders and a region's coaches: people picked from Staff, with
 // an optional title for that spot.
-const people = z.array(z.object({ person: ref, title: z.string().optional() })).default([]);
+const people = z.array(z.object({ person: ref, title: z.string().optional(), offContact: z.boolean().optional() })).default([]);
 const staff = z.object({ _id: z.string(), name: z.string(), title: z.string(), bio: z.string().optional(), email: z.string().email().optional(), headshot: image.optional() });
 const regionStatus = z.object({
   status: z.enum(['active', 'soon', 'none']), hub: z.string().optional(), season: z.string().optional(),
