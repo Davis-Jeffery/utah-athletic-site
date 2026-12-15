@@ -8,15 +8,26 @@ import { SessionStatusNow } from '../components/SessionStatusNow';
 import { sessionSummary } from '../shared/seasonStatus';
 
 const label = (opts: { title: string; value: unknown }[], v: unknown) => opts.find((o) => o.value === v)?.title ?? '';
-const date = (name: string, title: string, description?: string, after?: [string, string]) =>
+type Check = (v: string, doc: Record<string, unknown>) => true | string;
+const date = (name: string, title: string, description?: string, after?: [string, string], check?: Check) =>
   defineField({
     name, title, type: 'date', description, options: { dateFormat: 'MMM D, YYYY' },
     validation: (r) => r.required().custom((v, ctx) => {
-      if (!after || typeof v !== 'string') return true;
-      const prev = (ctx.document as Record<string, unknown>)?.[after[0]];
-      return typeof prev === 'string' && v < prev ? `Must be on or after the ${after[1]}.` : true;
+      if (typeof v !== 'string') return true;
+      const doc = (ctx.document ?? {}) as Record<string, unknown>;
+      const prev = after ? doc[after[0]] : null;
+      if (after && typeof prev === 'string' && v < prev) return `Must be on or after the ${after[1]}.`;
+      return check ? check(v, doc) : true;
     }),
   });
+// Recreation with game days: the season starts on the first and ends on the last.
+const matchGame = (v: string, doc: Record<string, unknown>, at: 0 | -1): true | string => {
+  const days = ((doc.gameDays as { date?: string }[] | undefined) ?? []).map((g) => g.date).filter((d): d is string => !!d).sort();
+  const want = days.at(at);
+  if (!want || v === want) return true;
+  const nice = new Date(want + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return `Set this to ${nice}, the ${at === 0 ? 'first' : 'last'} game day.`;
+};
 // A class's end time must be after its start time (both on the same class).
 const afterStart = (end: unknown, ctx: { parent?: unknown }) => {
   const start = (ctx.parent as { startTime?: string } | undefined)?.startTime;
@@ -53,8 +64,29 @@ function sessionType(o: { name: string; title: string; program: string; icon: ty
       ]),
       date('registrationOpens', 'Registration opens'),
       date('registrationCloses', 'Registration closes', o.classes ? undefined : 'The last day to sign up, usually the day before the season starts. The Sign up button then becomes View schedule.', ['registrationOpens', 'open date']),
-      date('start', o.classes ? 'First class' : 'Season starts', o.classes ? 'The first class in any age group.' : undefined),
-      date('end', o.classes ? 'Last class' : 'Season ends', o.classes ? 'The last class in any age group. The session drops off the site after this day.' : 'After this day it shows as Season complete (with View schedule) until a newer session is posted in this region.', ['start', 'start date']),
+      o.classes
+        ? date('start', 'First class', 'The first class in any age group.')
+        : date('start', 'Season starts', 'With game days listed: the first game day.', undefined, (v, d) => matchGame(v, d, 0)),
+      o.classes
+        ? date('end', 'Last class', 'The last class in any age group. The session drops off the site after this day.', ['start', 'start date'])
+        : date('end', 'Season ends', 'With game days listed: the last game day. After this day it shows as Season complete (with View schedule) until a newer session is posted in this region.', ['start', 'start date'], (v, d) => matchGame(v, d, -1)),
+      // Recreation: the season's game days, shown on the session's card.
+      ...(o.classes ? [] : [defineField({
+        name: 'gameDays', title: 'Game days', type: 'array',
+        description: 'Optional. Every game day of the season, shown on the website grouped by month (e.g. April 3, 10, 17, 24). The season start and end dates must be the first and last of these.',
+        of: [defineArrayMember({
+          type: 'object', name: 'gameDay',
+          fields: [
+            defineField({ name: 'date', title: 'Date', type: 'date', options: { dateFormat: 'ddd, MMM D, YYYY' }, validation: (r) => r.required() }),
+            str('note', 'Note', { description: 'Optional, e.g. "Picture day".' }),
+          ],
+          preview: { select: { date: 'date', note: 'note' }, prepare: ({ date, note }) => ({ title: date ?? 'Pick a date', subtitle: note }) },
+        })],
+        validation: (r) => r.custom((rows: any) => {
+          const ds = (rows ?? []).map((x: any) => x?.date).filter(Boolean);
+          return new Set(ds).size < ds.length ? 'The same date is listed twice.' : true;
+        }),
+      })]),
       defineField({
         name: 'status', title: 'Registration status', type: 'string', initialValue: 'auto', description: STATUS_HELP,
         options: { list: [{ title: 'Automatic', value: 'auto' }, ...o.statuses], layout: 'radio', direction: 'horizontal' },

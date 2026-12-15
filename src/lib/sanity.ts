@@ -111,7 +111,7 @@ const sessionBase = {
   _id: z.string(), name: z.string(), region: z.enum(['north', 'south', 'west']), venue: ref, minAge: z.number().optional(), maxAge: z.number().optional(),
   registrationOpens: isoDate, registrationCloses: isoDate, start: isoDate, end: isoDate, registerUrl: webUrl.optional(),
 };
-const recSession = z.object({ ...sessionBase, schedulePdf: z.object({ asset: ref }).optional(), scheduleUrl: webUrl.optional(), cost: z.number(), earlyCost: z.number().optional(), earlyEnds: isoDate.optional(), status: z.enum(['auto', 'open', 'closed', 'full']).default('auto') });
+const recSession = z.object({ ...sessionBase, gameDays: z.array(z.object({ date: isoDate, note: z.string().optional() })).default([]), schedulePdf: z.object({ asset: ref }).optional(), scheduleUrl: webUrl.optional(), cost: z.number(), earlyCost: z.number().optional(), earlyEnds: isoDate.optional(), status: z.enum(['auto', 'open', 'closed', 'full']).default('auto') });
 const futuresClass = z.object({ date: isoDate, startTime: hhmm, endTime: hhmm, note: z.string().optional() });
 // Futures: age groups, each with its own price, spots and classes (studio/shared/futuresPricing.ts).
 // A session saved before age groups (one price, spots and class list) reads as one group for everyone.

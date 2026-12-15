@@ -9,6 +9,18 @@ const day = (iso: string) => new Date(iso + 'T12:00:00');
 
 export const fmtDate = (iso: string) => day(iso).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 export const fmtDay = (iso: string) => day(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+/** Recreation game days grouped by month ("April": 3, 10, 17, 24), and the weekday when they share one ("Saturdays"). */
+export function gameMonths(games: { date: string; note: string | null }[]) {
+  const months: { month: string; days: { date: string; n: number; note: string | null }[] }[] = [];
+  for (const g of games) {
+    const d = day(g.date), month = d.toLocaleDateString('en-US', { month: 'long' });
+    if (months.at(-1)?.month !== month) months.push({ month, days: [] });
+    months.at(-1)!.days.push({ date: g.date, n: d.getDate(), note: g.note });
+  }
+  const wd = new Set(games.map((g) => day(g.date).getDay()));
+  const weekday = games.length > 1 && wd.size === 1 ? day(games[0].date).toLocaleDateString('en-US', { weekday: 'long' }) + 's' : null;
+  return { months, weekday };
+}
 export function fmtRange(start: string, end: string) {
   const a = day(start), b = day(end), m = (d: Date) => d.toLocaleDateString('en-US', { month: 'short' });
   return (m(a) === m(b) ? `${m(a)} ${a.getDate()}–${b.getDate()}` : `${m(a)} ${a.getDate()} – ${m(b)} ${b.getDate()}`) + ', ' + b.getFullYear();

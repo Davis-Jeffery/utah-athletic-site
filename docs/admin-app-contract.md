@@ -146,6 +146,7 @@ TryoutDay: `date`, `venue` (venue id), `startTime`, `endTime` (all required; end
 | `status` | `auto` \| `open` \| `closed` \| `full` | yes | default `auto` |
 | `registerUrl` | url | | Else the region's link, else the program's |
 | `schedulePdf`, `scheduleUrl` | file, url | | The season schedule, behind View schedule once registration closes (the PDF wins) |
+| `gameDays` | array of { date, note? } | | Recreation game days, shown on the session card by month; `start` and `end` are the first and last |
 
 ### Futures session
 Same as Recreation except: no early bird, no `cost` and no schedule; drops off the site after `end`; status adds `inseason`; registration happens on the website (`/futures/register/?session=<id>`), so no `registerUrl`; and `groups` (Group[], at least one). `start` and `end` are the first and last class of any group. `minAge`/`maxAge` on the session limit who can join at all.
