@@ -90,7 +90,8 @@ export default function NetworkMap() {
 
     const goLink = (ms = 900) => {
       const a = proj(NODES[0].ll), b = proj(NODES[1].ll), k = Math.min(8, ((narrow ? 0.7 : 0.5) * W) / Math.abs(b[0] - a[0]));
-      const dy = narrow ? 0 : 20;
+      // Wide: nudged up so the top of the map meets the top of the box (no empty sky above it).
+      const dy = narrow ? 0 : -12;
       const t = zoomIdentity.translate(W / 2, H / 2 + dy).scale(k).translate(-(a[0] + b[0]) / 2, -(a[1] + b[1]) / 2 + dy);
       (reduce ? svg : svg.transition().duration(ms).ease(easeCubicInOut)).call(zoom.transform, t);
       setView('link');
