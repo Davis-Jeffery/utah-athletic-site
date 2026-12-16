@@ -14,6 +14,9 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
 };
+// Whole sections of the old Wix site (news posts, member profiles, pricing plans) have no page here:
+// any address under them goes to the home page. Added to Vercel's routing config with the headers.
+const WIX_SECTIONS = [{ src: '^/(?:post|news|profile|member-profiles|pricing-plans|blog)(?:/.*)?$', headers: { Location: '/' }, status: 301 }];
 const securityHeaders = {
   name: 'security-headers',
   hooks: {
@@ -21,7 +24,7 @@ const securityHeaders = {
       const file = new URL('./.vercel/output/config.json', import.meta.url);
       let config;
       try { config = JSON.parse(readFileSync(file, 'utf8')); } catch { return; } // not a Vercel build
-      config.routes = [{ src: '/(.*)', headers: SECURITY_HEADERS, continue: true }, ...config.routes.filter((r) => !r.headers?.['X-Frame-Options'])];
+      config.routes = [{ src: '/(.*)', headers: SECURITY_HEADERS, continue: true }, ...WIX_SECTIONS, ...config.routes.filter((r) => !r.headers?.['X-Frame-Options'] && !WIX_SECTIONS.some((w) => w.src === r.src))];
       writeFileSync(file, JSON.stringify(config, null, 2));
     },
   },
@@ -36,11 +39,30 @@ export default defineConfig({
   adapter: vercel(),
   // Same check, done in src/middleware.ts so the Studio can call /api/broadcast/.
   security: { checkOrigin: false },
-  // Program pages moved from /programs/<key>/ to /<key>/.
   redirects: {
+    // Program pages moved from /programs/<key>/ to /<key>/.
     '/programs/academy': '/academy/',
     '/programs/club': '/club/',
     '/programs/rec': '/rec/',
     '/programs/futures': '/futures/',
+    // Pages from the old Wix site (utathletic-academy.com), so saved links and search results still land.
+    '/apply-to-academy': '/academy/',
+    '/tryouts2026': '/tryouts/',
+    '/youthregistration': '/rec/',
+    '/juniors': '/futures/',
+    '/adultregistration': '/adult/recreation/',
+    '/upsl-tryouts': '/adult/upsl/',
+    '/copaathletic2025': '/events/copa-athletic/',
+    '/about': '/contact/',
+    '/about-5': '/contact/',
+    '/our-team': '/contact/',
+    '/1v1series': '/events/',
+    '/copy-of-1v1-series': '/events/',
+    '/shooting-finishing-series': '/events/',
+    '/nephi-winter-camp': '/events/',
+    '/open-play': '/events/',
+    '/pay-fees-2025': '/',
+    '/book-online': '/',
+    '/book-mental-session': '/',
   },
 });
