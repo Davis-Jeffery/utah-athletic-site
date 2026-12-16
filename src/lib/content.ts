@@ -183,7 +183,7 @@ async function build() {
         opens: s.registrationOpens, closes: s.registrationCloses, start: s.start, end: s.end, dates: fmtRange(s.start, s.end),
         // Futures registers on the site (Stripe); Recreation uses the session's link, else its region's, else the program's Ollie link.
         // Every age group full: the session shows Full (unless the editor set another status).
-        status: s.status === 'auto' && s.groups.length && s.groups.every((g) => g.full) ? 'full' : s.status, url: s.program === 'futures' ? `/futures/register/?session=${idOf(s._id)}` : s.registerUrl ?? p[s.region].registerUrl ?? p.registerUrl,
+        status: s.status === 'auto' && s.groups.length && s.groups.every((g) => g.full) ? 'full' : s.status, url: s.program === 'futures' ? `/futures/register/?session=${idOf(s._id)}` : s.registerUrl ?? p[s.region].registerUrl ?? p.registerUrl ?? null,
       };
     })
     .sort((a, b) => a.start.localeCompare(b.start) || a.name.localeCompare(b.name));
@@ -200,7 +200,7 @@ async function build() {
   const programs = [...c.program].sort((a, b) => a.order - b.order).map((p) => ({
     id: p.key,
     order: p.order, num: p.num, name: p.name, tier: p.tier, ages: p.ages, kicker: p.kicker, line: p.line,
-    kind: p.kind, invite: p.invite, registerUrl: p.registerUrl, enrollment: p.enrollment,
+    kind: p.kind, invite: p.invite, registerUrl: p.registerUrl ?? null, enrollment: p.enrollment,
     nextTryout: p.nextTryout, registrationOpens: p.registrationOpens,
     img: img(p.img, W.hero)!,
     photos: { who: img(p.photos.who, W.section)!, cta: img(p.photos.cta, W.section)!, core: img(p.photos.core, W.section)! },
@@ -322,7 +322,7 @@ async function build() {
           return { date: d.date, time: fmtTimeRange(d.startTime, d.endTime), startTime: d.startTime, venue: v.id, venueName: v.name, mapUrl: v.mapUrl };
         });
         // This group's own Ollie link, else the tryout's, else the program's.
-        return { key: `${idOf(t._id)}-${n}`, age: fmtAges(g.minAge, g.maxAge), minAge: g.minAge, maxAge: g.maxAge, gender: g.gender, url: g.registerUrl ?? url, days };
+        return { key: `${idOf(t._id)}-${n}`, age: fmtAges(g.minAge, g.maxAge), minAge: g.minAge, maxAge: g.maxAge, gender: g.gender, url: g.registerUrl ?? url ?? null, days };
       }).sort((a, b) => a.minAge - b.minAge || a.gender.localeCompare(b.gender));
       const all = groups.flatMap((g) => g.days.map((d) => d.date)).sort();
       return {

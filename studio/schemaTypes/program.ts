@@ -246,7 +246,7 @@ export const program = defineType({
 
     // Registration
     {
-      ...link('registerUrl', 'Default Ollie link', { required: true, group: 'join', description: 'Used by any tryout or session that doesn\'t have its own Ollie link. Each tryout session (and Recreation session) can set its own.' }),
+      ...link('registerUrl', 'Default Ollie link', { group: 'join', description: 'Used by any tryout or session that doesn\'t have its own Ollie link. Each tryout session (and Recreation session) can set its own. Leave empty until registration is live: buttons then say the link is coming soon.' }),
       // Futures registers on the site and pays with Stripe.
       hidden: ({ document }: any) => document?.key === 'futures',
     },

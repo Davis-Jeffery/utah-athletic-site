@@ -143,7 +143,9 @@ export default function TryoutsApp({ data }) {
                         </div>
                       ))}
                     </div>
-                    <a href={r.url} target="_blank" rel="noopener" aria-label={`Register for ${t.name}, ${r.age} ${r.gender}`} className="hv-t14" style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', minHeight: '44px', padding: '0 18px', borderRadius: '8px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 14px/1 var(--font-body)', transition: 'background .2s' }}>Register →</a>
+                    {r.url
+                      ? <a href={r.url} target="_blank" rel="noopener" aria-label={`Register for ${t.name}, ${r.age} ${r.gender}`} className="hv-t14" style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', minHeight: '44px', padding: '0 18px', borderRadius: '8px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 14px/1 var(--font-body)', transition: 'background .2s' }}>Register →</a>
+                      : <span style={{ flex: '0 0 auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', padding: '0 18px', borderRadius: '8px', boxShadow: 'inset 0 0 0 1px var(--color-divider)', color: 'var(--color-neutral-400)', font: '500 14px/1 var(--font-body)' }}>Registration link coming soon</span>}
                   </div>
                 ))}
               </div>
@@ -187,7 +189,7 @@ export default function TryoutsApp({ data }) {
                         {s.groups?.length ? <GroupSchedules groups={s.groups} /> : null}
                         {act.kind === 'schedule'
                           ? <a href={act.href} target="_blank" rel="noopener" className="hv-t14" style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', borderRadius: '8px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 14px/1 var(--font-body)' }}>View {s.name} schedule →</a>
-                          : l.canJoin
+                          : act.kind === 'signup'
                           ? <a href={s.url} {...(/^https?:/.test(s.url) ? { target: '_blank', rel: 'noopener' } : {})} className="hv-t14" style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', borderRadius: '8px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 14px/1 var(--font-body)' }}>Sign up for {s.name} →</a>
                           : <span style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px', borderRadius: '8px', boxShadow: 'inset 0 0 0 1px var(--color-divider)', color: 'var(--color-neutral-400)', font: '500 14px/1 var(--font-body)' }}>{act.kind === 'soon' ? act.label : l.text}</span>}
                       </div>

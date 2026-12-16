@@ -54,7 +54,7 @@ export function resolveBanner(b: Banner, today: string): Shown | null {
     const closeLeft = it.status === 'auto' ? countdown(it.closes, today) : null;
     const chip = earlyLeft ? `Early bird ends ${earlyLeft}` : closeLeft ? `Registration closes ${closeLeft}` : null;
     const auto = p.ends ? `${who}: {price} early bird until {early bird ends}, then {regular price}` : `${who}: registration open until {registration closes}`;
-    return out(auto, values, it.url, it.program === 'futures' ? 'Register' : 'Sign up', chip);
+    return out(auto, values, it.url || page, it.url ? (it.program === 'futures' ? 'Register' : 'Sign up') : 'Learn more', chip);
   }
 
   if (it.kind === 'tryout') {
