@@ -50,7 +50,7 @@ const pending = (v: string) => /to be supplied/i.test(v);
             </div>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:stretch">
-            <div style="flex:2 1 560px;min-width:0;display:flex;flex-direction:column;padding:12px;border-radius:14px;background:linear-gradient(160deg,#171920,#0d0f13);box-shadow:inset 0 0 0 1px var(--color-divider),0 24px 60px rgba(0,0,0,.45)">
+            <div class="net-map" style="flex:2 1 560px;min-width:0;display:flex;flex-direction:column;padding:12px;border-radius:14px;background:linear-gradient(160deg,#171920,#0d0f13);box-shadow:inset 0 0 0 1px var(--color-divider),0 24px 60px rgba(0,0,0,.45)">
               <NetworkMap client:visible />
             </div>
             <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:8px">
@@ -62,17 +62,16 @@ const pending = (v: string) => /to be supplied/i.test(v);
                 </div>
               ))}
               {N.network.affiliates.map((a) => (
-                <div style="display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:10px;border:1px dashed var(--color-neutral-600)">
-                  <span style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-neutral-500)">In development</span>
-                  <span style="font:500 18px/1.1 var(--font-heading);letter-spacing:-.02em;color:var(--color-neutral-300)">{a.name}</span>
-                  <span style="font-size:13px;color:var(--color-neutral-500)">{a.details}</span>
+                <div style="display:flex;flex-direction:column;gap:3px;padding:10px 16px;border-radius:10px;border:1px dashed var(--color-neutral-600)">
+                  <span style="font:500 16px/1.2 var(--font-heading);letter-spacing:-.02em;color:var(--color-neutral-300)">{a.name}</span>
+                  <span style="font-size:12px;color:var(--color-neutral-500)"><span style="letter-spacing:.1em;text-transform:uppercase;font-size:10px">In development</span> · {a.details}</span>
                 </div>
               ))}
               {on('affiliate') && (
-                <div style="display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:10px;background:radial-gradient(ellipse at 100% 0%,rgba(120,183,179,.16),transparent 65%),var(--color-surface);box-shadow:0 0 0 1px var(--color-accent)">
+                <div style="flex:1 0 auto;display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:10px;background:radial-gradient(ellipse at 100% 0%,rgba(120,183,179,.16),transparent 65%),var(--color-surface);box-shadow:0 0 0 1px var(--color-accent)">
                   <span style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent)">{N.affiliate.cardTag}</span>
                   <span style="font:500 19px/1.2 var(--font-heading);letter-spacing:-.02em;text-wrap:balance">{N.affiliate.cardText}</span>
-                  <a href="#affiliate" class="hv-t14" style="align-self:flex-start;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--color-accent);color:var(--color-accent);font:500 14px/1 var(--font-body)">{N.affiliate.cardButton} →</a>
+                  <a href="#affiliate" class="hv-t14" style="margin-top:auto;align-self:flex-start;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--color-accent);color:var(--color-accent);font:500 14px/1 var(--font-body)">{N.affiliate.cardButton} →</a>
                 </div>
               )}
             </div>

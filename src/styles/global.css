@@ -404,3 +404,6 @@ select.ua-input{padding:8px 10px}
 /* Hosted event hero: the registration card stacks on phones; from 720px its details sit beside Register. */
 .ev-hero-cta { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 720px) { .ev-hero-cta { grid-template-columns: minmax(0, 1fr) auto; } }
+
+/* Network page: the map keeps its height beside the club cards on wide screens (network.astro). */
+@media (min-width: 900px) { .net-map { min-height: 620px; } }
