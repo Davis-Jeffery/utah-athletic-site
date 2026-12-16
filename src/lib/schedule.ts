@@ -30,7 +30,7 @@ export function fmtRange(start: string, end: string) {
 // day, so it never goes stale; any other value is the editor's override. The rules are shared with the
 // Studio's status line (studio/shared/seasonStatus.ts).
 export { sessionStatus, type SessionStatus } from '../../studio/shared/seasonStatus';
-type Sess = SessionDates & { program?: string; schedule?: string | null };
+type Sess = SessionDates & { program?: string; schedule?: string | null; url?: string | null };
 export function sessionLabel(s: SessionDates, today: string) {
   const l = statusText(s, today);
   return { ...l, canJoin: l.status === 'open' };
@@ -39,7 +39,8 @@ export function sessionLabel(s: SessionDates, today: string) {
  *  (or the session is full), View schedule when Recreation has posted one, else "Schedule coming soon". */
 export function sessionAction(s: Sess, today: string): { kind: 'signup' | 'schedule' | 'soon' | 'none'; label?: string; href?: string } {
   const st = sessionStatus(s, today);
-  if (st === 'open') return { kind: 'signup' };
+  // Open, but no registration link set yet (url null): say so instead of a Sign up button.
+  if (st === 'open') return s.url === null ? { kind: 'soon', label: 'Registration link coming soon' } : { kind: 'signup' };
   if (st === 'upcoming') return { kind: 'none' };
   if (s.schedule) return { kind: 'schedule', label: 'View schedule', href: s.schedule };
   return s.program === 'rec' && st !== 'full' ? { kind: 'soon', label: 'Schedule coming soon' } : { kind: 'none' };
@@ -166,7 +167,7 @@ export function nextFor(data: SiteData, program: string, region: string, today: 
     const list = sessionsFor(data, program, region, today);
     const s = list.find((x) => sessionLabel(x, today).canJoin) || list.find((x) => sessionStatus(x, today) === 'upcoming') || list[0];
     // Recreation with nothing posted: its region's registration site.
-    if (!s && program === 'rec') return {
+    if (!s && program === 'rec' && reg) return {
       kind: 'season', title: `${r.label} Recreation`, when: 'Sign up on our registration site', where: `${r.label} region`, href: reg, cta: 'Register', external: /^https?:/.test(reg),
     };
     if (!s) return {
@@ -177,9 +178,10 @@ export function nextFor(data: SiteData, program: string, region: string, today: 
     const l = sessionLabel(s, today), act = sessionAction(s, today);
     // Once registration closes: View schedule when posted, else the region tab (nothing to register for).
     const done = act.kind === 'soon' || (act.kind === 'none' && l.status !== 'upcoming');
-    const href = l.canJoin ? s.url : act.kind === 'schedule' ? act.href! : done ? `/${program}/${region}/` : reg;
+    const noLink = l.canJoin && !s.url;
+    const href = noLink ? `/${program}/${region}/` : l.canJoin ? s.url : act.kind === 'schedule' ? act.href! : done ? `/${program}/${region}/` : reg;
     const early = l.canJoin && s.earlyCost != null && s.earlyEnds && today <= s.earlyEnds ? ` · ${money(s.earlyCost)} ${earlyText(s.earlyEnds, today).text.replace('Early bird', 'early bird')}` : '';
-    return { kind: 'season', title: s.name, when: `${s.dates} · ${l.text}${early}`, where: s.venueName, href, cta: act.kind === 'schedule' ? 'View schedule' : done ? 'See details' : 'Register', external: /^https?:/.test(href) };
+    return { kind: 'season', title: s.name, when: `${s.dates} · ${l.text}${early}`, where: s.venueName, href, cta: act.kind === 'schedule' ? 'View schedule' : done || noLink ? 'See details' : 'Register', external: /^https?:/.test(href) };
   }
   const t = tryoutsFor(data, { program, region }, today)[0];
   if (!t) return {

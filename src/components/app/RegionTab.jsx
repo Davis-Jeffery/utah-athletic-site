@@ -323,7 +323,7 @@ function SeasonSignUp({ p, rm, data, today, n }) {
             <InterestForm p={p} rm={rm} to={rd.leaders.find((l) => l.email) || { email: data.settings.mainEmail }} title={`${rm.label} ${p.name}`} />
           </div>
         ) : null}
-        {list.length ? null : !rec ? (
+        {list.length ? null : !rec || !url ? (
           <>
             <p style={{ margin: 0, fontSize: '15px', color: 'var(--color-neutral-400)' }}>{rm.label} {p.name} sessions will be posted here soon.</p>
             <div style={{ borderRadius: '14px', background: 'var(--color-surface)', boxShadow: 'var(--shadow-md)', overflow: 'hidden' }}>

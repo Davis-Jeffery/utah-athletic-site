@@ -85,7 +85,7 @@ const program = z.object({
   }).optional(),
   img: image,
   photos: z.object({ who: image, cta: image, core: image }),
-  registerUrl: webUrl, enrollment: z.enum(['trial', 'tryouts']).optional(), nextTryout: opt, registrationOpens: opt,
+  registerUrl: webUrl.optional(), enrollment: z.enum(['trial', 'tryouts']).optional(), nextTryout: opt, registrationOpens: opt,
   joinCopy: z.string(), cta: z.string(), sessionLabel: z.string(),
   cost: z.number().optional(), unit: z.enum(['per year', 'per season']), costNote: z.string(), includes: z.array(z.string()).default([]), commit: z.string(), commitNote: z.string(),
   bundles: z.array(z.object({ sessions: z.number().int().min(2), off: z.number().min(0) })).default([]),
