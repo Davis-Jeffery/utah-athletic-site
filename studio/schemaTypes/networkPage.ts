@@ -2,6 +2,7 @@
 // and the page layout stay in code; everything families read is here.
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { EarthAmericasIcon } from '@sanity/icons/EarthAmericas';
+import { people } from './program';
 import { headingPair, hideSections, pageLayout, photo, placeholderNote, section, str, txt, seo } from './helpers';
 
 export const networkPage = defineType({
@@ -15,6 +16,7 @@ export const networkPage = defineType({
     { name: 'network', title: 'The network' },
     { name: 'means', title: 'What it means' },
     { name: 'club', title: 'Professional club' },
+    { name: 'affiliate', title: 'Affiliate inquiry' },
     { name: 'end', title: 'Bottom of page' },
   ],
   fields: [
@@ -85,6 +87,16 @@ export const networkPage = defineType({
       placeholderNote(),
       photo('photo', 'Photo', { description: 'Optional. A striped box shows until one is uploaded.' }),
     ]),
+
+    section('affiliate', 'Become an affiliate', 'affiliate', [
+      str('cardTag', 'Card: tag', { description: 'The card under the clubs beside the map. Default "Join the network".' }),
+      str('cardText', 'Card: text', { description: 'Default "Want to find out more about becoming an Athletic affiliate?"' }),
+      str('cardButton', 'Card: button label', { description: 'Jumps to the form. Default "Become an affiliate". The arrow is added for you.' }),
+      str('kicker', 'Form: small heading', { description: 'Default "Affiliate inquiry".' }),
+      str('heading', 'Form: heading', { description: 'Default "Bring your club into the network."' }),
+      txt('intro', 'Form: intro', { rows: 3 }),
+      people('contacts', 'Who gets inquiries', { titleHint: '', description: 'Emailed every affiliate inquiry and named in the reply the club gets. Empty sends them to the main contact email.' }),
+    ], 'The affiliate card beside the map and the Affiliate inquiry form (contact name, club name, location, email, phone).'),
 
     section('closing', 'Closing call to action', 'end', [
       str('kicker', 'Small heading', { required: true }),

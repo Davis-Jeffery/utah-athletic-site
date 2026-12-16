@@ -14,6 +14,7 @@ export const FORM_OPTIONS = [
   { title: 'Register interest', value: 'interest' },
   { title: 'Registration request', value: 'register' },
   { title: 'Adult league question', value: 'adult' },
+  { title: 'Affiliate inquiry', value: 'affiliate' },
 ];
 // Programs plus the adult leagues. Keep in step with ADULT_PROGRAMS in src/pages/api/submit.ts.
 const SUBMISSION_PROGRAMS = [...PROGRAM_OPTIONS, { title: 'UPSL', value: 'upsl' }, { title: 'Adult Recreation', value: 'adultrec' }];
@@ -50,7 +51,8 @@ export const submission = defineType({
     ro('birthYear', 'Birth year or age group'),
     ro('email', 'Email'),
     ro('phone', 'Phone'),
-    ro('club', 'Current club'),
+    ro('club', 'Club'),
+    ro('location', 'Location'),
     ro('position', 'Position'),
     ro('video', 'Video link'),
     ro('topic', 'Topic'),

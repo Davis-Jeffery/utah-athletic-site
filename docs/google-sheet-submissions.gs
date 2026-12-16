@@ -1,5 +1,6 @@
 // Utah Athletic: form submissions in a Google Sheet, one tab per program (Academy, Club, Recreation,
-// Futures, Adult leagues, General contact), New first, then In progress, then Done.
+// Futures, Adult leagues, General contact) plus Affiliate inquiry, New first, then In progress, then Done.
+// New tabs the website adds appear on the next refresh.
 //
 // Status and Assigned to are dropdowns. Changing one saves it to the website (Sanity) straight away,
 // adds a line to the submission's Internal notes, and a new assignee is emailed like from the Studio.
@@ -105,7 +106,8 @@ function setup() {
   JSON.parse(PropertiesService.getDocumentProperties().getProperty('tabs') || '[]').forEach(function (name) {
     const sh = ss.getSheetByName(name);
     sh.setColumnWidths(1, sh.getLastColumn(), 150);
-    sh.setColumnWidth(16, 320);
+    const msg = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].indexOf('Message') + 1;
+    if (msg) sh.setColumnWidth(msg, 320);
     if (!sh.getFilter()) sh.getRange(1, 1, sh.getMaxRows(), sh.getLastColumn() - 3).createFilter();
   });
 }

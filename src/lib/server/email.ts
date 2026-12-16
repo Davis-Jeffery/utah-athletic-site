@@ -145,7 +145,8 @@ function render(l: Layout): { html: string; text: string } {
 // ---------- auto-replies to whoever filled in a form ----------
 
 export type Submitted = {
-  form: 'contact' | 'trial' | 'invite' | 'interest' | 'register' | 'adult';
+  form: 'contact' | 'trial' | 'invite' | 'interest' | 'register' | 'adult' | 'affiliate';
+  location?: string;
   name?: string; email: string; phone?: string; player?: string; birthYear?: string; club?: string; position?: string;
   video?: string; topic?: string; message?: string; session?: string;
   /** "Club", "Academy", "UPSL" … and "North" … as shown to people. */
@@ -165,7 +166,7 @@ export function autoReply(f: Submitted, contact: Person): Email {
   const t = wording(key, {
     '{Parent first name}': first(f.name), '{Parent full name}': f.name?.trim() || 'there', '{Player}': f.player || 'your player',
     '{Program}': f.form === 'adult' ? f.programName ?? 'our adult leagues' : f.programName, '{Region}': f.regionName, '{Program and region}': who,
-    '{Contact name}': contact.name, '{Contact role}': contact.role, '{Session}': f.session,
+    '{Contact name}': contact.name, '{Contact role}': contact.role, '{Session}': f.session, '{Club}': f.club || 'your club',
   });
   const director: Block = { kind: 'person', title: 'Who will contact you', person: contact, note: 'Questions before then? Reply to this email or write to them directly.' };
   const quote: Block[] = f.message ? [{ kind: 'quote', title: 'Your message', body: f.message }] : [];
@@ -177,6 +178,7 @@ export function autoReply(f: Submitted, contact: Person): Email {
     interest: [{ kind: 'details', title: 'What you signed up for', rows: [['Program', f.programName], ['Region', f.regionName], ['Age group', f.birthYear]] }],
     adult: [...(contact.name !== 'Utah Athletic' ? [director] : []), { kind: 'details', title: 'What you sent', rows: [['League', f.programName], ['Position', f.position], ['Joining as', f.topic], ['Played for', f.club]] }, ...quote],
     contact: [{ kind: 'details', title: 'What you sent', rows: [['Topic', f.topic], ['Tournament or event', f.eventName], ['Program', f.programName], ['Region', f.regionName]] }, ...quote],
+    affiliate: [director, { kind: 'details', title: 'What you sent', rows: [['Contact name', f.name], ['Club', f.club], ['Location', f.location], ['Email', f.email], ['Phone', f.phone]] }],
     futuresPaid: [],
     futuresRemoved: [],
     futuresMoved: [],
@@ -203,7 +205,7 @@ export function staffNotice(f: Submitted, formName: string): Email {
       kicker: `New · ${formName}`, heading: who,
       intro: `Sent from the website${where ? ` for ${where}` : ''}. Reply to this email to answer ${first(f.name) === 'there' ? 'them' : first(f.name)} directly.`,
       blocks: [
-        { kind: 'details', title: 'Details', rows: [['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
+        { kind: 'details', title: 'Details', rows: [['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Location', f.location], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
         ...(f.message ? [{ kind: 'quote' as const, title: 'Message', body: f.message }] : []),
         { kind: 'button', label: 'Open Submissions in the Studio', href: STUDIO },
       ],
@@ -226,7 +228,7 @@ export function assignedNotice(f: Submitted, formName: string, a: { assignee: st
       kicker: `Assigned to you · ${formName}`, heading: who,
       intro: `Hi ${first(a.assignee)}, ${a.by ? `${a.by} assigned` : 'you\'ve been assigned'} this ${where ? `${where} ` : ''}${formName.toLowerCase()}${a.by ? ' to you' : ''}. Reply to this email to answer ${first(f.name) === 'there' ? 'the family' : first(f.name)} directly, then mark it In progress or Done so the team knows it's handled.`,
       blocks: [
-        { kind: 'details', title: 'Details', rows: [['Received', a.received], ['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
+        { kind: 'details', title: 'Details', rows: [['Received', a.received], ['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Location', f.location], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
         ...(f.message ? [{ kind: 'quote' as const, title: 'Message', body: f.message }] : []),
         ...(a.links ? [{ kind: 'button' as const, label: 'Mark in progress', href: a.links.inprogress }, { kind: 'button' as const, label: 'Mark done', href: a.links.done }] : []),
         { kind: 'button', label: 'Open in the Studio', href: a.studio },

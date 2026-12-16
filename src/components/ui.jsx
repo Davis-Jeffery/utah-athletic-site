@@ -144,7 +144,7 @@ export function GroupSchedules({ groups, open = false, summary }) {
 // Every form posts to an API route (/api/submit, or /api/futures/checkout). `extra` adds what the
 // form knows that isn't an input (form name, program, region). Returns the state to render.
 // Which marketing action each form counts as (see uaTrack in Base.astro).
-const TRACK_KIND = { trial: 'lead_trial', invite: 'lead_trial', interest: 'lead_interest', register: 'lead_interest', contact: 'contact', adult: 'contact' };
+const TRACK_KIND = { trial: 'lead_trial', invite: 'lead_trial', interest: 'lead_interest', register: 'lead_interest', contact: 'contact', adult: 'contact', affiliate: 'contact' };
 
 export function useSubmit(extra, url = '/api/submit/') {
   const [state, setState] = useState({ busy: false, error: '', sent: false, result: null });

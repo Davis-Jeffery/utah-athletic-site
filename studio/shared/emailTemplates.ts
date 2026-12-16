@@ -75,6 +75,16 @@ export const EMAIL_TEMPLATES = {
       signoff: 'Utah Athletic', footer: FORM_FOOTER,
     },
   },
+  affiliate: {
+    title: 'Affiliate inquiry', when: 'Sent when a club asks about becoming an Athletic affiliate (Network page).', fields: ['{Parent first name}', '{Parent full name}', '{Club}', '{Contact name}', '{Contact role}'],
+    defaults: {
+      subject: 'We got your affiliate inquiry for {Club}',
+      preview: '{Contact name} will be in touch within 48 hours.',
+      kicker: 'Affiliate inquiry received', heading: 'Thanks for reaching out,', headingAccent: '{Parent first name}.',
+      message: 'We\'ve received your inquiry about bringing {Club} into the Athletic network. {Contact name}, {Contact role}, will get back to you within 48 hours.',
+      signoff: 'Utah Athletic', footer: FORM_FOOTER,
+    },
+  },
   futuresPaid: {
     title: 'Futures registration confirmed', when: 'Sent to the family when their Futures payment goes through.',
     fields: ['{Parent first name}', '{Parent full name}', '{Player}', '{Player first name}', '{Session}', '{Dates}', '{Where}', '{Paid}'],
