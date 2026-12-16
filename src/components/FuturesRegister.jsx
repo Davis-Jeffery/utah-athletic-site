@@ -19,20 +19,46 @@ const usd = (n) => (Number.isInteger(n) ? money(n) : '$' + n.toFixed(2));
 
 let n = 0;
 const blank = (sessions = []) => ({ key: `p${n++}`, playerFirst: '', playerLast: '', birthDate: '', gender: '', medical: '', sessions });
+const NO_CONTACT = { parentName: '', email: '', phone: '', emergencyName: '', emergencyPhone: '' };
+
+// What the family typed is kept in this tab (sessionStorage) when they go to Stripe, so the Back button
+// or Stripe's cancel link brings it all back. Waivers are left unticked so they're accepted again.
+// Cleared on the thank-you page (registered.astro) and ignored after 6 hours.
+const DRAFT = 'ua_futures_draft';
+const DRAFT_HOURS = 6;
+const readDraft = () => {
+  try {
+    const d = JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
+    return d && Date.now() - d.at < DRAFT_HOURS * 3600e3 ? d : null;
+  } catch { return null; }
+};
+const saveDraft = (players, contact) => {
+  try { sessionStorage.setItem(DRAFT, JSON.stringify({ at: Date.now(), players: players.map(({ key, ...p }) => p), contact })); } catch { /* storage blocked: nothing kept */ }
+};
 
 export default function FuturesRegister({ sessions, waivers, bundles = [], builtOn }) {
   const today = useToday(builtOn);
   const [players, setPlayers] = useState(() => [blank()]);
   const [cancelled, setCancelled] = useState(false);
+  const [contact, setContact] = useState(NO_CONTACT);
+  const setC = (k) => (e) => { const v = e.currentTarget.value; setContact((c) => ({ ...c, [k]: v })); };
 
   const open = sessions.filter((s) => s.end >= today && sessionLabel(s, today).canJoin);
   const byId = useMemo(() => new Map(sessions.map((s) => [s.id, s])), [sessions]);
 
-  // A link names a session: it's ticked for the first player. With only one open session, it's ticked anyway.
+  // Coming back from Stripe: put back what was typed (sessions that have since closed are dropped).
+  // Otherwise a link names a session: it's ticked for the first player. With only one open session, it's ticked anyway.
   useEffect(() => {
     const q = new URLSearchParams(location.search);
     const id = q.get('session');
     setCancelled(q.get('cancelled') === '1');
+    const d = readDraft();
+    if (d?.players?.length) {
+      const ok = new Set(open.map((s) => s.id));
+      setPlayers(d.players.slice(0, MAX_PLAYERS).map((p) => ({ ...blank(), ...p, sessions: (p.sessions ?? []).filter((x) => ok.has(x)), key: `p${n++}` })));
+      setContact({ ...NO_CONTACT, ...d.contact });
+      return;
+    }
     const pick = open.find((s) => s.id === id) ?? (open.length === 1 ? open[0] : undefined);
     if (pick) setPlayers((ps) => ps.map((p, i) => (i === 0 && !p.sessions.length ? { ...p, sessions: [pick.id] } : p)));
   }, []);
@@ -64,8 +90,14 @@ export default function FuturesRegister({ sessions, waivers, bundles = [], built
   );
   const submit = async (e) => {
     const out = await f.onSubmit(e);
-    if (out?.url) location.href = out.url;
+    if (out?.url) { saveDraft(players, contact); location.href = out.url; }
   };
+  // The browser can bring this page back from its cache, still showing "Opening secure payment…".
+  useEffect(() => {
+    const back = (e) => { if (e.persisted) f.reset(); };
+    addEventListener('pageshow', back);
+    return () => removeEventListener('pageshow', back);
+  }, []);
   const savingsNote = bundleLine(bundles);
 
   if (!open.length) {
@@ -97,16 +129,16 @@ export default function FuturesRegister({ sessions, waivers, bundles = [], built
         <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
           <legend style={legend}>Parent or guardian</legend>
           <div style={grid}>
-            <Field label="Full name"><input className="ua-input" name="parentName" required autoComplete="name" /></Field>
-            <Field label="Email"><input className="ua-input" name="email" required type="email" autoComplete="email" placeholder="you@email.com" /></Field>
-            <Field label="Phone"><input className="ua-input" name="phone" required type="tel" autoComplete="tel" placeholder="(801) 555-0123" /></Field>
+            <Field label="Full name"><input className="ua-input" name="parentName" value={contact.parentName} onChange={setC('parentName')} required autoComplete="name" /></Field>
+            <Field label="Email"><input className="ua-input" name="email" value={contact.email} onChange={setC('email')} required type="email" autoComplete="email" placeholder="you@email.com" /></Field>
+            <Field label="Phone"><input className="ua-input" name="phone" value={contact.phone} onChange={setC('phone')} required type="tel" autoComplete="tel" placeholder="(801) 555-0123" /></Field>
           </div>
         </fieldset>
         <fieldset style={{ border: 0, margin: 0, padding: 0 }}>
           <legend style={legend}>Emergency contact</legend>
           <div style={grid}>
-            <Field label="Name"><input className="ua-input" name="emergencyName" required placeholder="Someone other than you, if possible" /></Field>
-            <Field label="Phone"><input className="ua-input" name="emergencyPhone" required type="tel" /></Field>
+            <Field label="Name"><input className="ua-input" name="emergencyName" value={contact.emergencyName} onChange={setC('emergencyName')} required placeholder="Someone other than you, if possible" /></Field>
+            <Field label="Phone"><input className="ua-input" name="emergencyPhone" value={contact.emergencyPhone} onChange={setC('emergencyPhone')} required type="tel" /></Field>
           </div>
         </fieldset>
         {waivers.length ? (

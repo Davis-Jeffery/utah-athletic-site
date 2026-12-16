@@ -20,6 +20,8 @@ const pg = data.pages.futures;
     </PageHero>
     <SiteFooter social={data.settings.social} />
     <script is:inline>
+      // Paid: forget the registration form's saved details (FuturesRegister.jsx keeps them for the Back button).
+      try { sessionStorage.removeItem('ua_futures_draft'); } catch (e) { /* storage blocked */ }
       // Marketing: report this Futures payment once (uaTrack is set up in Base.astro when tracking is on).
       (function () {
         var q = new URLSearchParams(location.search), id = q.get('cs'), value = Number(q.get('value'));
