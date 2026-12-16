@@ -393,6 +393,15 @@ async function build() {
     means: { ...n.means, placeholderNote: note(n.means.placeholderNote) },
     club: { ...n.club, placeholderNote: note(n.club.placeholderNote), crest: img(n.club.crest, W.logo), photo: img(n.club.photo, W.section) },
     closing: n.closing,
+    // The affiliate card beside the map and the Affiliate inquiry form; empty fields keep this wording.
+    affiliate: {
+      cardTag: n.affiliate?.cardTag || 'Join the network',
+      cardText: n.affiliate?.cardText || 'Want to find out more about becoming an Athletic affiliate?',
+      cardButton: n.affiliate?.cardButton || 'Become an affiliate',
+      kicker: n.affiliate?.kicker || 'Affiliate inquiry',
+      heading: n.affiliate?.heading || 'Bring your club into the network.',
+      intro: n.affiliate?.intro || 'Tell us about your club and where you play. Our team will get back to you within 48 hours.',
+    },
   };
 
   // Site banners (studio/schemaTypes/banner.ts): what each needs to decide on the visitor's date whether

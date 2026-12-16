@@ -6,6 +6,7 @@ import Base from '../layouts/Base.astro';
 import SiteHeader from '../components/SiteHeader.jsx';
 import SiteFooter from '../components/SiteFooter.jsx';
 import NetworkMap from '../components/NetworkMap.jsx';
+import AffiliateForm from '../components/AffiliateForm.jsx';
 import { loadSite } from '../lib/content';
 import { orderOf } from '../../studio/shared/sections';
 import { buildAssets } from '../lib/assets';
@@ -60,6 +61,13 @@ const pending = (v: string) => /to be supplied/i.test(v);
                   <span style="font-size:13px;color:var(--color-neutral-400)">{sub}</span>
                 </div>
               ))}
+              {on('affiliate') && (
+                <div style="display:flex;flex-direction:column;gap:10px;padding:16px 18px;border-radius:10px;background:radial-gradient(ellipse at 100% 0%,rgba(120,183,179,.16),transparent 65%),var(--color-surface);box-shadow:0 0 0 1px var(--color-accent)">
+                  <span style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-accent)">{N.affiliate.cardTag}</span>
+                  <span style="font:500 19px/1.2 var(--font-heading);letter-spacing:-.02em;text-wrap:balance">{N.affiliate.cardText}</span>
+                  <a href="#affiliate" class="hv-t14" style="align-self:flex-start;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--color-accent);color:var(--color-accent);font:500 14px/1 var(--font-body)">{N.affiliate.cardButton} →</a>
+                </div>
+              )}
               {N.network.affiliates.map((a) => (
                 <div style="display:flex;flex-direction:column;gap:6px;padding:16px 18px;border-radius:10px;border:1px dashed var(--color-neutral-600)">
                   <span style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--color-neutral-500)">In development</span>
@@ -120,6 +128,19 @@ const pending = (v: string) => /to be supplied/i.test(v);
         </section>
         )}
   
+        {k === 'affiliate' && (
+        <section id="affiliate" style="padding:64px 0;scroll-margin-top:96px">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:clamp(24px,4vw,56px);padding:clamp(24px,4vw,48px);border-radius:14px;background:radial-gradient(ellipse at 0% 0%,rgba(120,183,179,.14),transparent 60%),var(--color-surface);box-shadow:var(--shadow-md)">
+            <div style="display:flex;flex-direction:column;gap:16px">
+              <span style={kicker}>{N.affiliate.kicker}</span>
+              <h2 style={h2}>{N.affiliate.heading}</h2>
+              <p style="margin:0;max-width:460px;font-size:16px;line-height:1.6;color:var(--color-neutral-300);text-wrap:pretty">{N.affiliate.intro}</p>
+            </div>
+            <AffiliateForm client:visible />
+          </div>
+        </section>
+        )}
+
         {k === 'closing' && (
         <section style="padding:48px 0 104px">
           <div style="display:flex;flex-direction:column;gap:20px;padding:clamp(32px,5vw,64px);border-radius:14px;background:radial-gradient(ellipse at 0% 0%,rgba(120,183,179,.18),transparent 60%),var(--color-surface);box-shadow:var(--shadow-md)">

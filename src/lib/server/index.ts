@@ -14,7 +14,7 @@ import type { TemplateKey, TemplateText } from '../../../studio/shared/emailTemp
 
 export * from './email';
 
-export const env = (k: string) => process.env[k] || (import.meta.env as Record<string, string | undefined>)[k] || '';
+export const env = (k: string) => process.env[k] || ((import.meta.env ?? {}) as Record<string, string | undefined>)[k] || '';
 
 let client: ReturnType<typeof createClient> | undefined;
 export function sanity() {
@@ -35,6 +35,7 @@ export const FORMS = {
   interest: 'Register interest',
   register: 'Registration request',
   adult: 'Adult league question',
+  affiliate: 'Affiliate inquiry',
 } as const;
 
 /** Adult leagues' form program values (see ADULT in src/data/site.ts) and their Studio documents. */

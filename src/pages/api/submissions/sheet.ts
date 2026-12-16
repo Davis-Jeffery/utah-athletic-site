@@ -1,7 +1,7 @@
 // The club's Google Sheet of form submissions (Apps Script: docs/google-sheet-submissions.gs). The key
 // is sheetKey() from FORM_LINKS_SECRET (followup.ts), sent as ?key= on both calls.
 //
-// GET  /api/submissions/sheet/?key=  every submission as rows, one tab per program (TABS), New first,
+// GET  /api/submissions/sheet/?key=  every submission as rows, one tab per program plus Affiliate inquiry (TABS), New first,
 //      then In progress, then Done, newest first within each; plus the staff names for the Assigned
 //      to dropdown. The script rewrites each tab from this every few minutes.
 // POST /api/submissions/sheet/?key=  { id, field: 'status' | 'assignee', value, by } when someone
@@ -15,14 +15,14 @@ import { notifyAssignee } from '../../../lib/server/assign';
 export const prerender = false;
 
 const NAMES: Record<string, string> = { academy: 'Academy', club: 'Club', rec: 'Recreation', futures: 'Futures', north: 'North', south: 'South', west: 'West' };
-const TABS = ['Academy', 'Club', 'Recreation', 'Futures', 'Adult leagues', 'General contact'];
-const tabOf = (program?: string) => (program && ADULT_PROGRAMS[program] ? 'Adult leagues' : (program && NAMES[program]) || 'General contact');
-const HEADERS = ['Status', 'Assigned to', 'Received', 'Form', 'Program', 'Region', 'Player', 'Name', 'Email', 'Phone', 'Birth year or age group', 'Club', 'Position', 'Topic or event', 'Session', 'Message', 'Video', 'Internal notes', 'Emailed to', 'Open in the Studio', 'ID'];
+const TABS = ['Academy', 'Club', 'Recreation', 'Futures', 'Adult leagues', 'General contact', 'Affiliate inquiry'];
+const tabOf = (d: { form?: string; program?: string }) => (d.form === 'affiliate' ? 'Affiliate inquiry' : d.program && ADULT_PROGRAMS[d.program] ? 'Adult leagues' : (d.program && NAMES[d.program]) || 'General contact');
+const HEADERS = ['Status', 'Assigned to', 'Received', 'Form', 'Program', 'Region', 'Player', 'Name', 'Email', 'Phone', 'Birth year or age group', 'Club', 'Location', 'Position', 'Topic or event', 'Session', 'Message', 'Video', 'Internal notes', 'Emailed to', 'Open in the Studio', 'ID'];
 const ORDER: Status[] = ['new', 'inprogress', 'done'];
 
 type Doc = {
   _id: string; form: keyof typeof FORMS; status?: Status; program?: string; region?: string; receivedAt?: string; notes?: string; sentTo?: string[];
-  name?: string; player?: string; email?: string; phone?: string; birthYear?: string; club?: string; position?: string; video?: string; topic?: string; message?: string; session?: string;
+  name?: string; player?: string; email?: string; phone?: string; birthYear?: string; club?: string; location?: string; position?: string; video?: string; topic?: string; message?: string; session?: string;
   eventName?: string; assignee?: string;
 };
 
@@ -36,11 +36,11 @@ export const GET: APIRoute = async ({ url }) => {
   const rank = (d: Doc) => ORDER.indexOf(d.status ?? 'new');
   const sorted = [...docs].sort((a, b) => rank(a) - rank(b) || (b.receivedAt ?? '').localeCompare(a.receivedAt ?? ''));
   const rows = sorted.map((d) => ({
-    tab: tabOf(d.program),
+    tab: tabOf(d),
     cells: [
       STATUSES[d.status ?? 'new'], d.assignee ?? '', utahTime(d.receivedAt), FORMS[d.form] ?? d.form ?? '',
       d.program ? ADULT_PROGRAMS[d.program]?.name ?? NAMES[d.program] ?? d.program : '', d.region ? NAMES[d.region] ?? d.region : '',
-      d.player, d.name, d.email, d.phone, d.birthYear, d.club, d.position, [d.topic, d.eventName].filter(Boolean).join(' · '), d.session,
+      d.player, d.name, d.email, d.phone, d.birthYear, d.club, d.location, d.position, [d.topic, d.eventName].filter(Boolean).join(' · '), d.session,
       d.message, d.video, d.notes, (d.sentTo ?? []).join(', '), `${STUDIO}/intent/edit/id=${encodeURIComponent(d._id)};type=submission/`, d._id,
     ].map((v) => v ?? ''),
   }));

@@ -193,6 +193,7 @@ const networkPage = z.object({
     description: z.string(), placeholderNote: opt, photo: image.optional(),
   }),
   closing: z.object({ kicker: z.string(), heading: z.string(), button: z.string() }),
+  affiliate: z.object({ cardTag: opt, cardText: opt, cardButton: opt, kicker: opt, heading: opt, intro: opt }).partial().optional(),
 });
 const settings = z.object({
   mainEmail: z.string().email(), tryoutsLabel: z.string(),

@@ -74,6 +74,7 @@ export const SECTIONS = {
     ['network', 'The network'],
     ['means', 'What it means'],
     ['club', 'Professional club'],
+    ['affiliate', 'Affiliate inquiry form'],
     ['closing', 'Bottom of page'],
   ],
 } as const satisfies Record<string, readonly (readonly [string, string])[]>;
