@@ -15,6 +15,7 @@ export const FORM_OPTIONS = [
   { title: 'Registration request', value: 'register' },
   { title: 'Adult league question', value: 'adult' },
   { title: 'Affiliate inquiry', value: 'affiliate' },
+  { title: 'Mailing list sign-up', value: 'notify' },
 ];
 // Programs plus the adult leagues. Keep in step with ADULT_PROGRAMS in src/pages/api/submit.ts.
 const SUBMISSION_PROGRAMS = [...PROGRAM_OPTIONS, { title: 'UPSL', value: 'upsl' }, { title: 'Adult Recreation', value: 'adultrec' }];
@@ -57,6 +58,11 @@ export const submission = defineType({
     ro('video', 'Video link'),
     ro('topic', 'Topic'),
     ro('message', 'Message', 'text'),
+    // Mailing list sign-up (the Get notified form): the programs ticked, and the marketing opt-in with
+    // the exact wording they agreed to and when.
+    ro('interests', 'Interested in', 'array', { of: [{ type: 'string' }], options: { list: PROGRAM_OPTIONS } }),
+    ro('marketing', 'Agreed to news and offers emails', 'boolean'),
+    ro('marketingConsent', 'Marketing consent', 'object', { fields: [{ name: 'text', title: 'Wording they agreed to', type: 'string' }, { name: 'at', title: 'When', type: 'datetime' }] }),
     ro('sentTo', 'Emailed to', 'array', { of: [{ type: 'string' }] }),
     ro('page', 'Sent from page'),
   ],

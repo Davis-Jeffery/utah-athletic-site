@@ -5,7 +5,7 @@ import { CalendarBlank, MapPin, ArrowUpRight, Users } from '@phosphor-icons/reac
 import { ORDER, REGION_ORDER, PYRAMID_POINTS as PTS, PYRAMID_LABELS, COLLAGE_TILES } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
 import { eventsWithStatus, isExternal, nextFor, EVENT_BADGE, EVENT_STATUS_LABEL } from '../../lib/schedule';
-import { ACC, Kicker, Rule, OutlineLink, Field, FormGuard, Sent, SubmitButton, TrialFields, useSubmit } from '../ui.jsx';
+import { ACC, Kicker, Rule, OutlineLink, FormGuard, NotifySignup, Sent, SubmitButton, TrialFields, useSubmit } from '../ui.jsx';
 import SiteFooter from '../SiteFooter.jsx';
 
 const ptsAttr = (id) => PTS[id].slice(0, id === 'pro' ? 3 : 4).map((q) => q.join(',')).join(' ');
@@ -39,17 +39,11 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
     ? data.regions.filter((r) => r.id !== region.id && ORDER.some((id) => nextFor(data, id, r.id, today).kind === 'tryout')).map((r) => r.label)
     : [];
   const label = (r) => (region ? null : data.regions.find((x) => x.id === r).label);
-  // Programs running in the shown regions with nothing to sign up for: one Get notified card.
+  // Programs running in the shown regions with nothing to sign up for: ticked to start on the Get notified sign-up.
   const shown = region ? [region.id] : REGION_ORDER;
   const waiting = ORDER.filter((id) => P[id] && !cards.some((c) => c.id === id) && shown.some((r) => P[id].regions[r]?.status === 'active'));
-  // Futures and Recreation: a button to the program page, whose top lists every upcoming session.
-  const allSessions = ORDER.filter((id) => P[id]?.kind === 'season' && cards.some((c) => c.id === id && c.n.kind === 'season'));
-  const sessionLinks = allSessions.length ? (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-      {allSessions.map((id) => <OutlineLink key={id} href={`/${id}/`} className="hv-t10" style={{ flex: '1 1 220px', border: '1px solid var(--color-accent-800)' }}>View all upcoming {P[id].name} sessions →</OutlineLink>)}
-    </div>
-  ) : null;
-  const notify = waiting.length ? <NotifyCard key={`${region ? region.id : 'all'}-${waiting.join()}`} P={P} ids={waiting} regions={data.regions} region={region ? region.id : null} note={data.home.tryouts.notifyNote} /> : null;
+  const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+  const waitingTryouts = waiting.filter((id) => P[id].kind === 'tryout').map((id) => P[id].name);
   const { home, pro } = data;
   // Sections the editor hid (Home page > Hide sections).
   const on = (k) => !home.hide.includes(k);
@@ -74,16 +68,15 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
         {/* With no tryouts posted, Academy and Club become a trial request form. */}
         <div style={noTryouts ? { display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'stretch' } : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))', gap: '10px' }}>
           {noTryouts ? <TrialRequest key={region ? region.id : 'all'} data={data} region={region ? region.id : REGION_ORDER[0]} /> : null}
-          {noTryouts ? (cards.length || notify ? (
+          {noTryouts ? (cards.length ? (
             <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {cards.length ? <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Open for registration</span> : null}
+              <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Open for registration</span>
               {cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}
-              {sessionLinks}
-              {notify}
             </div>
-          ) : null) : <>{cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}{notify}</>}
+          ) : null) : cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}
         </div>
-        {noTryouts ? null : sessionLinks}
+        <NotifySignup key={`${region ? region.id : 'all'}-${waiting.join()}`} programs={ORDER.filter((id) => P[id]).map((id) => ({ id, name: P[id].name }))} checked={waiting} regions={data.regions} region={region ? region.id : null}
+          heading={waitingTryouts.length ? `Want to know when ${andList(waitingTryouts)} tryouts and other sessions are posted?` : undefined} note={home.tryouts.notifyNote} />
       </section>
     ),
     events: () => (
@@ -230,35 +223,9 @@ function PlayCard({ P, id, n, place }) {
         <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><MapPin color={ACC} aria-hidden="true" />{n.where}</span>
       </span>
       <OutlineLink href={n.href} external={n.external} className="hv-t10" style={{ marginTop: 'auto', border: '1px solid var(--color-accent-800)' }}>{n.cta} →</OutlineLink>
+      {/* Futures and Recreation: the program page's top lists every upcoming session in every region. */}
+      {n.kind === 'season' ? <a href={`/${id}/`} className="hv-t10" style={{ alignSelf: 'center', fontSize: '13px', color: 'var(--color-accent-300)', textDecoration: 'none' }}>View all upcoming {P[id].name} sessions →</a> : null}
     </div>
-  );
-}
-
-// "Play for us": programs with nothing posted yet in the shown regions. Name and email save an
-// `interest` submission for the picked program (and region), which goes to its leaders there, else
-// the main email. The timing line is Home page > Play for us > When dates are coming.
-function NotifyCard({ P, ids, regions, region, note }) {
-  const f = useSubmit((x) => ({ form: 'interest', program: ids.length > 1 ? x.program : ids[0], region: region ?? x.region }));
-  const names = ids.map((id) => P[id].name);
-  const box = { display: 'flex', flexDirection: 'column', gap: '10px', padding: '18px', borderRadius: '12px', background: 'var(--color-surface)', boxShadow: '0 0 0 1px var(--color-divider)' };
-  if (f.sent) return <div style={box}><Sent pad="8px 0" head="You're on the list." copy="We'll email you as soon as dates are posted." again="Add another" onAgain={f.reset} /></div>;
-  return (
-    <form onSubmit={f.onSubmit} style={box}>
-      <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-        <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{names.join(' · ')}</span>
-        <span style={{ fontSize: '11px', color: 'var(--color-neutral-500)' }}>Not yet posted</span>
-      </span>
-      <span style={{ font: '500 20px/1.15 var(--font-heading)', letterSpacing: '-.02em' }}>{note || 'Dates to be announced.'}</span>
-      <span style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--color-neutral-300)' }}>Give us your email and we'll let you know as soon as {ids.every((id) => P[id].kind === 'tryout') ? 'tryouts are' : 'sessions are'} posted.</span>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,150px),1fr))', gap: '10px' }}>
-        <Field label="Name" need="req"><input className="ua-input" name="name" required autoComplete="name" /></Field>
-        <Field label="Email" need="req"><input className="ua-input" name="email" required type="email" placeholder="you@email.com" autoComplete="email" /></Field>
-        {ids.length > 1 ? <Field label="Program" need="req"><select className="ua-input" name="program" required>{ids.map((id) => <option key={id} value={id}>{P[id].name}</option>)}</select></Field> : null}
-        {region ? null : <Field label="Region" need="req"><select className="ua-input" name="region" required>{regions.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></Field>}
-      </div>
-      <FormGuard error={f.error} />
-      <SubmitButton busy={f.busy}>{f.busy ? 'Sending…' : 'Notify me →'}</SubmitButton>
-    </form>
   );
 }
 

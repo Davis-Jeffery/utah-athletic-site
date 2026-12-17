@@ -188,7 +188,7 @@ export function GroupSchedules({ groups, open = false, summary }) {
 // Every form posts to an API route (/api/submit, or /api/futures/checkout). `extra` adds what the
 // form knows that isn't an input (form name, program, region). Returns the state to render.
 // Which marketing action each form counts as (see uaTrack in Base.astro).
-const TRACK_KIND = { trial: 'lead_trial', invite: 'lead_trial', interest: 'lead_interest', register: 'lead_interest', contact: 'contact', adult: 'contact', affiliate: 'contact' };
+const TRACK_KIND = { trial: 'lead_trial', invite: 'lead_trial', interest: 'lead_interest', register: 'lead_interest', contact: 'contact', adult: 'contact', affiliate: 'contact', notify: 'lead_interest' };
 
 export function useSubmit(extra, url = '/api/submit/') {
   const [state, setState] = useState({ busy: false, error: '', sent: false, result: null });
@@ -251,4 +251,54 @@ function Turnstile() {
     return () => { gone = true; if (id !== undefined) try { window.turnstile.remove(id); } catch { /* already gone */ } };
   }, []);
   return TURNSTILE_KEY ? <div ref={ref} style={{ minHeight: '65px' }} /> : null;
+}
+
+// The mailing list sign-up ("Get notified"): name, email, region, the programs they want news about and
+// an unticked opt-in for news and offers. Saves a `notify` submission (Inbox > Form messages > Mailing
+// list sign-up; its own Google Sheet tab) with the opt-in wording and time. Not a card, so it can sit
+// under any section. `programs`: [{ id, name }]; `checked`: ids ticked to start; `region`: the
+// visitor's region (else they pick one, or All regions).
+export const MARKETING_CONSENT = 'Also send me Utah Athletic news, camps and offers. Unsubscribe anytime.';
+export function NotifySignup({ programs, checked = [], regions, region = null, kicker = 'Stay in the loop', heading, note }) {
+  const [picked, setPicked] = useState(checked);
+  const [marketing, setMarketing] = useState(false);
+  const f = useSubmit((x) => ({ form: 'notify', interests: picked, marketing, consentText: MARKETING_CONSENT, region: region ?? x.region ?? '' }));
+  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const pill = (on) => ({ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '40px', padding: '0 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 500, transition: 'all .2s', border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-divider)'}`, background: on ? 'rgba(120,183,179,.12)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-neutral-300)' });
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))', gap: '20px 40px', paddingTop: '28px', borderTop: '1px solid var(--color-divider)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{kicker}</span>
+        <span style={{ font: '500 clamp(22px,2.2vw,28px)/1.15 var(--font-heading)', letterSpacing: '-.03em', textWrap: 'balance' }}>{heading || 'Want to know when new tryouts and sessions are posted?'}</span>
+        <span style={{ fontSize: '14px', lineHeight: 1.6, color: 'var(--color-neutral-400)', textWrap: 'pretty' }}>{note ? `${note} ` : ''}Give us your email and we'll let you know as soon as they're posted.</span>
+      </div>
+      {f.sent ? (
+        <Sent pad="0" head="You're on the list." copy="We'll email you as soon as dates are posted." again="Add another" onAgain={() => { f.reset(); setPicked(checked); setMarketing(false); }} />
+      ) : (
+        <form onSubmit={f.onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,170px),1fr))', gap: '12px' }}>
+            <Field label="Name" need="req"><input className="ua-input" name="name" required autoComplete="name" /></Field>
+            <Field label="Email" need="req"><input className="ua-input" name="email" required type="email" placeholder="you@email.com" autoComplete="email" /></Field>
+            {region ? null : <Field label="Region"><select className="ua-input" name="region"><option value="">All regions</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></Field>}
+          </div>
+          <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+            <legend style={{ padding: 0, marginBottom: '8px', fontSize: '12px', color: 'var(--color-neutral-400)' }}>Tell me about<span aria-hidden="true" style={{ color: 'var(--color-accent)' }}> *</span></legend>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {programs.map((p) => (
+                <label key={p.id} style={pill(picked.includes(p.id))}>
+                  <input type="checkbox" checked={picked.includes(p.id)} onChange={() => toggle(p.id)} style={{ accentColor: 'var(--color-accent)', margin: 0 }} />{p.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '13px', lineHeight: 1.5, color: 'var(--color-neutral-300)', cursor: 'pointer' }}>
+            <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} style={{ accentColor: 'var(--color-accent)', margin: '3px 0 0', flex: 'none' }} />
+            {MARKETING_CONSENT}
+          </label>
+          <FormGuard error={f.error || ''} />
+          <SubmitButton busy={f.busy}>{f.busy ? 'Sending…' : 'Notify me →'}</SubmitButton>
+        </form>
+      )}
+    </div>
+  );
 }

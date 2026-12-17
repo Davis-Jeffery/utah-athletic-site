@@ -121,6 +121,7 @@ export const structure: StructureResolver = (S, context) => {
             list('submission', 'In progress', 'status == "inprogress"'),
             list('submission', 'Done', 'status == "done"'),
             list('submission', 'All messages', 'true'),
+            list('submission', 'Mailing list (agreed to news and offers)', 'marketing == true'),
             S.divider().title('By form'),
             ...FORM_OPTIONS.map((f) => list('submission', f.title, 'form == $form', { form: f.value })),
           ]),

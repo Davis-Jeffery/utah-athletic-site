@@ -10,7 +10,8 @@ export const prerender = false;
 
 type Form = keyof typeof FORMS;
 
-const PROGRAMS = ['academy', 'club', 'rec', 'futures', ...Object.keys(ADULT_PROGRAMS)];
+const YOUTH = ['academy', 'club', 'rec', 'futures'];
+const PROGRAMS = [...YOUTH, ...Object.keys(ADULT_PROGRAMS)];
 const REGIONS = ['north', 'south', 'west'];
 const NAMES: Record<string, string> = { academy: 'Academy', club: 'Club', rec: 'Recreation', futures: 'Futures', north: 'North', south: 'South', west: 'West' };
 
@@ -40,6 +41,11 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (form === 'adult' && !f.name) return json({ error: 'Please add your name.' }, 400);
   if (form === 'contact' && (!f.name || !f.message)) return json({ error: 'Please add your name and a message.' }, 400);
   if (form === 'affiliate' && (!f.name || !f.club || !f.location || !f.phone)) return json({ error: 'Please fill in every field.' }, 400);
+  // Mailing list sign-up: the youth programs ticked, and the marketing opt-in with the wording shown.
+  const interests = form === 'notify' && Array.isArray(body.interests) ? [...new Set(body.interests.map((x: unknown) => s(x)).filter((x: string) => YOUTH.includes(x)))] as string[] : [];
+  const marketing = form === 'notify' && body.marketing === true;
+  if (form === 'notify' && !f.name) return json({ error: 'Please add your name.' }, 400);
+  if (form === 'notify' && !interests.length) return json({ error: 'Pick at least one program.' }, 400);
   if ((form === 'trial' || form === 'invite' || form === 'register') && !f.player) return json({ error: 'Please add the player\'s name.' }, 400);
   if ((form === 'trial' || form === 'invite') && (!s(body.player) && (!s(body.playerFirst) || !s(body.playerLast)))) return json({ error: 'Please add the player\'s first and last name.' }, 400);
   if ((form === 'trial' || form === 'invite') && (!s(body.parentFirst) || !s(body.parentLast)) && !s(body.name)) return json({ error: 'Please add the parent\'s first and last name.' }, 400);
@@ -50,7 +56,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const affiliateContacts = form === 'affiliate'
     ? await sanity().fetch<{ id: string; name?: string; email?: string; role?: string }[]>('*[_id == "networkPage"][0].affiliate.contacts[]{ "id": person->_id, "name": person->name, "email": person->email, "role": coalesce(title, person->title) }') ?? []
     : null;
-  const to = await recipients(event ? { directors: event.directors ?? [] } : affiliateContacts ? { directors: affiliateContacts } : form === 'contact' ? { main: true } : { program, region, leader: s(body.leader, 100) || undefined });
+  const to = await recipients(event ? { directors: event.directors ?? [] } : affiliateContacts ? { directors: affiliateContacts } : form === 'contact' || form === 'notify' ? { main: true } : { program, region, leader: s(body.leader, 100) || undefined });
   // Site settings > Copy all form submissions to: the club's inbox gets every notice too.
   const copy = s(await sanity().fetch<string | null>('*[_id == "siteSettings"][0].formCopyEmail'), 200);
   const staffTo = [...to.map((p) => p.email)];
@@ -60,6 +66,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     program, region, sentTo: staffTo, page: s(body.page, 300),
     ...(event ? { event: { _type: 'reference', _ref: event._id, _weak: true } } : {}),
     ...Object.fromEntries(Object.entries(f).filter(([, v]) => v)),
+    ...(form === 'notify' ? { interests, marketing, ...(marketing ? { marketingConsent: { text: s(body.consentText, 300), at: new Date().toISOString() } } : {}) } : {}),
   };
   try {
     await sanity().create(doc);
@@ -70,7 +77,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   const sent = {
     form, ...f,
-    programName: program ? ADULT_PROGRAMS[program]?.name ?? NAMES[program] : undefined,
+    programName: form === 'notify' ? interests.map((k) => NAMES[k]).join(' and ').replace(/ and (?=.* and )/g, ', ') : program ? ADULT_PROGRAMS[program]?.name ?? NAMES[program] : undefined,
+    ...(form === 'notify' ? { interests: interests.map((k) => NAMES[k]).join(', '), marketing: marketing ? 'Yes' : 'No' } : {}),
     regionName: region ? NAMES[region] : undefined,
     eventName: event?.name,
   };
