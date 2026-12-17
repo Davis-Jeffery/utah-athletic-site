@@ -33,7 +33,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const f = {
     name: s(body.name, 120) || both(body.parentFirst, body.parentLast), email: s(body.email, 200), phone: s(body.phone, 40),
     player: s(body.player, 120) || both(body.playerFirst, body.playerLast),
-    birthYear: s(body.birthYear ?? body.age, 40), club: s(body.club, 200), position: s(body.position, 40),
+    birthYear: s(body.birthYear ?? body.age, 40), club: s(body.club, 200), position: s(body.position, 120),
     video: s(body.video, 400), location: s(body.location, 200), topic: s(body.topic, 80), message: s(body.message, 5000), session: s(body.session, 200),
   };
   if (!isEmail(f.email)) return json({ error: 'Please enter a valid email address.' }, 400);
