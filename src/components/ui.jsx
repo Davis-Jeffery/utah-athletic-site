@@ -42,12 +42,56 @@ export function OutlineButton({ children, style, className = 'hv-t14', ...rest }
 }
 
 // Labeled form field. Pass an <input>, <select> or <textarea> with className="ua-input".
-export function Field({ label, children, style }) {
+// need: 'req' adds a * (give the input `required` too), 'opt' adds "(optional)".
+export function Field({ label, children, style, need }) {
   return (
     <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '12px', color: 'var(--color-neutral-400)', ...style }}>
-      {label}
+      <span>
+        {label}
+        {need === 'req' ? <span aria-hidden="true" style={{ color: 'var(--color-accent)' }}> *</span> : null}
+        {need === 'opt' ? <span style={{ color: 'var(--color-neutral-500)' }}> (optional)</span> : null}
+      </span>
       {children}
     </label>
+  );
+}
+
+// The player and parent fields shared by every trial form: Request a trial on the home page, the
+// Academy and Club region trial application and the /tryouts invitation request. The server joins
+// the first and last names (src/pages/api/submit.ts). `before` goes under the Required note (a Region
+// picker), `ageKey` resets the age menu when the program changes, `h` is a minimum input height.
+export function TrialFields({ ageGroups, ageKey, before = null, h }) {
+  const st = h ? { minHeight: h } : undefined;
+  const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,200px),1fr))', gap: '12px' };
+  const set = { border: 0, margin: 0, padding: 0, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '12px' };
+  const legend = { padding: 0, marginBottom: '12px', fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' };
+  const wide = { gridColumn: '1 / -1' };
+  return (
+    <>
+      <span style={{ fontSize: '12px', color: 'var(--color-neutral-400)' }}><span aria-hidden="true" style={{ color: 'var(--color-accent)' }}>*</span> Required</span>
+      {before}
+      <fieldset style={set}>
+        <legend style={legend}>Player</legend>
+        <div style={grid}>
+          <Field label="First name" need="req"><input className="ua-input" name="playerFirst" required autoComplete="off" style={st} /></Field>
+          <Field label="Last name" need="req"><input className="ua-input" name="playerLast" required autoComplete="off" style={st} /></Field>
+          <Field label="Age group" need="req"><select key={ageKey} className="ua-input" name="birthYear" required style={st}>{ageGroups.map((y) => <option key={y}>{y}</option>)}</select></Field>
+          <Field label="Position(s)" need="opt"><input className="ua-input" name="position" placeholder="e.g. Center back, right wing" style={st} /></Field>
+          <Field label="Current club and team" need="req" style={wide}><input className="ua-input" name="club" required placeholder="Club, team, league" style={st} /></Field>
+          <Field label="Highlight video link" need="opt" style={wide}><input className="ua-input" name="video" type="url" placeholder="YouTube, Veo, Hudl" style={st} /></Field>
+        </div>
+      </fieldset>
+      <hr style={{ width: '100%', margin: '4px 0', border: 0, borderTop: '1px solid var(--color-divider)' }} />
+      <fieldset style={set}>
+        <legend style={legend}>Parent or guardian</legend>
+        <div style={grid}>
+          <Field label="First name" need="req"><input className="ua-input" name="parentFirst" required autoComplete="given-name" style={st} /></Field>
+          <Field label="Last name" need="req"><input className="ua-input" name="parentLast" required autoComplete="family-name" style={st} /></Field>
+          <Field label="Email" need="req"><input className="ua-input" name="email" required type="email" placeholder="you@email.com" autoComplete="email" style={st} /></Field>
+          <Field label="Phone" need="opt"><input className="ua-input" name="phone" type="tel" placeholder="(801) 555-0123" autoComplete="tel" style={st} /></Field>
+        </div>
+      </fieldset>
+    </>
   );
 }
 
