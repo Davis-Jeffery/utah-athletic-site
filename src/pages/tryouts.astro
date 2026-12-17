@@ -17,7 +17,7 @@ const tryData = {
   bring: data.settings.tryoutBring, hide: pg.hide, order: pg.order,
   mainEmail: data.settings.mainEmail,
   // The Get notified pop-up's wording (Home page > Play for us).
-  notify: { heading: data.home.tryouts.notifyHeading ?? null, note: data.home.tryouts.notifyNote ?? null },
+  notify: { heading: data.home.tryouts.notifyHeading ?? null, sessionsHeading: data.home.tryouts.notifySessionsHeading || 'New sessions coming soon!', note: data.home.tryouts.notifyNote ?? null },
 };
 ---
 <Base title={data.seo.tryouts.title} description={data.seo.tryouts.description} image={data.seo.tryouts.image} preload={A['collage-c14@lg']}>
