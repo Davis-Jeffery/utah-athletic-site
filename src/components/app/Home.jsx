@@ -39,9 +39,9 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
     ? data.regions.filter((r) => r.id !== region.id && ORDER.some((id) => nextFor(data, id, r.id, today).kind === 'tryout')).map((r) => r.label)
     : [];
   const label = (r) => (region ? null : data.regions.find((x) => x.id === r).label);
-  // Programs running in the shown regions with nothing to sign up for: ticked to start on the Get notified sign-up.
-  const shown = region ? [region.id] : REGION_ORDER;
-  const waiting = ORDER.filter((id) => P[id] && !cards.some((c) => c.id === id) && shown.some((r) => P[id].regions[r]?.status === 'active'));
+  // Programs with nothing to sign up for: ticked to start on the Get notified sign-up.
+  // Every program with nothing posted, wherever it runs (Academy is named even on a West visit).
+  const waiting = ORDER.filter((id) => P[id] && !cards.some((c) => c.id === id));
   const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
   const waitingTryouts = waiting.filter((id) => P[id].kind === 'tryout').map((id) => P[id].name);
   // The mailing list sign-up: beside the trial form under the session cards, else under all the cards.
