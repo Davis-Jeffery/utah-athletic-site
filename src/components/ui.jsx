@@ -258,19 +258,20 @@ function Turnstile() {
 // list sign-up; its own Google Sheet tab) with the opt-in wording and time. Not a card, so it can sit
 // under any section. `programs`: [{ id, name }]; `checked`: ids ticked to start; `region`: the
 // visitor's region (else they pick one, or All regions).
-export const MARKETING_CONSENT = 'Also send me Utah Athletic news, camps and offers. Unsubscribe anytime.';
-export function NotifySignup({ programs, checked = [], regions, region = null, kicker = 'Stay in the loop', heading, note }) {
+export const MARKETING_CONSENT = 'Also send me club news, camps and offers. Unsubscribe anytime.';
+// `compact`: in a narrow column beside cards, with the cards' side padding and a smaller heading.
+export function NotifySignup({ programs, checked = [], regions, region = null, kicker = 'Stay in the loop', heading, note, compact = false }) {
   const [picked, setPicked] = useState(checked);
   const [marketing, setMarketing] = useState(false);
   const f = useSubmit((x) => ({ form: 'notify', interests: picked, marketing, consentText: MARKETING_CONSENT, region: region ?? x.region ?? '' }));
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
-  const pill = (on) => ({ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '40px', padding: '0 14px', borderRadius: '8px', fontSize: '13px', fontWeight: 500, transition: 'all .2s', border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-divider)'}`, background: on ? 'rgba(120,183,179,.12)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-neutral-300)' });
+  const pill = (on) => ({ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: compact ? '6px' : '8px', minHeight: compact ? '36px' : '40px', padding: compact ? '0 10px' : '0 14px', borderRadius: '8px', fontSize: compact ? '12.5px' : '13px', fontWeight: 500, transition: 'all .2s', border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-divider)'}`, background: on ? 'rgba(120,183,179,.12)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-neutral-300)' });
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))', gap: '20px 40px', paddingTop: '28px', borderTop: '1px solid var(--color-divider)' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))', gap: compact ? '16px' : '20px 40px', padding: compact ? '22px 18px 0' : '28px 0 0', borderTop: '1px solid var(--color-divider)' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? '6px' : '10px' }}>
         <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{kicker}</span>
-        <span style={{ font: '500 clamp(22px,2.2vw,28px)/1.15 var(--font-heading)', letterSpacing: '-.03em', textWrap: 'balance' }}>{heading || 'Want to know when new tryouts and sessions are posted?'}</span>
-        <span style={{ fontSize: '14px', lineHeight: 1.6, color: 'var(--color-neutral-400)', textWrap: 'pretty' }}>{note ? `${note} ` : ''}Give us your email and we'll let you know as soon as they're posted.</span>
+        <span style={{ font: compact ? '500 20px/1.2 var(--font-heading)' : '500 clamp(22px,2.2vw,28px)/1.15 var(--font-heading)', letterSpacing: '-.02em', textWrap: 'balance' }}>{heading || 'Get notified when new dates are posted.'}</span>
+        {note ? <span style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--color-neutral-400)' }}>{note}</span> : null}
       </div>
       {f.sent ? (
         <Sent pad="0" head="You're on the list." copy="We'll email you as soon as dates are posted." again="Add another" onAgain={() => { f.reset(); setPicked(checked); setMarketing(false); }} />
@@ -282,8 +283,8 @@ export function NotifySignup({ programs, checked = [], regions, region = null, k
             {region ? null : <Field label="Region"><select className="ua-input" name="region"><option value="">All regions</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></Field>}
           </div>
           <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
-            <legend style={{ padding: 0, marginBottom: '8px', fontSize: '12px', color: 'var(--color-neutral-400)' }}>Tell me about<span aria-hidden="true" style={{ color: 'var(--color-accent)' }}> *</span></legend>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <legend style={{ padding: 0, marginBottom: '8px', fontSize: '12px', color: 'var(--color-neutral-400)' }}>Notify me about<span aria-hidden="true" style={{ color: 'var(--color-accent)' }}> *</span></legend>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? '6px' : '8px' }}>
               {programs.map((p) => (
                 <label key={p.id} style={pill(picked.includes(p.id))}>
                   <input type="checkbox" checked={picked.includes(p.id)} onChange={() => toggle(p.id)} style={{ accentColor: 'var(--color-accent)', margin: 0 }} />{p.name}

@@ -47,7 +47,7 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
   // The mailing list sign-up: beside the trial form under the session cards, else under all the cards.
   const signup = (
     <NotifySignup key={`${region ? region.id : 'all'}-${waiting.join()}`} programs={ORDER.filter((id) => P[id]).map((id) => ({ id, name: P[id].name }))} checked={waiting} regions={data.regions} region={region ? region.id : null}
-            heading={waitingTryouts.length ? `Want to know when ${andList(waitingTryouts)} tryouts and other sessions are posted?` : undefined} note={data.home.tryouts.notifyNote} />
+            compact={noTryouts} heading={waitingTryouts.length ? `Get notified when ${andList(waitingTryouts)} tryouts are posted.` : undefined} note={data.home.tryouts.notifyNote} />
   );
   const { home, pro } = data;
   // Sections the editor hid (Home page > Hide sections).
