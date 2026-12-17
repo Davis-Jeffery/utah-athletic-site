@@ -220,7 +220,7 @@ export default function TryoutsApp({ data }) {
                 <Field label="Player first name"><input className="ua-input" name="playerFirst" required autoComplete="off" style={{ minHeight: '44px' }} /></Field>
                 <Field label="Player last name"><input className="ua-input" name="playerLast" required autoComplete="off" style={{ minHeight: '44px' }} /></Field>
                 <Field label="Age group"><select className="ua-input" name="birthYear" required style={{ minHeight: '44px' }}>{P.academy.ageGroups.map((y) => <option key={y}>{y}</option>)}</select></Field>
-                <Field label="Position"><select className="ua-input" name="position" style={{ minHeight: '44px' }}><option value="">Select</option><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Forward</option></select></Field>
+                <Field label="Position(s)"><input className="ua-input" name="position" placeholder="e.g. Center back, right wing" style={{ minHeight: '44px' }} /></Field>
                 <Field label="Current club" style={{ gridColumn: '1 / -1' }}><input className="ua-input" name="club" required placeholder="Club and team" style={{ minHeight: '44px' }} /></Field>
                 <Field label="Parent first name"><input className="ua-input" name="parentFirst" required autoComplete="given-name" style={{ minHeight: '44px' }} /></Field>
                 <Field label="Parent last name"><input className="ua-input" name="parentLast" required autoComplete="family-name" style={{ minHeight: '44px' }} /></Field>

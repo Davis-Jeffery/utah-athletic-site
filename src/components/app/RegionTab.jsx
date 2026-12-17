@@ -430,7 +430,7 @@ function TrialForm({ p, rm }) {
         <Field label="Parent email"><input className="ua-input" name="email" required type="email" placeholder="you@email.com" autoComplete="email" /></Field>
         <Field label="Parent phone"><input className="ua-input" name="phone" type="tel" placeholder="(801) 555-0123" autoComplete="tel" /></Field>
         <Field label="Current club & team"><input className="ua-input" name="club" required placeholder="Club, team, league" /></Field>
-        <Field label="Primary position"><select className="ua-input" name="position"><option value="">Select</option><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Forward</option></select></Field>
+        <Field label="Position(s)"><input className="ua-input" name="position" placeholder="e.g. Center back, right wing" /></Field>
       </div>
       <Field label="Highlight video link"><input className="ua-input" name="video" type="url" placeholder="Optional · YouTube, Veo, Hudl" /></Field>
       <FormGuard error={f.error} />
