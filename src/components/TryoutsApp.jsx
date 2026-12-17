@@ -167,7 +167,7 @@ export default function TryoutsApp({ data }) {
                   ) : null}
                 </span>
                 <span style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
-                  {b.notify ? <NotifyButton programs={data.programs.map((x) => ({ id: x.id, name: x.name }))} checked={[b.id]} regions={data.regions} region={R ? region : null} heading={data.notify.heading} note={data.notify.note} /> : null}
+                  {b.notify ? <NotifyButton programs={data.programs.map((x) => ({ id: x.id, name: x.name, kind: x.kind }))} checked={[b.id]} regions={data.regions} region={R ? region : null} heading={data.notify.heading} note={data.notify.note} /> : null}
                   {b.cta ? <a href={b.href} className="hv-t14" style={{ display: 'flex', alignItems: 'center', minHeight: '44px', padding: '0 18px', borderRadius: '8px', border: '1px solid var(--color-divider)', color: 'var(--color-neutral-200)', font: '500 14px/1 var(--font-body)' }}>{b.cta} →</a> : null}
                 </span>
               </div>

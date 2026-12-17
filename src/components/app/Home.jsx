@@ -5,7 +5,7 @@ import { CalendarBlank, MapPin, ArrowUpRight, Users } from '@phosphor-icons/reac
 import { ORDER, REGION_ORDER, PYRAMID_POINTS as PTS, PYRAMID_LABELS, COLLAGE_TILES } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
 import { eventsWithStatus, isExternal, nextFor, EVENT_BADGE, EVENT_STATUS_LABEL } from '../../lib/schedule';
-import { ACC, Kicker, Rule, OutlineLink, FormGuard, NotifySignup, Sent, SubmitButton, TrialFields, useSubmit } from '../ui.jsx';
+import { ACC, Kicker, Rule, OutlineLink, FormGuard, NotifyTeaser, Sent, SubmitButton, TrialFields, useSubmit } from '../ui.jsx';
 import SiteFooter from '../SiteFooter.jsx';
 
 const ptsAttr = (id) => PTS[id].slice(0, id === 'pro' ? 3 : 4).map((q) => q.join(',')).join(' ');
@@ -42,9 +42,9 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
   // Programs with nothing to sign up for: ticked to start on the Get notified sign-up.
   // Every program with nothing posted, wherever it runs (Academy is named even on a West visit).
   const waiting = ORDER.filter((id) => P[id] && !cards.some((c) => c.id === id));
-  // The mailing list sign-up: beside the trial form under the session cards, else under all the cards.
+  // The mailing list call to action (its form opens in a pop-up): beside the trial form under the session cards, else under all the cards.
   const signup = (
-    <NotifySignup key={`${region ? region.id : 'all'}-${waiting.join()}`} programs={ORDER.filter((id) => P[id]).map((id) => ({ id, name: P[id].name }))} checked={waiting} regions={data.regions} region={region ? region.id : null}
+    <NotifyTeaser key={`${region ? region.id : 'all'}-${waiting.join()}`} programs={ORDER.filter((id) => P[id]).map((id) => ({ id, name: P[id].name, kind: P[id].kind }))} checked={waiting} regions={data.regions} region={region ? region.id : null}
             compact={noTryouts} heading={data.home.tryouts.notifyHeading} note={data.home.tryouts.notifyNote} />
   );
   const { home, pro } = data;

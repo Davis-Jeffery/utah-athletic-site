@@ -260,6 +260,14 @@ function Turnstile() {
 // under any section. `programs`: [{ id, name }]; `checked`: ids ticked to start; `region`: the
 // visitor's region (else they pick one, or All regions).
 export const MARKETING_CONSENT = 'Also send me club news, camps and offers. Unsubscribe anytime.';
+const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+// The pop-up's line naming what's ticked to start: "We'll email you as soon as Academy and Club tryouts are posted."
+function notifyIntro(programs, checked) {
+  const start = programs.filter((p) => checked.includes(p.id));
+  if (!start.length) return 'Pick what you\'d like to hear about and we\'ll email you as soon as dates are posted.';
+  const what = start.every((p) => p.kind === 'tryout') ? 'tryouts are' : start.every((p) => p.kind === 'season') ? 'sessions are' : 'dates are';
+  return `We'll email you as soon as ${andList(start.map((p) => p.name))} ${what} posted. Tick anything else you'd like to hear about.`;
+}
 // `compact`: in a narrow column beside cards, with the cards' side padding and a smaller heading.
 export function NotifySignup({ programs, checked = [], regions, region = null, kicker = 'Stay in the loop', heading, note, compact = false, framed = true }) {
   const [picked, setPicked] = useState(checked);
@@ -273,6 +281,7 @@ export function NotifySignup({ programs, checked = [], regions, region = null, k
         <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{kicker}</span>
         <span style={{ font: compact ? '500 20px/1.2 var(--font-heading)' : '500 clamp(22px,2.2vw,28px)/1.15 var(--font-heading)', letterSpacing: '-.02em', textWrap: 'balance' }}>{heading || 'Get notified when new dates are posted.'}</span>
         {note ? <span style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--color-neutral-400)' }}>{note}</span> : null}
+        {framed ? null : <span style={{ marginTop: '6px', fontSize: '14px', lineHeight: 1.55, color: 'var(--color-neutral-300)', textWrap: 'pretty' }}>{notifyIntro(programs, checked)}</span>}
       </div>
       {f.sent ? (
         <Sent pad="0" head="You're on the list." copy="We'll email you as soon as dates are posted." again="Add another" onAgain={() => { f.reset(); setPicked(checked); setMarketing(false); }} />
@@ -301,6 +310,21 @@ export function NotifySignup({ programs, checked = [], regions, region = null, k
           <SubmitButton busy={f.busy}>{f.busy ? 'Sending…' : 'Notify me →'}</SubmitButton>
         </form>
       )}
+    </div>
+  );
+}
+
+// The sign-up as a call to action: heading, the Studio note and a Notify me button that opens the form
+// in a pop-up (home page, under Play for us). `compact` beside the session cards, else full width.
+export function NotifyTeaser({ compact = false, kicker = 'Stay in the loop', heading, note, label = 'Notify me', ...signup }) {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '14px 32px', padding: compact ? '22px 18px 0' : '28px 0 0', borderTop: '1px solid var(--color-divider)' }}>
+      <div style={{ flex: '1 1 280px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{kicker}</span>
+        <span style={{ font: compact ? '500 20px/1.2 var(--font-heading)' : '500 clamp(22px,2.2vw,28px)/1.15 var(--font-heading)', letterSpacing: '-.02em', textWrap: 'balance' }}>{heading || 'Get notified when new dates are posted.'}</span>
+        {note ? <span style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--color-neutral-400)' }}>{note}</span> : null}
+      </div>
+      <NotifyButton label={label} style={{ flex: compact ? '1 1 100%' : 'none', justifyContent: 'center', minHeight: '48px' }} kicker={kicker} heading={heading} note={note} {...signup} />
     </div>
   );
 }
