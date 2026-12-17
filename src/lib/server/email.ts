@@ -205,7 +205,7 @@ export function staffNotice(f: Submitted, formName: string): Email {
       kicker: `New · ${formName}`, heading: who,
       intro: `Sent from the website${where ? ` for ${where}` : ''}. Reply to this email to answer ${first(f.name) === 'there' ? 'them' : first(f.name)} directly.`,
       blocks: [
-        { kind: 'details', title: 'Details', rows: [['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Location', f.location], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
+        { kind: 'details', title: 'Details', rows: [[f.player ? 'Parent' : 'Name', f.name], [f.player ? 'Parent email' : 'Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Location', f.location], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
         ...(f.message ? [{ kind: 'quote' as const, title: 'Message', body: f.message }] : []),
         { kind: 'button', label: 'Open Submissions in the Studio', href: STUDIO },
       ],
@@ -228,7 +228,7 @@ export function assignedNotice(f: Submitted, formName: string, a: { assignee: st
       kicker: `Assigned to you · ${formName}`, heading: who,
       intro: `Hi ${first(a.assignee)}, ${a.by ? `${a.by} assigned` : 'you\'ve been assigned'} this ${where ? `${where} ` : ''}${formName.toLowerCase()}${a.by ? ' to you' : ''}. Reply to this email to answer ${first(f.name) === 'there' ? 'the family' : first(f.name)} directly, then mark it In progress or Done so the team knows it's handled.`,
       blocks: [
-        { kind: 'details', title: 'Details', rows: [['Received', a.received], ['Name', f.name], ['Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Location', f.location], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
+        { kind: 'details', title: 'Details', rows: [['Received', a.received], [f.player ? 'Parent' : 'Name', f.name], [f.player ? 'Parent email' : 'Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Location', f.location], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
         ...(f.message ? [{ kind: 'quote' as const, title: 'Message', body: f.message }] : []),
         ...(a.links ? [{ kind: 'button' as const, label: 'Mark in progress', href: a.links.inprogress }, { kind: 'button' as const, label: 'Mark done', href: a.links.done }] : []),
         { kind: 'button', label: 'Open in the Studio', href: a.studio },
