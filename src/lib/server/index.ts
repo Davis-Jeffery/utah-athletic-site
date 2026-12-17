@@ -36,6 +36,7 @@ export const FORMS = {
   register: 'Registration request',
   adult: 'Adult league question',
   affiliate: 'Affiliate inquiry',
+  notify: 'Mailing list sign-up',
 } as const;
 
 /** Adult leagues' form program values (see ADULT in src/data/site.ts) and their Studio documents. */

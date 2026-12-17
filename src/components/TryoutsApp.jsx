@@ -5,7 +5,7 @@ import { MapPin, CalendarBlank, Clock, Backpack, CalendarX, UserCircle, Check } 
 import { ORDER, REGION_ORDER } from '../data/site';
 import { orderOf } from '../../studio/shared/sections';
 import { fmtDate, tryoutsFor, readRegion, rememberRegion, sessionsFor, sessionLabel, sessionAction, regDone, earlyText, money, priceOn } from '../lib/schedule';
-import { ACC, Field, GroupSchedules, FormGuard, TrialFields, useSubmit, useToday } from './ui.jsx';
+import { ACC, Field, GroupSchedules, FormGuard, NotifyButton, TrialFields, useSubmit, useToday } from './ui.jsx';
 
 const LEVELS = [['', 'All levels'], ...ORDER.map((k) => [k, null])];
 const seg = (on) => ({ background: on ? 'rgba(120,183,179,.16)' : 'transparent', color: on ? '#b5e1dd' : 'var(--color-neutral-300)', boxShadow: on ? 'inset 0 0 0 1px #78b7b3' : 'none' });
@@ -62,13 +62,13 @@ export default function TryoutsApp({ data }) {
         const sessions = REGION_ORDER.flatMap((k) => sessionsFor(data, id, k, today).map((x) => ({ ...x, place: regionLabel(k) })));
         return sessions.length
           ? { id, p, kicker, title: sessions.length === 1 ? '1 session' : `${sessions.length} sessions`, sessions }
-          : { id, p, kicker, title: 'No posted sessions', empty: true, head: 'Sessions to be announced', copy: `We'll post ${p.name} sessions here as soon as they're set.`, cta: 'Get notified', href: `/contact/?program=${id}` };
+          : { id, p, kicker, title: 'No posted sessions', empty: true, head: 'Sessions to be announced', copy: `We'll post ${p.name} sessions here as soon as they're set.`, cta: null, notify: true };
       }
       const rows = tryoutsFor(data, { program: id }, today).map((t) => ({ ...t, place: regionLabel(t.region) }));
       count += rows.reduce((n, t) => n + t.groups.length, 0);
       return rows.length
         ? { id, p, kicker, title: rows.length === 1 ? rows[0].name : `${rows.length} tryouts`, rows }
-        : { id, p, kicker, title: 'No posted dates', empty: true, head: 'Dates to be announced', copy: `We'll post ${p.name} dates here as soon as they're set.`, cta: p.invite ? 'Request an invitation' : 'Get notified', href: p.invite ? '#invite' : `/contact/?program=${id}` };
+        : { id, p, kicker, title: 'No posted dates', empty: true, head: 'Dates to be announced', copy: `We'll post ${p.name} dates here as soon as they're set.`, cta: p.invite ? 'Request an invitation' : null, href: p.invite ? '#invite' : null, notify: true };
     }
     const st = p.regions[region];
     const kicker = `${p.name} · ${p.ages} · ${R.label}`;
@@ -83,6 +83,8 @@ export default function TryoutsApp({ data }) {
           : `${R.area} families are welcome at our ${altR.label} hub in ${p.regions[alt].hub}.`,
         cta: st.status === 'soon' ? (p.invite ? 'Request an invitation' : 'Register interest') : `See ${altR.label} ${p.name}`,
         href: st.status === 'soon' ? (p.invite ? '#invite' : `/${id}/${region}/`) : `/${id}/${alt}/`,
+        // Launching here: Get notified too, for tryout programs.
+        notify: st.status === 'soon' && p.kind === 'tryout',
         elsewhere: postedIn(id),
       };
     }
@@ -98,7 +100,7 @@ export default function TryoutsApp({ data }) {
     return rows.length
       // One tryout: its name is the heading ("2027 Academy Tryouts"); several: how many.
       ? { id, p, kicker, title: rows.length === 1 ? rows[0].name : `${rows.length} tryouts`, rows }
-      : { id, p, kicker, title: 'No posted dates', empty: true, head: 'Dates to be announced', copy: `We'll post ${R.label} dates here as soon as they're set.`, cta: p.invite ? 'Request an invitation' : 'Get notified', href: p.invite ? '#invite' : `/contact/?region=${region}&program=${id}`, elsewhere: postedIn(id) };
+      : { id, p, kicker, title: 'No posted dates', empty: true, head: 'Dates to be announced', copy: `We'll post ${R.label} dates here as soon as they're set.`, cta: p.invite ? 'Request an invitation' : null, href: p.invite ? '#invite' : null, notify: true, elsewhere: postedIn(id) };
   });
   // Sections the editor hid (Tryouts page > Hide sections). The region and level filters always show.
   const on = (k) => !data.hide.includes(k);
@@ -164,7 +166,10 @@ export default function TryoutsApp({ data }) {
                     </span>
                   ) : null}
                 </span>
-                <a href={b.href} className="hv-t14" style={{ display: 'flex', alignItems: 'center', minHeight: '44px', padding: '0 18px', borderRadius: '8px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 14px/1 var(--font-body)' }}>{b.cta} →</a>
+                <span style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+                  {b.notify ? <NotifyButton programs={data.programs.map((x) => ({ id: x.id, name: x.name, kind: x.kind }))} checked={[b.id]} regions={data.regions} region={R ? region : null} heading={data.notify.heading} note={data.notify.note} /> : null}
+                  {b.cta ? <a href={b.href} className="hv-t14" style={{ display: 'flex', alignItems: 'center', minHeight: '44px', padding: '0 18px', borderRadius: '8px', border: '1px solid var(--color-divider)', color: 'var(--color-neutral-200)', font: '500 14px/1 var(--font-body)' }}>{b.cta} →</a> : null}
+                </span>
               </div>
             ) : null}
 

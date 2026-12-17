@@ -145,7 +145,9 @@ function render(l: Layout): { html: string; text: string } {
 // ---------- auto-replies to whoever filled in a form ----------
 
 export type Submitted = {
-  form: 'contact' | 'trial' | 'invite' | 'interest' | 'register' | 'adult' | 'affiliate';
+  form: 'contact' | 'trial' | 'invite' | 'interest' | 'register' | 'adult' | 'affiliate' | 'notify';
+  /** Mailing list sign-up: the programs ticked ("Academy, Club") and the marketing opt-in ("Yes"/"No"). */
+  interests?: string; marketing?: string;
   location?: string;
   name?: string; email: string; phone?: string; player?: string; birthYear?: string; club?: string; position?: string;
   video?: string; topic?: string; message?: string; session?: string;
@@ -162,7 +164,8 @@ export type Submitted = {
  */
 export function autoReply(f: Submitted, contact: Person): Email {
   const who = f.programName && f.regionName ? `${f.regionName} ${f.programName}` : f.programName || f.regionName || 'Utah Athletic';
-  const key: TemplateKey = f.form in EMAIL_TEMPLATES ? f.form : 'contact';
+  // The mailing list sign-up uses the Register interest wording.
+  const key: TemplateKey = f.form === 'notify' ? 'interest' : f.form in EMAIL_TEMPLATES ? f.form : 'contact';
   const t = wording(key, {
     '{Parent first name}': first(f.name), '{Parent full name}': f.name?.trim() || 'there', '{Player}': f.player || 'your player',
     '{Program}': f.form === 'adult' ? f.programName ?? 'our adult leagues' : f.programName, '{Region}': f.regionName, '{Program and region}': who,
@@ -175,7 +178,7 @@ export function autoReply(f: Submitted, contact: Person): Email {
     trial: [director, { kind: 'details', title: 'What you sent', rows: [['Player', f.player], ['Age group', f.birthYear], ['Current club', f.club], ['Position', f.position], ['Highlight video', f.video], ['Program', who]] }],
     invite: [director, { kind: 'details', title: 'What you sent', rows: [['Player', f.player], ['Age group', f.birthYear], ['Current club', f.club], ['Position', f.position], ['Highlight video', f.video]] }],
     register: [director, { kind: 'details', title: 'What you sent', rows: [['Player', f.player], ['Session', f.session], ['Age group', f.birthYear], ['Current club', f.club]] }],
-    interest: [{ kind: 'details', title: 'What you signed up for', rows: [['Program', f.programName], ['Region', f.regionName], ['Age group', f.birthYear]] }],
+    interest: [{ kind: 'details', title: 'What you signed up for', rows: [['Program', f.programName], ['Region', f.regionName], ['Age group', f.birthYear], ['Club news and offers', f.marketing]] }],
     adult: [...(contact.name !== 'Utah Athletic' ? [director] : []), { kind: 'details', title: 'What you sent', rows: [['League', f.programName], ['Position', f.position], ['Joining as', f.topic], ['Played for', f.club]] }, ...quote],
     contact: [{ kind: 'details', title: 'What you sent', rows: [['Topic', f.topic], ['Tournament or event', f.eventName], ['Program', f.programName], ['Region', f.regionName]] }, ...quote],
     affiliate: [director, { kind: 'details', title: 'What you sent', rows: [['Contact name', f.name], ['Club', f.club], ['Location', f.location], ['Email', f.email], ['Phone', f.phone]] }],
@@ -205,7 +208,7 @@ export function staffNotice(f: Submitted, formName: string): Email {
       kicker: `New · ${formName}`, heading: who,
       intro: `Sent from the website${where ? ` for ${where}` : ''}. Reply to this email to answer ${first(f.name) === 'there' ? 'them' : first(f.name)} directly.`,
       blocks: [
-        { kind: 'details', title: 'Details', rows: [[f.player ? 'Parent' : 'Name', f.name], [f.player ? 'Parent email' : 'Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Location', f.location], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
+        { kind: 'details', title: 'Details', rows: [[f.player ? 'Parent' : 'Name', f.name], [f.player ? 'Parent email' : 'Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Location', f.location], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName], ['Interested in', f.interests], ['News and offers emails', f.marketing]] },
         ...(f.message ? [{ kind: 'quote' as const, title: 'Message', body: f.message }] : []),
         { kind: 'button', label: 'Open Submissions in the Studio', href: STUDIO },
       ],
@@ -228,7 +231,7 @@ export function assignedNotice(f: Submitted, formName: string, a: { assignee: st
       kicker: `Assigned to you · ${formName}`, heading: who,
       intro: `Hi ${first(a.assignee)}, ${a.by ? `${a.by} assigned` : 'you\'ve been assigned'} this ${where ? `${where} ` : ''}${formName.toLowerCase()}${a.by ? ' to you' : ''}. Reply to this email to answer ${first(f.name) === 'there' ? 'the family' : first(f.name)} directly, then mark it In progress or Done so the team knows it's handled.`,
       blocks: [
-        { kind: 'details', title: 'Details', rows: [['Received', a.received], [f.player ? 'Parent' : 'Name', f.name], [f.player ? 'Parent email' : 'Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Location', f.location], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName]] },
+        { kind: 'details', title: 'Details', rows: [['Received', a.received], [f.player ? 'Parent' : 'Name', f.name], [f.player ? 'Parent email' : 'Email', f.email], ['Phone', f.phone], ['Topic', f.topic], ['Tournament or event', f.eventName], ['Player', f.player], ['Birth year or age group', f.birthYear], ['Session', f.session], ['Club', f.club], ['Location', f.location], ['Position', f.position], ['Video', f.video], ['Program', f.programName], ['Region', f.regionName], ['Interested in', f.interests], ['News and offers emails', f.marketing]] },
         ...(f.message ? [{ kind: 'quote' as const, title: 'Message', body: f.message }] : []),
         ...(a.links ? [{ kind: 'button' as const, label: 'Mark in progress', href: a.links.inprogress }, { kind: 'button' as const, label: 'Mark done', href: a.links.done }] : []),
         { kind: 'button', label: 'Open in the Studio', href: a.studio },

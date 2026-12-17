@@ -1,11 +1,11 @@
 // Home page: collage hero with the pathway pyramid, tryouts near you, tournaments,
 // the Athletic Global teaser, the docuseries and the closing call to action.
 import React, { useEffect, useRef, useState } from 'react';
-import { CalendarBlank, MapPin, ArrowUpRight } from '@phosphor-icons/react';
+import { CalendarBlank, MapPin, ArrowUpRight, Users } from '@phosphor-icons/react';
 import { ORDER, REGION_ORDER, PYRAMID_POINTS as PTS, PYRAMID_LABELS, COLLAGE_TILES } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
 import { eventsWithStatus, isExternal, nextFor, EVENT_BADGE, EVENT_STATUS_LABEL } from '../../lib/schedule';
-import { ACC, Kicker, Rule, OutlineLink, FormGuard, Sent, SubmitButton, TrialFields, useSubmit } from '../ui.jsx';
+import { ACC, Kicker, Rule, OutlineLink, FormGuard, NotifyTeaser, Sent, SubmitButton, TrialFields, useSubmit } from '../ui.jsx';
 import SiteFooter from '../SiteFooter.jsx';
 
 const ptsAttr = (id) => PTS[id].slice(0, id === 'pro' ? 3 : 4).map((q) => q.join(',')).join(' ');
@@ -39,6 +39,14 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
     ? data.regions.filter((r) => r.id !== region.id && ORDER.some((id) => nextFor(data, id, r.id, today).kind === 'tryout')).map((r) => r.label)
     : [];
   const label = (r) => (region ? null : data.regions.find((x) => x.id === r).label);
+  // Programs with nothing to sign up for: ticked to start on the Get notified sign-up.
+  // Every program with nothing posted, wherever it runs (Academy is named even on a West visit).
+  const waiting = ORDER.filter((id) => P[id] && !cards.some((c) => c.id === id));
+  // The mailing list call to action (its form opens in a pop-up): beside the trial form under the session cards, else under all the cards.
+  const signup = (
+    <NotifyTeaser key={`${region ? region.id : 'all'}-${waiting.join()}`} programs={ORDER.filter((id) => P[id]).map((id) => ({ id, name: P[id].name, kind: P[id].kind }))} checked={waiting} regions={data.regions} region={region ? region.id : null}
+            compact={noTryouts} heading={data.home.tryouts.notifyHeading} note={data.home.tryouts.notifyNote} />
+  );
   const { home, pro } = data;
   // Sections the editor hid (Home page > Hide sections).
   const on = (k) => !home.hide.includes(k);
@@ -63,13 +71,15 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
         {/* With no tryouts posted, Academy and Club become a trial request form. */}
         <div style={noTryouts ? { display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'stretch' } : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))', gap: '10px' }}>
           {noTryouts ? <TrialRequest key={region ? region.id : 'all'} data={data} region={region ? region.id : REGION_ORDER[0]} /> : null}
-          {noTryouts ? (cards.length ? (
+          {noTryouts ? (
             <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Open for registration</span>
+              {cards.length ? <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Open for registration</span> : null}
               {cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}
+              <div style={{ marginTop: cards.length ? '14px' : 0 }}>{signup}</div>
             </div>
-          ) : null) : cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}
+          ) : cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}
         </div>
+        {noTryouts ? null : signup}
       </section>
     ),
     events: () => (
@@ -210,11 +220,14 @@ function PlayCard({ P, id, n, place }) {
         <span style={{ fontSize: '11px', color: 'var(--color-neutral-500)' }}>{n.kind === 'season' || (n.kind === 'none' && P[id].kind === 'season') ? 'Season sign-up' : n.kind === 'tryout' ? 'Next tryout' : 'Not yet posted'}</span>
       </span>
       <span style={{ font: '500 20px/1.15 var(--font-heading)', letterSpacing: '-.02em' }}>{n.title}</span>
+      {n.ages ? <span style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '5px 10px', borderRadius: '999px', background: 'rgba(120,183,179,.14)', color: 'var(--color-accent-300)', fontSize: '12px', fontWeight: 500 }}><Users aria-hidden="true" />Ages {n.ages}</span> : null}
       <span style={{ display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', color: 'var(--color-neutral-300)' }}>
         <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><CalendarBlank color={ACC} aria-hidden="true" />{n.when}</span>
         <span style={{ display: 'flex', gap: '8px', alignItems: 'center' }}><MapPin color={ACC} aria-hidden="true" />{n.where}</span>
       </span>
       <OutlineLink href={n.href} external={n.external} className="hv-t10" style={{ marginTop: 'auto', border: '1px solid var(--color-accent-800)' }}>{n.cta} →</OutlineLink>
+      {/* Futures and Recreation: the program page's top lists every upcoming session in every region. */}
+      {n.kind === 'season' ? <a href={`/${id}/`} className="hv-t10" style={{ alignSelf: 'center', fontSize: '13px', color: 'var(--color-accent-300)', textDecoration: 'none' }}>View all upcoming {P[id].name} sessions →</a> : null}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 // Small building blocks shared by every page. Styles match the design's inline styles.
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { todayIso, fmtDate } from '../lib/schedule';
 
 export const ACC = '#78b7b3';
@@ -188,7 +189,7 @@ export function GroupSchedules({ groups, open = false, summary }) {
 // Every form posts to an API route (/api/submit, or /api/futures/checkout). `extra` adds what the
 // form knows that isn't an input (form name, program, region). Returns the state to render.
 // Which marketing action each form counts as (see uaTrack in Base.astro).
-const TRACK_KIND = { trial: 'lead_trial', invite: 'lead_trial', interest: 'lead_interest', register: 'lead_interest', contact: 'contact', adult: 'contact', affiliate: 'contact' };
+const TRACK_KIND = { trial: 'lead_trial', invite: 'lead_trial', interest: 'lead_interest', register: 'lead_interest', contact: 'contact', adult: 'contact', affiliate: 'contact', notify: 'lead_interest' };
 
 export function useSubmit(extra, url = '/api/submit/') {
   const [state, setState] = useState({ busy: false, error: '', sent: false, result: null });
@@ -251,4 +252,112 @@ function Turnstile() {
     return () => { gone = true; if (id !== undefined) try { window.turnstile.remove(id); } catch { /* already gone */ } };
   }, []);
   return TURNSTILE_KEY ? <div ref={ref} style={{ minHeight: '65px' }} /> : null;
+}
+
+// The mailing list sign-up ("Get notified"): name, email, region, the programs they want news about and
+// an unticked opt-in for news and offers. Saves a `notify` submission (Inbox > Form messages > Mailing
+// list sign-up; its own Google Sheet tab) with the opt-in wording and time. Not a card, so it can sit
+// under any section. `programs`: [{ id, name }]; `checked`: ids ticked to start; `region`: the
+// visitor's region (else they pick one, or All regions).
+export const MARKETING_CONSENT = 'Also send me club news, camps and offers. Unsubscribe anytime.';
+const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
+// The pop-up's line naming what's ticked to start: "We'll email you as soon as Academy and Club tryouts are posted."
+function notifyIntro(programs, checked) {
+  const start = programs.filter((p) => checked.includes(p.id));
+  if (!start.length) return 'Pick what you\'d like to hear about and we\'ll email you as soon as dates are posted.';
+  const what = start.every((p) => p.kind === 'tryout') ? 'tryouts are' : start.every((p) => p.kind === 'season') ? 'sessions are' : 'dates are';
+  return `We'll email you as soon as ${andList(start.map((p) => p.name))} ${what} posted. Tick anything else you'd like to hear about.`;
+}
+// `compact`: in a narrow column beside cards, with the cards' side padding and a smaller heading.
+export function NotifySignup({ programs, checked = [], regions, region = null, kicker = 'Stay in the loop', heading, note, compact = false, framed = true }) {
+  const [picked, setPicked] = useState(checked);
+  const [marketing, setMarketing] = useState(false);
+  const f = useSubmit((x) => ({ form: 'notify', interests: picked, marketing, consentText: MARKETING_CONSENT, region: region ?? x.region ?? '' }));
+  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const pill = (on) => ({ cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: compact ? '6px' : '8px', minHeight: compact ? '36px' : '40px', padding: compact ? '0 10px' : '0 14px', borderRadius: '8px', fontSize: compact ? '12.5px' : '13px', fontWeight: 500, transition: 'all .2s', border: `1px solid ${on ? 'var(--color-accent)' : 'var(--color-divider)'}`, background: on ? 'rgba(120,183,179,.12)' : 'transparent', color: on ? 'var(--color-accent)' : 'var(--color-neutral-300)' });
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))', gap: compact ? '16px' : '20px 40px', padding: !framed ? 0 : compact ? '22px 18px 0' : '28px 0 0', borderTop: framed ? '1px solid var(--color-divider)' : 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: compact ? '6px' : '10px' }}>
+        <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{kicker}</span>
+        <span style={{ font: compact ? '500 20px/1.2 var(--font-heading)' : '500 clamp(22px,2.2vw,28px)/1.15 var(--font-heading)', letterSpacing: '-.02em', textWrap: 'balance' }}>{heading || 'Get notified when new dates are posted.'}</span>
+        {note ? <span style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--color-neutral-400)' }}>{note}</span> : null}
+        {framed ? null : <span style={{ marginTop: '6px', fontSize: '14px', lineHeight: 1.55, color: 'var(--color-neutral-300)', textWrap: 'pretty' }}>{notifyIntro(programs, checked)}</span>}
+      </div>
+      {f.sent ? (
+        <Sent pad="0" head="You're on the list." copy="We'll email you as soon as dates are posted." again="Add another" onAgain={() => { f.reset(); setPicked(checked); setMarketing(false); }} />
+      ) : (
+        <form onSubmit={f.onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,170px),1fr))', gap: '12px' }}>
+            <Field label="Name" need="req"><input className="ua-input" name="name" required autoComplete="name" /></Field>
+            <Field label="Email" need="req"><input className="ua-input" name="email" required type="email" placeholder="you@email.com" autoComplete="email" /></Field>
+            {region ? null : <Field label="Region"><select className="ua-input" name="region"><option value="">All regions</option>{regions.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</select></Field>}
+          </div>
+          <fieldset style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}>
+            <legend style={{ padding: 0, marginBottom: '8px', fontSize: '12px', color: 'var(--color-neutral-400)' }}>Notify me about<span aria-hidden="true" style={{ color: 'var(--color-accent)' }}> *</span></legend>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? '6px' : '8px' }}>
+              {programs.map((p) => (
+                <label key={p.id} style={pill(picked.includes(p.id))}>
+                  <input type="checkbox" checked={picked.includes(p.id)} onChange={() => toggle(p.id)} style={{ accentColor: 'var(--color-accent)', margin: 0 }} />{p.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', fontSize: '13px', lineHeight: 1.5, color: 'var(--color-neutral-300)', cursor: 'pointer' }}>
+            <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} style={{ accentColor: 'var(--color-accent)', margin: '3px 0 0', flex: 'none' }} />
+            {MARKETING_CONSENT}
+          </label>
+          <FormGuard error={f.error || ''} />
+          <SubmitButton busy={f.busy}>{f.busy ? 'Sending…' : 'Notify me →'}</SubmitButton>
+        </form>
+      )}
+    </div>
+  );
+}
+
+// The sign-up as a call to action: heading, the Studio note and a Notify me button that opens the form
+// in a pop-up (home page, under Play for us). `compact` beside the session cards, else full width.
+export function NotifyTeaser({ compact = false, kicker = 'Stay in the loop', heading, note, label = 'Notify me', ...signup }) {
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '14px 32px', padding: compact ? '22px 18px 0' : '28px 0 0', borderTop: '1px solid var(--color-divider)' }}>
+      <div style={{ flex: '1 1 280px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+        <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{kicker}</span>
+        <span style={{ font: compact ? '500 20px/1.2 var(--font-heading)' : '500 clamp(22px,2.2vw,28px)/1.15 var(--font-heading)', letterSpacing: '-.02em', textWrap: 'balance' }}>{heading || 'Get notified when new dates are posted.'}</span>
+        {note ? <span style={{ fontSize: '13px', lineHeight: 1.5, color: 'var(--color-neutral-400)' }}>{note}</span> : null}
+      </div>
+      <NotifyButton label={label} style={{ flex: compact ? '1 1 100%' : 'none', justifyContent: 'center', minHeight: '48px' }} kicker={kicker} heading={heading} note={note} {...signup} />
+    </div>
+  );
+}
+
+// A "Get notified" button that opens the mailing list sign-up in a pop-up (the Tryouts page's empty
+// Academy, Club, Futures and Recreation sections). Escape, × or a click outside closes it.
+export function NotifyButton({ label = 'Get notified', style, ...signup }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-haspopup="dialog" className="hv-t14" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', minHeight: '44px', padding: '0 18px', borderRadius: '8px', border: '1px solid #78b7b3', background: 'transparent', color: '#b5e1dd', font: '500 14px/1 var(--font-body)', ...style }}>{label} →</button>
+      {open ? <NotifyModal signup={signup} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}
+function NotifyModal({ signup, onClose }) {
+  const [shown, setShown] = useState(false);
+  const close = () => { setShown(false); setTimeout(onClose, 220); };
+  useEffect(() => {
+    requestAnimationFrame(() => setShown(true));
+    const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } };
+    window.addEventListener('keydown', onKey, true);
+    const { overflow } = document.body.style;
+    document.body.style.overflow = 'hidden';
+    return () => { window.removeEventListener('keydown', onKey, true); document.body.style.overflow = overflow; };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return createPortal(
+    <div onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 150, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(10px,3vw,40px)', background: 'rgba(10,11,16,.74)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', opacity: shown ? 1 : 0, transition: 'opacity .22s ease' }}>
+      <div role="dialog" aria-modal="true" aria-label="Get notified" onClick={(e) => e.stopPropagation()} style={{ position: 'relative', width: '100%', maxWidth: '520px', maxHeight: '100%', overflowY: 'auto', padding: 'clamp(22px,3vw,32px)', borderRadius: '16px', background: 'var(--color-surface)', boxShadow: 'var(--shadow-lg),0 0 0 1px var(--color-accent-800)', transform: shown ? 'none' : 'scale(.94) translateY(16px)', transition: 'transform .4s cubic-bezier(.2,.8,.2,1)' }}>
+        <button type="button" onClick={close} aria-label="Close" autoFocus className="hv-outline" style={{ position: 'absolute', top: '16px', right: '16px', cursor: 'pointer', width: '40px', height: '40px', borderRadius: '8px', border: '1px solid var(--color-divider)', background: 'transparent', color: 'var(--color-text)', fontSize: '17px' }}>×</button>
+        <NotifySignup {...signup} compact framed={false} />
+      </div>
+    </div>,
+    document.body,
+  );
 }

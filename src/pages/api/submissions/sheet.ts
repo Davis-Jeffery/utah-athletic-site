@@ -15,15 +15,15 @@ import { notifyAssignee } from '../../../lib/server/assign';
 export const prerender = false;
 
 const NAMES: Record<string, string> = { academy: 'Academy', club: 'Club', rec: 'Recreation', futures: 'Futures', north: 'North', south: 'South', west: 'West' };
-const TABS = ['Academy', 'Club', 'Recreation', 'Futures', 'Adult leagues', 'General contact', 'Affiliate inquiry'];
-const tabOf = (d: { form?: string; program?: string }) => (d.form === 'affiliate' ? 'Affiliate inquiry' : d.program && ADULT_PROGRAMS[d.program] ? 'Adult leagues' : (d.program && NAMES[d.program]) || 'General contact');
-const HEADERS = ['Status', 'Assigned to', 'Received', 'Form', 'Program', 'Region', 'Player', 'Name', 'Email', 'Phone', 'Birth year or age group', 'Club', 'Location', 'Position', 'Topic or event', 'Session', 'Message', 'Video', 'Internal notes', 'Emailed to', 'Open in the Studio', 'ID'];
+const TABS = ['Academy', 'Club', 'Recreation', 'Futures', 'Adult leagues', 'General contact', 'Affiliate inquiry', 'Mailing list'];
+const tabOf = (d: { form?: string; program?: string }) => (d.form === 'notify' ? 'Mailing list' : d.form === 'affiliate' ? 'Affiliate inquiry' : d.program && ADULT_PROGRAMS[d.program] ? 'Adult leagues' : (d.program && NAMES[d.program]) || 'General contact');
+const HEADERS = ['Status', 'Assigned to', 'Received', 'Form', 'Program', 'Region', 'Player', 'Name', 'Email', 'Phone', 'Birth year or age group', 'Club', 'Location', 'Position', 'Topic or event', 'Session', 'Message', 'Video', 'Interested in', 'News and offers emails', 'Internal notes', 'Emailed to', 'Open in the Studio', 'ID'];
 const ORDER: Status[] = ['new', 'inprogress', 'done'];
 
 type Doc = {
   _id: string; form: keyof typeof FORMS; status?: Status; program?: string; region?: string; receivedAt?: string; notes?: string; sentTo?: string[];
   name?: string; player?: string; email?: string; phone?: string; birthYear?: string; club?: string; location?: string; position?: string; video?: string; topic?: string; message?: string; session?: string;
-  eventName?: string; assignee?: string;
+  eventName?: string; assignee?: string; interests?: string[]; marketing?: boolean;
 };
 
 export const GET: APIRoute = async ({ url }) => {
@@ -41,7 +41,7 @@ export const GET: APIRoute = async ({ url }) => {
       STATUSES[d.status ?? 'new'], d.assignee ?? '', utahTime(d.receivedAt), FORMS[d.form] ?? d.form ?? '',
       d.program ? ADULT_PROGRAMS[d.program]?.name ?? NAMES[d.program] ?? d.program : '', d.region ? NAMES[d.region] ?? d.region : '',
       d.player, d.name, d.email, d.phone, d.birthYear, d.club, d.location, d.position, [d.topic, d.eventName].filter(Boolean).join(' · '), d.session,
-      d.message, d.video, d.notes, (d.sentTo ?? []).join(', '), `${STUDIO}/intent/edit/id=${encodeURIComponent(d._id)};type=submission/`, d._id,
+      d.message, d.video, (d.interests ?? []).map((k) => NAMES[k] ?? k).join(', '), d.form === 'notify' ? (d.marketing ? 'Yes' : 'No') : '', d.notes, (d.sentTo ?? []).join(', '), `${STUDIO}/intent/edit/id=${encodeURIComponent(d._id)};type=submission/`, d._id,
     ].map((v) => v ?? ''),
   }));
   const r = json({ updated: utahTime(new Date().toISOString()), tabs: TABS, headers: HEADERS, statuses: ORDER.map((k) => STATUSES[k]), staff: [...new Set(staff)], rows });
