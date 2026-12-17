@@ -217,10 +217,14 @@ export default function TryoutsApp({ data }) {
               </div>
             ) : (
               <form onSubmit={invite.onSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '10px', alignContent: 'start' }}>
-                <Field label="Player name"><input className="ua-input" name="player" required style={{ minHeight: '44px' }} /></Field>
+                <Field label="Player first name"><input className="ua-input" name="playerFirst" required autoComplete="off" style={{ minHeight: '44px' }} /></Field>
+                <Field label="Player last name"><input className="ua-input" name="playerLast" required autoComplete="off" style={{ minHeight: '44px' }} /></Field>
                 <Field label="Age group"><select className="ua-input" name="birthYear" required style={{ minHeight: '44px' }}>{P.academy.ageGroups.map((y) => <option key={y}>{y}</option>)}</select></Field>
-                <Field label="Parent email"><input className="ua-input" name="email" required type="email" autoComplete="email" style={{ minHeight: '44px' }} /></Field>
-                <Field label="Current club"><input className="ua-input" name="club" placeholder="Optional" style={{ minHeight: '44px' }} /></Field>
+                <Field label="Position"><select className="ua-input" name="position" style={{ minHeight: '44px' }}><option value="">Select</option><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Forward</option></select></Field>
+                <Field label="Current club" style={{ gridColumn: '1 / -1' }}><input className="ua-input" name="club" required placeholder="Club and team" style={{ minHeight: '44px' }} /></Field>
+                <Field label="Parent first name"><input className="ua-input" name="parentFirst" required autoComplete="given-name" style={{ minHeight: '44px' }} /></Field>
+                <Field label="Parent last name"><input className="ua-input" name="parentLast" required autoComplete="family-name" style={{ minHeight: '44px' }} /></Field>
+                <Field label="Parent email" style={{ gridColumn: '1 / -1' }}><input className="ua-input" name="email" required type="email" autoComplete="email" style={{ minHeight: '44px' }} /></Field>
                 {R ? null : <Field label="Region"><select className="ua-input" name="region" required style={{ minHeight: '44px' }}>{data.regions.map((r) => <option key={r.id} value={r.id}>{r.label} · {r.area}</option>)}</select></Field>}
                 <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '8px' }}><FormGuard error={invite.error} /></div>
                 <button type="submit" disabled={invite.busy} className="hv-t16" style={{ opacity: invite.busy ? 0.6 : 1, gridColumn: '1 / -1', cursor: 'pointer', minHeight: '48px', borderRadius: '8px', border: '1px solid #78b7b3', background: 'rgba(120,183,179,.08)', color: '#b5e1dd', font: '500 15px/1 var(--font-body)' }}>{invite.busy ? 'Sending…' : `Send to ${R ? `${R.label} ` : ''}Academy →`}</button>

@@ -422,12 +422,15 @@ function TrialForm({ p, rm }) {
     <form onSubmit={f.onSubmit} style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--color-neutral-300)' }}><span style={{ width: '7px', height: '7px', flex: 'none', borderRadius: '50%', background: '#78b7b3', boxShadow: '0 0 8px #78b7b3' }} />Player trial application · reviewed by the {rm.label} {p.name} staff</span>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '12px' }}>
-        <Field label="Player name"><input className="ua-input" name="player" required placeholder="First and last" autoComplete="off" /></Field>
+        <Field label="Player first name"><input className="ua-input" name="playerFirst" required autoComplete="off" /></Field>
+        <Field label="Player last name"><input className="ua-input" name="playerLast" required autoComplete="off" /></Field>
         <Field label="Age group"><select className="ua-input" name="birthYear">{p.ageGroups.map((y) => <option key={y}>{y}</option>)}</select></Field>
+        <Field label="Parent first name"><input className="ua-input" name="parentFirst" required autoComplete="given-name" /></Field>
+        <Field label="Parent last name"><input className="ua-input" name="parentLast" required autoComplete="family-name" /></Field>
         <Field label="Parent email"><input className="ua-input" name="email" required type="email" placeholder="you@email.com" autoComplete="email" /></Field>
         <Field label="Parent phone"><input className="ua-input" name="phone" type="tel" placeholder="(801) 555-0123" autoComplete="tel" /></Field>
         <Field label="Current club & team"><input className="ua-input" name="club" required placeholder="Club, team, league" /></Field>
-        <Field label="Primary position"><select className="ua-input" name="position"><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Forward</option></select></Field>
+        <Field label="Primary position"><select className="ua-input" name="position"><option value="">Select</option><option>Goalkeeper</option><option>Defender</option><option>Midfielder</option><option>Forward</option></select></Field>
       </div>
       <Field label="Highlight video link"><input className="ua-input" name="video" type="url" placeholder="Optional · YouTube, Veo, Hudl" /></Field>
       <FormGuard error={f.error} />
@@ -454,8 +457,11 @@ function RegisterForm({ p, rm, choices }) {
         </fieldset>
       ) : null}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '12px' }}>
-        <Field label="Player name"><input className="ua-input" name="player" required placeholder="First and last" autoComplete="off" /></Field>
+        <Field label="Player first name"><input className="ua-input" name="playerFirst" required autoComplete="off" /></Field>
+        <Field label="Player last name"><input className="ua-input" name="playerLast" required autoComplete="off" /></Field>
         <Field label="Age group"><select className="ua-input" name="age">{p.ageGroups.map((y) => <option key={y}>{y}</option>)}</select></Field>
+        <Field label="Parent first name"><input className="ua-input" name="parentFirst" required autoComplete="given-name" /></Field>
+        <Field label="Parent last name"><input className="ua-input" name="parentLast" required autoComplete="family-name" /></Field>
         <Field label="Parent email"><input className="ua-input" name="email" required type="email" placeholder="you@email.com" autoComplete="email" /></Field>
         <Field label="Current club"><input className="ua-input" name="club" placeholder="Optional" /></Field>
       </div>

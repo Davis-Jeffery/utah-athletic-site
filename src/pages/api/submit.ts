@@ -28,8 +28,11 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (!(form in FORMS)) return json({ error: 'Unknown form.' }, 400);
   const program = PROGRAMS.includes(s(body.program)) ? s(body.program) : undefined;
   const region = REGIONS.includes(s(body.region)) ? s(body.region) : undefined;
+  // The Academy and Club forms ask first and last names separately; they're saved joined.
+  const both = (a: unknown, b: unknown) => [s(a, 60), s(b, 60)].filter(Boolean).join(' ');
   const f = {
-    name: s(body.name, 120), email: s(body.email, 200), phone: s(body.phone, 40), player: s(body.player, 120),
+    name: s(body.name, 120) || both(body.parentFirst, body.parentLast), email: s(body.email, 200), phone: s(body.phone, 40),
+    player: s(body.player, 120) || both(body.playerFirst, body.playerLast),
     birthYear: s(body.birthYear ?? body.age, 40), club: s(body.club, 200), position: s(body.position, 40),
     video: s(body.video, 400), location: s(body.location, 200), topic: s(body.topic, 80), message: s(body.message, 5000), session: s(body.session, 200),
   };
@@ -38,6 +41,9 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   if (form === 'contact' && (!f.name || !f.message)) return json({ error: 'Please add your name and a message.' }, 400);
   if (form === 'affiliate' && (!f.name || !f.club || !f.location || !f.phone)) return json({ error: 'Please fill in every field.' }, 400);
   if ((form === 'trial' || form === 'invite' || form === 'register') && !f.player) return json({ error: 'Please add the player\'s name.' }, 400);
+  if ((form === 'trial' || form === 'invite') && (!s(body.player) && (!s(body.playerFirst) || !s(body.playerLast)))) return json({ error: 'Please add the player\'s first and last name.' }, 400);
+  if ((form === 'trial' || form === 'invite') && (!s(body.parentFirst) || !s(body.parentLast)) && !s(body.name)) return json({ error: 'Please add the parent\'s first and last name.' }, 400);
+  if ((form === 'trial' || form === 'invite') && !f.club) return json({ error: 'Please add the player\'s current club.' }, 400);
 
   const event = form === 'contact' ? await eventOf(s(body.event, 100)) : null;
   // Affiliate inquiries go to Network page > Become an affiliate > Who gets inquiries (else the main email).
