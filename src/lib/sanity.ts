@@ -160,7 +160,7 @@ const heading = { heading: z.string(), headingAccent: opt };
 const settingsHome = {
   homeHero: z.object({ kicker: z.string(), heading: z.string(), headingAccent: z.string(), intro: z.string() }),
   homeAdult: z.object({ kicker: z.string() }).optional(),
-  homeTryouts: z.object({ kicker: z.string(), ...heading }),
+  homeTryouts: z.object({ kicker: z.string(), ...heading, notifyNote: opt }),
   tryoutsPage: z.object({ ...heading, intro: z.string() }),
   eventsPage: z.object({
     kicker: z.string(), ...heading, intro: z.string(), reelKicker: z.string(), reelHeading: z.string(),
