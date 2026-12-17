@@ -44,6 +44,11 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
   const waiting = ORDER.filter((id) => P[id] && !cards.some((c) => c.id === id) && shown.some((r) => P[id].regions[r]?.status === 'active'));
   const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
   const waitingTryouts = waiting.filter((id) => P[id].kind === 'tryout').map((id) => P[id].name);
+  // The mailing list sign-up: beside the trial form under the session cards, else under all the cards.
+  const signup = (
+    <NotifySignup key={`${region ? region.id : 'all'}-${waiting.join()}`} programs={ORDER.filter((id) => P[id]).map((id) => ({ id, name: P[id].name }))} checked={waiting} regions={data.regions} region={region ? region.id : null}
+            heading={waitingTryouts.length ? `Want to know when ${andList(waitingTryouts)} tryouts and other sessions are posted?` : undefined} note={data.home.tryouts.notifyNote} />
+  );
   const { home, pro } = data;
   // Sections the editor hid (Home page > Hide sections).
   const on = (k) => !home.hide.includes(k);
@@ -68,15 +73,15 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
         {/* With no tryouts posted, Academy and Club become a trial request form. */}
         <div style={noTryouts ? { display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'stretch' } : { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))', gap: '10px' }}>
           {noTryouts ? <TrialRequest key={region ? region.id : 'all'} data={data} region={region ? region.id : REGION_ORDER[0]} /> : null}
-          {noTryouts ? (cards.length ? (
+          {noTryouts ? (
             <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Open for registration</span>
+              {cards.length ? <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Open for registration</span> : null}
               {cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}
+              <div style={{ marginTop: cards.length ? '14px' : 0 }}>{signup}</div>
             </div>
-          ) : null) : cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}
+          ) : cards.map((c) => <PlayCard key={c.id + c.r} P={P} id={c.id} n={c.n} place={label(c.r)} />)}
         </div>
-        <NotifySignup key={`${region ? region.id : 'all'}-${waiting.join()}`} programs={ORDER.filter((id) => P[id]).map((id) => ({ id, name: P[id].name }))} checked={waiting} regions={data.regions} region={region ? region.id : null}
-          heading={waitingTryouts.length ? `Want to know when ${andList(waitingTryouts)} tryouts and other sessions are posted?` : undefined} note={home.tryouts.notifyNote} />
+        {noTryouts ? null : signup}
       </section>
     ),
     events: () => (
