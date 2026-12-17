@@ -15,7 +15,7 @@ import { ArrowRightIcon } from '@sanity/icons/ArrowRight';
 import { Field, Problems, errText, key } from '../tools/formParts';
 
 // The website that carries out removals. Change when the site moves to its own domain (as Registrations.tsx).
-const SITE_URL = (process.env.SANITY_STUDIO_SITE_URL || 'https://utah-athletic-site.vercel.app').replace(/\/$/, '');
+const SITE_URL = (process.env.SANITY_STUDIO_SITE_URL || 'https://utathletic.com').replace(/\/$/, '');
 
 /** Asks the website to carry out a saved request. Explains a site that can't be reached or doesn't have the route yet. */
 async function callSite(path: string, id: string) {
