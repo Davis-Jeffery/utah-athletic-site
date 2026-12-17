@@ -5,7 +5,7 @@ import { MapPin, CalendarBlank, Clock, Backpack, CalendarX, UserCircle, Check } 
 import { ORDER, REGION_ORDER } from '../data/site';
 import { orderOf } from '../../studio/shared/sections';
 import { fmtDate, tryoutsFor, readRegion, rememberRegion, sessionsFor, sessionLabel, sessionAction, regDone, earlyText, money, priceOn } from '../lib/schedule';
-import { ACC, Field, GroupSchedules, FormGuard, useSubmit, useToday } from './ui.jsx';
+import { ACC, Field, GroupSchedules, FormGuard, TrialFields, useSubmit, useToday } from './ui.jsx';
 
 const LEVELS = [['', 'All levels'], ...ORDER.map((k) => [k, null])];
 const seg = (on) => ({ background: on ? 'rgba(120,183,179,.16)' : 'transparent', color: on ? '#b5e1dd' : 'var(--color-neutral-300)', boxShadow: on ? 'inset 0 0 0 1px #78b7b3' : 'none' });
@@ -216,18 +216,10 @@ export default function TryoutsApp({ data }) {
                 <span style={{ fontSize: '14px', color: 'var(--color-neutral-400)' }}>The {R ? `${R.label} ` : ''}Academy staff will reply within 5 days.</span>
               </div>
             ) : (
-              <form onSubmit={invite.onSubmit} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: '10px', alignContent: 'start' }}>
-                <Field label="Player first name"><input className="ua-input" name="playerFirst" required autoComplete="off" style={{ minHeight: '44px' }} /></Field>
-                <Field label="Player last name"><input className="ua-input" name="playerLast" required autoComplete="off" style={{ minHeight: '44px' }} /></Field>
-                <Field label="Age group"><select className="ua-input" name="birthYear" required style={{ minHeight: '44px' }}>{P.academy.ageGroups.map((y) => <option key={y}>{y}</option>)}</select></Field>
-                <Field label="Position(s)"><input className="ua-input" name="position" placeholder="e.g. Center back, right wing" style={{ minHeight: '44px' }} /></Field>
-                <Field label="Current club" style={{ gridColumn: '1 / -1' }}><input className="ua-input" name="club" required placeholder="Club and team" style={{ minHeight: '44px' }} /></Field>
-                <Field label="Parent first name"><input className="ua-input" name="parentFirst" required autoComplete="given-name" style={{ minHeight: '44px' }} /></Field>
-                <Field label="Parent last name"><input className="ua-input" name="parentLast" required autoComplete="family-name" style={{ minHeight: '44px' }} /></Field>
-                <Field label="Parent email" style={{ gridColumn: '1 / -1' }}><input className="ua-input" name="email" required type="email" autoComplete="email" style={{ minHeight: '44px' }} /></Field>
-                {R ? null : <Field label="Region"><select className="ua-input" name="region" required style={{ minHeight: '44px' }}>{data.regions.map((r) => <option key={r.id} value={r.id}>{r.label} · {r.area}</option>)}</select></Field>}
-                <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', gap: '8px' }}><FormGuard error={invite.error} /></div>
-                <button type="submit" disabled={invite.busy} className="hv-t16" style={{ opacity: invite.busy ? 0.6 : 1, gridColumn: '1 / -1', cursor: 'pointer', minHeight: '48px', borderRadius: '8px', border: '1px solid #78b7b3', background: 'rgba(120,183,179,.08)', color: '#b5e1dd', font: '500 15px/1 var(--font-body)' }}>{invite.busy ? 'Sending…' : `Send to ${R ? `${R.label} ` : ''}Academy →`}</button>
+              <form onSubmit={invite.onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0 }}>
+                <TrialFields ageGroups={P.academy.ageGroups} h="44px" before={R ? null : <Field label="Region" need="req"><select className="ua-input" name="region" required style={{ minHeight: '44px' }}>{data.regions.map((r) => <option key={r.id} value={r.id}>{r.label} · {r.area}</option>)}</select></Field>} />
+                <FormGuard error={invite.error} />
+                <button type="submit" disabled={invite.busy} className="hv-t16" style={{ opacity: invite.busy ? 0.6 : 1, cursor: 'pointer', minHeight: '48px', borderRadius: '8px', border: '1px solid #78b7b3', background: 'rgba(120,183,179,.08)', color: '#b5e1dd', font: '500 15px/1 var(--font-body)' }}>{invite.busy ? 'Sending…' : `Send to ${R ? `${R.label} ` : ''}Academy →`}</button>
               </form>
             )}
           </section>

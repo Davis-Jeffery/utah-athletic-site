@@ -7,7 +7,7 @@ import { REGION_ORDER, NO_COACH_LIST } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
 import StaffBio from '../StaffBio.jsx';
 import { tryoutsFor, money, sessionsFor, sessionLabel, sessionAction, regDone, earlyText, priceOn, sessionPriceOn, lowestPrice, earlyNote, gameMonths, fmtDay } from '../../lib/schedule';
-import { Kicker, SectionHead, Field, SubmitButton, Sent, Headshot, GroupSchedules, FormGuard, useSubmit, ROW_RULE } from '../ui.jsx';
+import { Kicker, SectionHead, Field, TrialFields, SubmitButton, Sent, Headshot, GroupSchedules, FormGuard, useSubmit, ROW_RULE } from '../ui.jsx';
 
 const isExternal = (href) => /^https?:/.test(href);
 
@@ -421,18 +421,7 @@ function TrialForm({ p, rm }) {
   return (
     <form onSubmit={f.onSubmit} style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <span style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--color-neutral-300)' }}><span style={{ width: '7px', height: '7px', flex: 'none', borderRadius: '50%', background: '#78b7b3', boxShadow: '0 0 8px #78b7b3' }} />Player trial application · reviewed by the {rm.label} {p.name} staff</span>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '12px' }}>
-        <Field label="Player first name"><input className="ua-input" name="playerFirst" required autoComplete="off" /></Field>
-        <Field label="Player last name"><input className="ua-input" name="playerLast" required autoComplete="off" /></Field>
-        <Field label="Age group"><select className="ua-input" name="birthYear">{p.ageGroups.map((y) => <option key={y}>{y}</option>)}</select></Field>
-        <Field label="Parent first name"><input className="ua-input" name="parentFirst" required autoComplete="given-name" /></Field>
-        <Field label="Parent last name"><input className="ua-input" name="parentLast" required autoComplete="family-name" /></Field>
-        <Field label="Parent email"><input className="ua-input" name="email" required type="email" placeholder="you@email.com" autoComplete="email" /></Field>
-        <Field label="Parent phone"><input className="ua-input" name="phone" type="tel" placeholder="(801) 555-0123" autoComplete="tel" /></Field>
-        <Field label="Current club & team"><input className="ua-input" name="club" required placeholder="Club, team, league" /></Field>
-        <Field label="Position(s)"><input className="ua-input" name="position" placeholder="e.g. Center back, right wing" /></Field>
-      </div>
-      <Field label="Highlight video link"><input className="ua-input" name="video" type="url" placeholder="Optional · YouTube, Veo, Hudl" /></Field>
+      <TrialFields ageGroups={p.ageGroups} />
       <FormGuard error={f.error} />
       <SubmitButton busy={f.busy}>{f.busy ? 'Sending…' : 'Submit trial application'}</SubmitButton>
     </form>

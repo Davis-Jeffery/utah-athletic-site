@@ -5,7 +5,7 @@ import { CalendarBlank, MapPin, ArrowUpRight } from '@phosphor-icons/react';
 import { ORDER, REGION_ORDER, PYRAMID_POINTS as PTS, PYRAMID_LABELS, COLLAGE_TILES } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
 import { eventsWithStatus, isExternal, nextFor, EVENT_BADGE, EVENT_STATUS_LABEL } from '../../lib/schedule';
-import { ACC, Kicker, Rule, OutlineLink, Field, FormGuard, Sent, SubmitButton, useSubmit } from '../ui.jsx';
+import { ACC, Kicker, Rule, OutlineLink, FormGuard, Sent, SubmitButton, TrialFields, useSubmit } from '../ui.jsx';
 import SiteFooter from '../SiteFooter.jsx';
 
 const ptsAttr = (id) => PTS[id].slice(0, id === 'pro' ? 3 : 4).map((q) => q.join(',')).join(' ');
@@ -249,14 +249,8 @@ function TrialRequest({ data, region: start }) {
               {data.regions.map((r) => <button key={r.id} type="button" aria-pressed={region === r.id} onClick={() => setRegion(r.id)} style={pill(region === r.id)}>{r.label}</button>)}
             </div>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '12px' }}>
-            <Field label="Player name"><input className="ua-input" name="player" required placeholder="First and last" autoComplete="off" /></Field>
-            <Field label="Age group"><select key={program} className="ua-input" name="birthYear">{p.ageGroups.map((y) => <option key={y}>{y}</option>)}</select></Field>
-            <Field label="Parent name"><input className="ua-input" name="name" required autoComplete="name" /></Field>
-            <Field label="Parent email"><input className="ua-input" name="email" required type="email" placeholder="you@email.com" autoComplete="email" /></Field>
-            <Field label="Parent phone"><input className="ua-input" name="phone" type="tel" placeholder="Optional" autoComplete="tel" /></Field>
-            <Field label="Current club and team"><input className="ua-input" name="club" placeholder="Optional" /></Field>
-          </div>
+          <TrialFields ageGroups={p.ageGroups} ageKey={program} />
+          <hr style={{ width: '100%', margin: '4px 0', border: 0, borderTop: '1px solid var(--color-divider)' }} />
           <span style={{ fontSize: '12px', color: 'var(--color-neutral-400)' }}>Goes to: <span style={{ color: 'var(--color-accent-300)' }}>{lead ? `${lead.name}, ${lead.role}` : `${rm.label} ${p.name} staff`}</span></span>
           <FormGuard error={f.error} />
           <SubmitButton busy={f.busy}>{f.busy ? 'Sending…' : `Request a ${p.name} trial →`}</SubmitButton>
