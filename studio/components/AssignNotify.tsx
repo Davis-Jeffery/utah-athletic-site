@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useCurrentUser, useFormValue, type ReferenceInputProps } from 'sanity';
 import { Card, Stack, Text } from '@sanity/ui';
 
-const SITE_URL = (process.env.SANITY_STUDIO_SITE_URL || 'https://utah-athletic-site.vercel.app').replace(/\/$/, '');
+const SITE_URL = (process.env.SANITY_STUDIO_SITE_URL || 'https://utathletic.com').replace(/\/$/, '');
 type Note = { tone: 'default' | 'positive' | 'caution' | 'critical'; text: string };
 
 export function AssignNotify(props: ReferenceInputProps) {

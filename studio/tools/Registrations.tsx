@@ -15,7 +15,7 @@ import {
 } from '../shared/registrants';
 
 // The website that sends the emails. Change when the site moves to its own domain.
-const SITE_URL = (process.env.SANITY_STUDIO_SITE_URL || 'https://utah-athletic-site.vercel.app').replace(/\/$/, '');
+const SITE_URL = (process.env.SANITY_STUDIO_SITE_URL || 'https://utathletic.com').replace(/\/$/, '');
 // Paid means enrolled (paid, or partly refunded and still in the program); Removed includes refunded in full (stateOf).
 const PAYMENT = [{ value: 'paid', label: 'Enrolled (paid)' }, { value: 'pending', label: 'Checkout started' }, { value: 'removed', label: 'Removed' }];
 const stateLabel = (r: Registrant) => PAYMENT.find((p) => p.value === stateOf(r))?.label.replace(/ \(.*\)/, '') ?? r.payment ?? '';
