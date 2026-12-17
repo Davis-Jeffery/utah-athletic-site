@@ -42,12 +42,10 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
   // Programs with nothing to sign up for: ticked to start on the Get notified sign-up.
   // Every program with nothing posted, wherever it runs (Academy is named even on a West visit).
   const waiting = ORDER.filter((id) => P[id] && !cards.some((c) => c.id === id));
-  const andList = (xs) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs.at(-1)}`);
-  const waitingTryouts = waiting.filter((id) => P[id].kind === 'tryout').map((id) => P[id].name);
   // The mailing list sign-up: beside the trial form under the session cards, else under all the cards.
   const signup = (
     <NotifySignup key={`${region ? region.id : 'all'}-${waiting.join()}`} programs={ORDER.filter((id) => P[id]).map((id) => ({ id, name: P[id].name }))} checked={waiting} regions={data.regions} region={region ? region.id : null}
-            compact={noTryouts} heading={waitingTryouts.length ? `Get notified when ${andList(waitingTryouts)} tryouts are posted.` : undefined} note={data.home.tryouts.notifyNote} />
+            compact={noTryouts} heading={data.home.tryouts.notifyHeading} note={data.home.tryouts.notifyNote} />
   );
   const { home, pro } = data;
   // Sections the editor hid (Home page > Hide sections).

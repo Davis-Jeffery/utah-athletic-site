@@ -44,6 +44,7 @@ export const HOME_FIELDS = [
   section('homeTryouts', 'Play for us', undefined, [
     str('kicker', 'Small heading', { required: true, description: 'The region name is added after it, e.g. "Near you · North region".' }),
     ...headingPair(),
+    str('notifyHeading', 'Get notified heading', { description: 'The mailing list sign-up\'s heading, here and in the Tryouts page\'s Get notified pop-up, e.g. "Get notified when 2027 tryouts are posted." Empty: "Get notified when new dates are posted."' }),
     str('notifyNote', 'When dates are coming', { description: 'On the "Get notified" card for programs with nothing posted yet, e.g. "New dates coming Spring 2027." Empty: no line.' }),
   ], 'The cards come from tryout sessions and Recreation and Futures sessions. Academy and Club link to tryouts; Recreation and Futures link to registration. Programs with nothing posted get a Get notified card.'),
   section('homeEvents', 'Tournaments', undefined, [
