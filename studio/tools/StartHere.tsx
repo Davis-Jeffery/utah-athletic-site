@@ -5,6 +5,7 @@ import { useClient, useCurrentUser, useWorkspace } from 'sanity';
 import { IntentLink } from 'sanity/router';
 import { Badge, Box, Card, Flex, Heading, Stack, Text } from '@sanity/ui';
 import { ENROLLED_GROQ } from '../shared/enrollment';
+import { IMAGE_SIZES, type ImageSize } from '../shared/imageSizes';
 
 type Counts = { messages: number; paid: number };
 
@@ -48,6 +49,8 @@ export function StartHere() {
           <Tile href={at('structure/staff')} title="Staff" note="Names, titles, emails and headshots" />
           <Tile intent={{ intent: 'edit', params: { id: 'siteSettings', type: 'siteSettings' } }} title="Site settings" note="Main email, header button, social links" />
         </Section>
+
+        <ImageSizes />
       </Stack>
     </Box>
   );
@@ -81,4 +84,42 @@ function Tile({ title, note, href, intent, badge, tone = 'default' }: {
   return intent
     ? <IntentLink intent={intent.intent} params={intent.params} style={style}>{body}</IntentLink>
     : <a href={href} style={style}>{body}</a>;
+}
+
+/** Best image sizes for each place on the site (studio/shared/imageSizes.ts), for preparing photos ahead of time. */
+function ImageSizes() {
+  const rows = Object.values(IMAGE_SIZES) as ImageSize[];
+  const cell = { padding: '8px 10px', borderTop: '1px solid var(--card-border-color)', verticalAlign: 'top' } as const;
+  return (
+    <Stack gap={3}>
+      <Text size={1} weight="semibold" muted style={{ textTransform: 'uppercase', letterSpacing: '.08em' }}>Image sizes</Text>
+      <Card padding={4} radius={3} border>
+        <details>
+          <summary style={{ cursor: 'pointer' }}><Text as="span" weight="semibold">Best size for each place on the website</Text></summary>
+          <Stack gap={4} marginTop={4}>
+            <Text size={1} muted>
+              Bigger is always fine: the site resizes and compresses every image. Use JPG for photos, and PNG or SVG with a transparent
+              background for logos. After uploading, click the image and set the hotspot on the subject, so crops on phones keep it in view.
+              Each image field shows its size too, and warns if an upload is too small.
+            </Text>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 13 }}>
+                <thead><tr>{['Where', 'Best size (px)', 'Shape', 'Tip'].map((h) => <th key={h} style={{ ...cell, borderTop: 0, textAlign: 'left', fontWeight: 600 }}>{h}</th>)}</tr></thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.where}>
+                      <td style={cell}>{r.where}</td>
+                      <td style={{ ...cell, whiteSpace: 'nowrap' }}>{r.best[0]} × {r.best[1]}</td>
+                      <td style={cell}>{r.logo ? 'Logo: PNG or SVG' : r.shape === 'any' ? 'Any' : r.shape[0].toUpperCase() + r.shape.slice(1)}</td>
+                      <td style={{ ...cell, color: 'var(--card-muted-fg-color)' }}>{r.tip}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Stack>
+        </details>
+      </Card>
+    </Stack>
+  );
 }

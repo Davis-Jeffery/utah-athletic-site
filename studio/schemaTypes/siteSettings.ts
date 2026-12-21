@@ -4,7 +4,7 @@
 // page document (schemaTypes/pages.ts), under Website pages in the sidebar.
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { CogIcon } from '@sanity/icons/Cog';
-import { link, photo, str } from './helpers';
+import { link, photo, sizedDescription, sizeRule, str } from './helpers';
 
 // An ID field with a format check. A warning, not an error, so a new ID format never blocks publishing.
 const idField = (name: string, title: string, pattern: RegExp, example: string, where: string) =>
@@ -32,12 +32,12 @@ export const siteSettings = defineType({
       of: [defineArrayMember({ type: 'object', name: 'socialLink', fields: [str('label', 'Network', { required: true }), link('href', 'Link', { required: true })], preview: { select: { title: 'label', subtitle: 'href' } } })],
     }),
     defineField({
-      name: 'logo', title: 'Logo', type: 'image', group: 'brand',
-      description: 'The logo in the header of every page and at the top of every email. Use the light version (it sits on the dark header), with a transparent background: PNG or SVG, at least 400 pixels wide. Empty keeps the current logo.',
+      name: 'logo', title: 'Logo', type: 'image', group: 'brand', validation: sizeRule('siteLogo'),
+      description: sizedDescription('siteLogo', 'The logo in the header of every page and at the top of every email. It sits on the dark header. Empty keeps the current logo.'),
     }),
     defineField({
-      name: 'favicon', title: 'Browser and home-screen icon (favicon)', type: 'image', group: 'brand', options: { hotspot: true },
-      description: 'The small icon in browser tabs and on phone home screens. Upload a square image, at least 512 x 512 pixels, with a solid background (iPhones show transparent areas as black). Empty keeps the current icon.',
+      name: 'favicon', title: 'Browser and home-screen icon (favicon)', type: 'image', group: 'brand', options: { hotspot: true }, validation: sizeRule('favicon'),
+      description: sizedDescription('favicon', 'The small icon in browser tabs and on phone home screens. Empty keeps the current icon.'),
     }),
     // Marketing: tracking IDs. Each tool loads only once its ID is set; publishing rebuilds the site.
     defineField({
@@ -61,7 +61,7 @@ export const siteSettings = defineType({
         idField('gtm', 'Google Tag Manager ID (optional)', /^GTM-[A-Z0-9]{4,}$/, 'GTM-ABC1234', 'Only if an agency manages your tags in Tag Manager. The site also sends its actions to Tag Manager as events (ua_purchase, ua_lead_trial, ua_lead_interest, ua_contact, ua_ollie).'),
       ],
     }),
-    photo('shareImage', 'Default share image', { group: 'general', description: 'Shown when a page without its own share image is shared (texts, Facebook, iMessage). Landscape; cropped to 1200 x 630 around the hotspot. Until it\'s set, a club photo from the home collage is used.' }),
+    photo('shareImage', 'Default share image', { size: 'share', group: 'general', description: 'Shown when a page without its own share image is shared (texts, Facebook, iMessage). Until it\'s set, a club photo from the home collage is used.' }),
   ],
   preview: { prepare: () => ({ title: 'Site settings' }) },
 });

@@ -9,7 +9,7 @@ import { StarIcon } from '@sanity/icons/Star';
 import { EnvelopeIcon } from '@sanity/icons/Envelope';
 import { SunIcon } from '@sanity/icons/Sun';
 import { people } from './program';
-import { headingPair, hideSections, pageLayout, link, photo, placeholderNote, section, seo, str, txt } from './helpers';
+import { headingPair, hideSections, pageLayout, link, photo, placeholderNote, section, seo, sizedDescription, sizeRule, str, txt } from './helpers';
 
 // ---------- Home page, in the order sections appear on the page ----------
 export const HOME_FIELDS = [
@@ -23,8 +23,8 @@ export const HOME_FIELDS = [
   ]),
   defineField({
     name: 'collage', title: 'Hero collage photos', type: 'array',
-    description: 'Club photos for the home page collage. Drag to reorder. At least 11.',
-    of: [defineArrayMember({ type: 'image', options: { hotspot: true } })],
+    description: sizedDescription('collage', 'Club photos for the home page collage. Drag to reorder. At least 11.'),
+    of: [defineArrayMember({ type: 'image', options: { hotspot: true }, validation: sizeRule('collage') })],
     options: { layout: 'grid' },
     validation: (r) => r.required().min(11),
   }),
@@ -68,7 +68,7 @@ export const HOME_FIELDS = [
           str('tag', 'Tag', { required: true, description: 'e.g. "Today" or "In development".' }),
           defineField({ name: 'look', title: 'Style', type: 'string', options: { list: [{ title: 'Solid (exists today)', value: 'today' }, { title: 'Dashed (in development)', value: 'development' }], layout: 'radio', direction: 'horizontal' }, validation: (r) => r.required() }),
           defineField({ name: 'useClubLogo', title: 'Use the Utah Athletic logo', type: 'boolean', initialValue: false }),
-          photo('crest', 'Crest', { description: 'Optional. Shown in the circle.', hidden: ({ parent }: any) => parent?.useClubLogo }),
+          photo('crest', 'Crest', { size: 'crest', description: 'Optional. Shown in the circle.', hidden: ({ parent }: any) => parent?.useClubLogo }),
           str('crestLabel', 'Text in the empty circle', { description: 'Shown until a crest is uploaded, e.g. "RC Vichy crest". Leave empty for a blank circle.', hidden: ({ parent }: any) => parent?.useClubLogo || parent?.crest }),
         ],
         preview: { select: { title: 'name', subtitle: 'tag', media: 'crest' } },
@@ -83,7 +83,7 @@ export const HOME_FIELDS = [
     name: 'videos', title: 'Inside Utah Athletic videos', type: 'array',
     of: [defineArrayMember({
       type: 'object', name: 'video',
-      fields: [str('title', 'Title', { required: true }), str('len', 'Length', { required: true, description: 'e.g. "05:56".' }), photo('thumbnail', 'Thumbnail', { required: true }), link('url', 'YouTube link', { required: true })],
+      fields: [str('title', 'Title', { required: true }), str('len', 'Length', { required: true, description: 'e.g. "05:56".' }), photo('thumbnail', 'Thumbnail', { size: 'video', required: true }), link('url', 'YouTube link', { required: true })],
       preview: { select: { title: 'title', subtitle: 'len', media: 'thumbnail' } },
     })],
   }),
@@ -138,7 +138,7 @@ export const EVENTS_FIELDS = [
     name: 'eventReel', title: 'Highlight reel', type: 'array',
     of: [defineArrayMember({
       type: 'object', name: 'reelItem',
-      fields: [photo('photo', 'Photo', { required: true }), str('event', 'Event', { required: true }), str('caption', 'Caption', { required: true })],
+      fields: [photo('photo', 'Photo', { size: 'reel', required: true }), str('event', 'Event', { required: true }), str('caption', 'Caption', { required: true })],
       preview: { select: { title: 'event', subtitle: 'caption', media: 'photo' } },
     })],
   }),
