@@ -5,7 +5,7 @@
 // Complete) is worked out from each session's dates on the visitor's day (src/lib/schedule.ts).
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { StarIcon } from '@sanity/icons/Star';
-import { headingPair, link, pageLayout, photo, seo, str, txt } from './helpers';
+import { headingPair, link, pageLayout, photo, seo, sizedDescription, sizeRule, str, txt } from './helpers';
 import { people } from './program';
 
 const hex = (name: string, title: string, o: { optional?: boolean; description?: string } = {}) =>
@@ -35,7 +35,7 @@ const session = defineArrayMember({
   ],
   fields: [
     str('label', 'Name', { description: 'Optional, e.g. "2026" or "5v5 Series". Leave empty to use the year.' }),
-    photo('logo', 'Logo', { description: 'Optional. Shown on this session\'s card on the event page, e.g. a series or anniversary logo. Empty uses the event\'s logo. A transparent PNG or SVG works best.' }),
+    photo('logo', 'Logo', { size: 'sessionLogo', description: 'Optional. Shown on this session\'s card on the event page, e.g. a series or anniversary logo. Empty uses the event\'s logo.' }),
     defineField({ name: 'start', title: 'Starts', type: 'date', fieldset: 'dates', validation: (r) => r.required() }),
     defineField({ name: 'end', title: 'Ends', type: 'date', fieldset: 'dates', validation: (r) => r.required().min(r.valueOfField('start')) }),
     defineField({ name: 'regOpen', title: 'Opens', type: 'date', fieldset: 'reg', validation: (r) => r.required() }),
@@ -137,10 +137,10 @@ export const event = defineType({
     defineField({
       name: 'hero', title: 'Top of the page', type: 'object', group: 'page', options: { collapsible: true },
       fields: [
-        photo('logo', 'Page logo', { description: 'Shown large at the top, the first thing visitors see. Use a PNG or SVG with a transparent background, trimmed close to the logo. Empty uses the card logo.' }),
+        photo('logo', 'Page logo', { size: 'eventPageLogo', description: 'Shown large at the top, the first thing visitors see. Empty uses the card logo.' }),
         ...headingPair(),
         txt('intro', 'Intro', { rows: 2 }),
-        photo('photo', 'Background photo', { description: 'Behind the heading. Also the video\'s first frame while it loads.' }),
+        photo('photo', 'Background photo', { size: 'hero', description: 'Behind the heading. Also the video\'s first frame while it loads.' }),
         defineField({
           name: 'video', title: 'Background video', type: 'file', options: { accept: 'video/mp4,video/webm' },
           description: 'Optional. A short, silent loop (MP4, under about 15 MB) that plays behind the heading. Phones that save data show the photo instead.',
@@ -163,7 +163,7 @@ export const event = defineType({
       fields: [
         str('heading', 'Heading', { description: 'e.g. "New formats. Higher stakes."' }),
         txt('body', 'Text', { rows: 4 }),
-        photo('photo', 'Photo', { description: 'Optional. Shown to the right of the text. Also the video\'s first frame while it loads.' }),
+        photo('photo', 'Photo', { size: 'eventAbout', description: 'Optional. Shown to the right of the text. Also the video\'s first frame while it loads.' }),
         defineField({
           name: 'video', title: 'Video', type: 'file', options: { accept: 'video/mp4,video/webm' },
           description: 'Optional, instead of the photo: a short, silent loop (MP4, under about 15 MB). For a video with sound, use the Video section.',
@@ -183,9 +183,9 @@ export const event = defineType({
       fields: [
         str('heading', 'Heading', { description: 'e.g. "Last year\'s best moments".' }),
         defineField({
-          name: 'photos', title: 'Photos', type: 'array',
+          name: 'photos', title: 'Photos', type: 'array', description: sizedDescription('reel'),
           of: [defineArrayMember({
-            type: 'image', options: { hotspot: true },
+            type: 'image', options: { hotspot: true }, validation: sizeRule('reel'),
             fields: [str('caption', 'Caption'), defineField({ name: 'alt', title: 'Describe the photo', type: 'string' })],
           })],
           options: { layout: 'grid' },
@@ -201,7 +201,7 @@ export const event = defineType({
           name: 'list', title: 'Sponsors', type: 'array',
           of: [defineArrayMember({
             type: 'object', name: 'sponsor',
-            fields: [str('name', 'Name', { required: true }), photo('logo', 'Logo', { description: 'A logo on a transparent or dark background works best.' }), link('url', 'Website')],
+            fields: [str('name', 'Name', { required: true }), photo('logo', 'Logo', { size: 'sponsor' }), link('url', 'Website')],
             preview: { select: { title: 'name', media: 'logo' } },
           })],
         }),
@@ -244,7 +244,7 @@ export const event = defineType({
       description: 'Not shown on the site. When someone picks this event on the contact form, these people get the message by email. Leave empty to send it to the main contact email. Pick people from Staff.',
     }),
 
-    photo('logo', 'Logo', { group: 'look', description: 'Fills the top of the event card, edge to edge. Use a wide image (about 16 by 10); set the hotspot to keep the logo centered.' }),
+    photo('logo', 'Logo', { size: 'eventCard', group: 'look', description: 'Set the hotspot to keep the logo centered.' }),
     defineField({
       name: 'brand', title: 'Colors', type: 'object', group: 'look', options: { columns: 2 },
       description: 'Used on the event card and, for hosted events, throughout its page.',

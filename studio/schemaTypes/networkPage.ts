@@ -70,7 +70,7 @@ export const networkPage = defineType({
       str('heading', 'Heading', { required: true }),
       str('name', 'Club name', { required: true, description: 'Next to the crest.' }),
       str('location', 'Location', { required: true }),
-      photo('crest', 'Crest', { description: 'Optional. A dashed circle shows until one is uploaded.' }),
+      photo('crest', 'Crest', { size: 'crest', description: 'Optional. A dashed circle shows until one is uploaded.' }),
       defineField({
         name: 'facts', title: 'Facts', type: 'array', description: 'The small grid, e.g. City, Status, League.',
         of: [defineArrayMember({
@@ -85,7 +85,7 @@ export const networkPage = defineType({
       }),
       txt('description', 'Description', { required: true, rows: 3 }),
       placeholderNote(),
-      photo('photo', 'Photo', { description: 'Optional. A striped box shows until one is uploaded.' }),
+      photo('photo', 'Photo', { size: 'networkPhoto', description: 'Optional. A striped box shows until one is uploaded.' }),
     ]),
 
     section('affiliate', 'Become an affiliate', 'affiliate', [

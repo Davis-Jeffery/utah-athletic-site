@@ -55,7 +55,7 @@ export const adultLeague = defineType({
       name: 'leagues', title: 'Where we play', type: 'array', group: 'overview',
       of: [defineArrayMember({
         type: 'object', name: 'league',
-        fields: [str('name', 'Name', { required: true }), str('level', 'Level', { required: true }), txt('d', 'Description', { required: true, rows: 2 }), photo('logo', 'Logo')],
+        fields: [str('name', 'Name', { required: true }), str('level', 'Level', { required: true }), txt('d', 'Description', { required: true, rows: 2 }), photo('logo', 'Logo', { size: 'league' })],
         preview: { select: { title: 'name', subtitle: 'level', media: 'logo' } },
       })],
     }),
@@ -98,9 +98,9 @@ export const adultLeague = defineType({
     }),
 
     // Photos (optional: club photos from the home collage stand in until these are set)
-    photo('img', 'Hero photo', { group: 'photos', description: 'Optional. Wide photo at the top of the page.' }),
-    photo('who', 'Who it\'s for photo', { group: 'photos' }),
-    photo('cta', 'Join banner photo', { group: 'photos' }),
+    photo('img', 'Hero photo', { size: 'hero', group: 'photos', description: 'Optional. Wide photo at the top of the page.' }),
+    photo('who', 'Who it\'s for photo', { size: 'section', group: 'photos' }),
+    photo('cta', 'Join banner photo', { size: 'section', group: 'photos' }),
   ],
   preview: { select: { title: 'name', subtitle: 'homeLine' } },
 });

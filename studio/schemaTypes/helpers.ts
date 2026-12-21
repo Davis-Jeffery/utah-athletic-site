@@ -3,6 +3,7 @@
 import { defineField, type ImageRule, type StringRule, type TextRule, type UrlRule } from 'sanity';
 import { SECTIONS, type PageKind } from '../shared/sections';
 import { SectionLayoutInput } from '../components/SectionLayoutInput';
+import { sizeLine, sizeWarning, type ImageSizeKey } from '../shared/imageSizes';
 
 type Opts = { description?: string; required?: boolean; group?: string; fieldset?: string; hidden?: any; readOnly?: boolean; rows?: number };
 
@@ -33,12 +34,18 @@ export const link = (name: string, title: string, o: Opts = {}) =>
     ],
   });
 
-/** Photo with hotspot, so crops keep the important part of the picture at every size. */
-export const photo = (name: string, title: string, o: Opts = {}) =>
+/** An image field's best size (studio/shared/imageSizes.ts) before its own description. */
+export const sizedDescription = (size: ImageSizeKey, description?: string) => [sizeLine(size), description].filter(Boolean).join(' ');
+/** Warns, without blocking publishing, when an upload is too small or the wrong shape for where it shows. */
+export const sizeRule = (size: ImageSizeKey) => (r: ImageRule) => r.custom((v) => sizeWarning(size, v as any)).warning();
+
+/** Photo with hotspot, so crops keep the important part of the picture at every size. `size` says
+ *  where it shows (studio/shared/imageSizes.ts): the best size goes in the description and smaller uploads get a warning. */
+export const photo = (name: string, title: string, o: Opts & { size: ImageSizeKey }) =>
   defineField({
-    name, title, type: 'image', options: { hotspot: true }, description: o.description, group: o.group, fieldset: o.fieldset,
+    name, title, type: 'image', options: { hotspot: true }, description: sizedDescription(o.size, o.description), group: o.group, fieldset: o.fieldset, hidden: o.hidden,
     fields: [defineField({ name: 'alt', title: 'Describe the photo', type: 'string', description: 'For screen readers, e.g. "U12 girls celebrating a goal".' })],
-    validation: (r: ImageRule) => (o.required ? r.required() : r),
+    validation: (r: ImageRule) => [o.required ? r.required() : r, sizeRule(o.size)(r)],
   });
 
 /**
@@ -100,7 +107,7 @@ export const seo = (name = 'seo', group?: string, title = 'Search and sharing') 
     fields: [
       str('title', 'Page title', { description: 'About 50 to 60 characters, e.g. "Elite Youth Soccer Academy in Utah". " | Utah Athletic" is added for you.' }),
       txt('description', 'Description', { rows: 2, description: 'The line under the title in Google, about 140 to 160 characters.' }),
-      photo('image', 'Share image', { description: 'Shown when the page is shared. Landscape works best; it\'s cropped to 1200 x 630 around the hotspot.' }),
+      photo('image', 'Share image', { size: 'share', description: 'Shown when the page is shared.' }),
     ],
   });
 

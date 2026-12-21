@@ -225,7 +225,7 @@ export const program = defineType({
         fields: [
           str('name', 'Name', { required: true }), str('level', 'Level', { required: true }), txt('d', 'Description', { required: true, rows: 2 }),
           link('url', 'League website', { description: 'Optional. The box links here.' }),
-          photo('logo', 'Logo'),
+          photo('logo', 'Logo', { size: 'league' }),
           defineField({ name: 'lw', title: 'Logo width (px)', type: 'number' }),
           defineField({ name: 'lh', title: 'Logo height (px)', type: 'number' }),
         ],
@@ -234,13 +234,13 @@ export const program = defineType({
     }),
 
     // Photos
-    photo('img', 'Hero photo', { required: true, group: 'photos', description: 'Full-width photo at the top of the program page. Use a wide, high-quality shot.' }),
+    photo('img', 'Hero photo', { size: 'hero', required: true, group: 'photos', description: 'Full-width photo at the top of the program page.' }),
     defineField({
       name: 'photos', title: 'Section photos', type: 'object', group: 'photos',
       fields: [
-        photo('who', 'Who it\'s for', { required: true }),
-        photo('core', 'Core section', { required: true }),
-        photo('cta', 'Join section', { required: true }),
+        photo('who', 'Who it\'s for', { size: 'section', required: true }),
+        photo('core', 'Core section', { size: 'section', required: true }),
+        photo('cta', 'Join section', { size: 'section', required: true }),
       ],
     }),
 
@@ -313,7 +313,7 @@ export const program = defineType({
           name: k, title: t, type: 'object', options: { collapsible: true, collapsed: false },
           fields: [
             txt('summary', 'Summary', { required: true, rows: 2, description: 'Shown in the list and at the top of the pop-up.' }),
-            photo('photo', 'Photo', { required: true, description: 'Shown in the pop-up.' }),
+            photo('photo', 'Photo', { size: 'pillar', required: true, description: 'Shown in the pop-up.' }),
             str('tag', 'Label (optional)', { description: 'Small label next to the name, e.g. "The foundation". Empty uses the shared label.' }),
             txt('deep', 'Detail (optional)', { rows: 4, description: 'The paragraph in the pop-up. Empty uses the shared detail.' }),
             defineField({ name: 'focus', title: 'Focus areas (optional)', type: 'array', of: [{ type: 'string' }], description: 'The list in the pop-up. Empty uses the shared focus areas.' }),
