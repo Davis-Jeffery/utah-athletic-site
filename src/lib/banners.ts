@@ -7,6 +7,7 @@
 // {fields} filled in; a countdown chip appears in the last week of an early bird or registration.
 import { eventStatus, fmtDate, fmtDay, fmtRange, money, priceOn, sessionStatus } from './schedule';
 import { countdown } from '../../studio/shared/seasonStatus';
+import { SPACE } from '../../studio/shared/tidy';
 
 export type Banner = SiteBanners[number];
 type SiteBanners = Awaited<ReturnType<typeof import('./content').loadSite>>['banners'];
@@ -25,7 +26,8 @@ export const regionOfPath = (path: string) => {
 };
 
 const fill = (text: string, v: Record<string, string | null | undefined>) =>
-  text.replace(/\{([a-z ]+)\}/gi, (m, k: string) => (k.toLowerCase() in v ? v[k.toLowerCase()] ?? '' : m)).replace(/\s+([,.:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  text.replace(/\{([a-z ]+)\}/gi, (m, k: string) => (k.toLowerCase() in v ? v[k.toLowerCase()] ?? '' : m)).replace(new RegExp(`${SPACE}+([,.:])`, 'g'), '$1').replace(new RegExp(`${SPACE}{2,}`, 'g'), ' ').replace(/^[^\S\uFEFF]+|[^\S\uFEFF]+$/g, '');
+// (SPACE and tidy leave the visual editor's invisible markers alone: studio/shared/tidy.ts.)
 
 /** What a banner says today, or null when it isn't showing today. */
 export function resolveBanner(b: Banner, today: string): Shown | null {

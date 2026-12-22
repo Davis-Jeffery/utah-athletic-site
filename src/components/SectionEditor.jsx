@@ -30,6 +30,7 @@ export default function SectionEditor({ reload }) {
   const [block, setBlock] = useState(null);
   const [menu, setMenu] = useState(null);
   const [note, setNote] = useState('');
+  const [photo, setPhoto] = useState(null);
   const pointer = useRef({ x: -1, y: -1 });
   const layer = useRef(null);
 
@@ -45,6 +46,9 @@ export default function SectionEditor({ reload }) {
     });
     setSlot(best ? { ctx: ctxOf(best.el), after: best.el.getAttribute('data-ua-after') || null, before: best.el.getAttribute('data-ua-before') || null, rect: best.rect } : null);
     const hit = document.elementsFromPoint(x, y).map((n) => n.closest?.('[data-ua-block]')).find(Boolean);
+    // A marked photo under the pointer (VisualEditingOverlay.jsx): label it, and clicking opens its field.
+    const img = document.elementsFromPoint(x, y).find((n) => n.hasAttribute?.('data-ua-img'));
+    setPhoto(img ? { kind: img.getAttribute('data-ua-img'), rect: img.getBoundingClientRect() } : null);
     setBlock(hit ? { el: hit, ctx: ctxOf(hit), key: hit.getAttribute('data-ua-block'), prev: hit.getAttribute('data-ua-prev') || null, next: hit.getAttribute('data-ua-next') || null, rect: hit.getBoundingClientRect() } : null);
   }, []);
 
@@ -137,6 +141,11 @@ export default function SectionEditor({ reload }) {
         <div style={{ position: 'absolute', left: slot.rect.left, width: slot.rect.width, top: slot.rect.top - 16, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <span style={{ position: 'absolute', left: 16, right: 16, top: 15, borderTop: `2px dashed ${YELLOW}`, opacity: 0.8 }} />
           <button type="button" style={{ ...btn, position: 'relative', background: YELLOW, color: '#111318' }} onClick={() => setMenu(slot)}>+ Add section here</button>
+        </div>
+      ) : null}
+      {photo && !menu && !slot ? (
+        <div style={{ position: 'absolute', top: Math.max(8, photo.rect.top + 10), left: Math.max(8, photo.rect.left + 10), padding: '6px 10px', borderRadius: 8, background: YELLOW, color: '#111318', font: '600 12px/1.3 system-ui, sans-serif', boxShadow: '0 4px 14px rgba(0,0,0,.4)', maxWidth: 260 }}>
+          {photo.kind === 'background' ? 'Change background image: click the photo, not the text' : 'Change image: click the photo'}
         </div>
       ) : null}
       {block && !menu ? (

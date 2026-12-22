@@ -5,7 +5,34 @@ import { useEffect, useRef } from 'react';
 import { enableVisualEditing } from '@sanity/visual-editing';
 import SectionEditor from './SectionEditor.jsx';
 
-export default function VisualEditingOverlay() {
+/**
+ * Marks every Sanity photo on the page with the field it came from (`images`: photo address to its
+ * data-sanity value, from src/lib/sanity.ts), so hovering it outlines it and a click opens that image field
+ * in the Studio. A photo laid behind other things (a hero background under its shading and text) marks the
+ * box around it instead, unless that box already opens something else (an added section).
+ */
+function markImages(images) {
+  const mark = (el, ve, kind) => {
+    if (el.getAttribute('data-sanity') === ve) return;
+    el.setAttribute('data-sanity', ve);
+    el.setAttribute('data-ua-img', kind);
+  };
+  document.querySelectorAll('img').forEach((img) => {
+    const ve = images[img.getAttribute('src')];
+    if (!ve) return;
+    const parent = img.parentElement;
+    const behind = getComputedStyle(img).position === 'absolute' && parent && parent.children.length > 1;
+    if (behind && !(parent.hasAttribute('data-sanity') && !parent.hasAttribute('data-ua-img'))) mark(parent, ve, 'background');
+    else mark(img, ve, 'photo');
+  });
+  // Photos set as CSS backgrounds (the home page collage).
+  document.querySelectorAll('[style*="cdn.sanity.io"]').forEach((el) => {
+    const url = (el.getAttribute('style').match(/url\(["']?([^"')]+)/) || [])[1];
+    if (url && images[url.replaceAll('&amp;', '&')]) mark(el, images[url.replaceAll('&amp;', '&')], 'background');
+  });
+}
+
+export default function VisualEditingOverlay({ images = {} }) {
   // The page reload after an edit, shared with the on-page section controls (SectionEditor.jsx).
   const reloadRef = useRef(() => {});
   useEffect(() => {
@@ -48,6 +75,12 @@ export default function VisualEditingOverlay() {
     };
 
     reloadRef.current = reload;
+    // Mark photos now and whenever the page changes (a program opening, a region tab).
+    markImages(images);
+    let pending = 0;
+    const mo = new MutationObserver(() => { clearTimeout(pending); pending = setTimeout(() => markImages(images), 200); });
+    mo.observe(document.body, { childList: true, subtree: true });
+
     const disable = enableVisualEditing({
       history: {
         subscribe: (navigate) => {
@@ -68,7 +101,7 @@ export default function VisualEditingOverlay() {
         return new Promise(() => {});
       },
     });
-    return () => { clearTimeout(timer); disable(); };
+    return () => { clearTimeout(timer); clearTimeout(pending); mo.disconnect(); disable(); };
   }, []);
   return <SectionEditor reload={(delay) => reloadRef.current(delay)} />;
 }

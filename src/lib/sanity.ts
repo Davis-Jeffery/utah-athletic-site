@@ -9,6 +9,8 @@ import { createImageUrlBuilder } from '@sanity/image-url';
 import { z } from 'astro/zod';
 import { readFile } from 'node:fs/promises';
 import { PREVIEW, STUDIO_URL } from './preview';
+import { resolveEditInfo, type ContentSourceMap } from '@sanity/client/csm';
+import { createDataAttribute } from '@sanity/visual-editing/create-data-attribute';
 
 // SANITY_READ_TOKEN (a Viewer token) is required: Sanity hides documents whose id contains a
 // dot (program.academy, region.north, ...) from anonymous reads, so without it the build sees
@@ -26,14 +28,28 @@ const config = {
   useCdn: false, // builds always read the latest published content
 };
 // Preview site (src/lib/preview.ts): drafts, with invisible markers on visible text so the Studio's
-// visual editor can open the field behind it. Only text with a space in it is marked (headings,
-// paragraphs, names): statuses, keys, links, dates, times and colors never have one, and the site
-// compares, parses or validates those, which the markers would break.
+// visual editor can open the field behind it. Every text is marked except what the site uses as a code
+// or parses: fields that pick a choice or name a program, region, page or tracking ID (CODE_FIELDS, also
+// the layout and hide lists and the map pins), and values that are numbers, dates or times, colors,
+// emails or links. The markers would break those comparisons, lookups and links.
+const CODE_FIELDS = new Set([
+  'key', 'kind', 'status', 'gender', 'icon', 'look', 'page', 'photoSide', 'program', 'region', 'side', 'tone', 'unit',
+  'enrollment', 'shape', 'town', 'serves', 'devShowOn', 'requiredFor', 'pages', 'regions', 'mapHubs', 'marketing',
+  'labels', 'registerHosts', 'pendingType', 'slug', 'email', 'mainEmail', 'formCopyEmail',
+]);
+const isCode = (seg: unknown) => typeof seg === 'string' && (CODE_FIELDS.has(seg) || /^(hide|order)|(Hide|Order)$/.test(seg));
 const stega = {
   enabled: true,
   studioUrl: STUDIO_URL,
-  filter: (p: { value: string; sourcePath: (string | number | object)[]; filterDefault: (p: never) => boolean }) =>
-    p.filterDefault(p as never) && /\s/.test(p.value.trim()) && !/^https?:|^mailto:|^tel:|^\//.test(p.value),
+  filter: (p: { value: string; sourcePath: (string | number | object)[]; filterDefault: (p: never) => boolean }) => {
+    // Sanity's own rules skip fields named `tag` and `format`; here they're visible text (pillar labels,
+    // network card tags, a tournament's format), so check them as an ordinary text field.
+    const last = p.sourcePath.at(-1);
+    const asText = last === 'tag' || last === 'format' ? { ...p, sourcePath: [...p.sourcePath.slice(0, -1), 'text'] } : p;
+    if (!p.filterDefault(asText as never) || p.sourcePath.some(isCode)) return false;
+    const v = p.value.trim();
+    return !!v && !/^[\d\s:.,\-–/+%$]*$/.test(v) && !/^#[0-9a-f]{3,8}$/i.test(v) && !v.includes('@') && !/^(https?:|mailto:|tel:|\/)/.test(v);
+  },
 };
 export const sanity = PREVIEW
   ? createClient({ ...config, perspective: 'drafts', stega })
@@ -51,7 +67,8 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 const webUrl = z.string().url().regex(/^(https?:\/\/|mailto:|tel:)/i, 'Use a link starting with https://');
 const siteHref = z.string().regex(/^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i, 'Use a link starting with https:// or /');
 const ref = z.object({ _ref: z.string() });
-export const image = z.object({ asset: ref, crop: z.any().optional(), hotspot: z.any().optional(), alt: z.string().optional() });
+// `_ve` (preview site only): where the image lives in the Studio, as a data-sanity value (stampImages).
+export const image = z.object({ asset: ref, crop: z.any().optional(), hotspot: z.any().optional(), alt: z.string().optional(), _ve: z.string().optional() });
 const keyedImage = image.extend({ _key: z.string() });
 // Program leadership, a region's leaders and a region's coaches: people picked from Staff, with
 // an optional title for that spot.
@@ -294,15 +311,36 @@ type Docs = { [K in keyof typeof SCHEMAS]: z.infer<(typeof SCHEMAS)[K]>[] };
 
 // ---------- fetch ----------
 
+/** Preview site only: marks every image object in the query result with `_ve`, the data-sanity value of
+ *  its field (found through the content source map), so the visual editor can open it when the photo is
+ *  clicked (content.ts collects them for VisualEditingOverlay.jsx). */
+function stampImages(node: unknown, csm: ContentSourceMap, path: (string | number)[] = []): void {
+  if (Array.isArray(node)) return node.forEach((x, i) => stampImages(x, csm, [...path, i]));
+  if (!node || typeof node !== 'object') return;
+  const o = node as Record<string, unknown> & { asset?: { _ref?: unknown } };
+  if (typeof o.asset?._ref === 'string' && o.asset._ref.startsWith('image-')) {
+    const info = resolveEditInfo({ studioUrl: STUDIO_URL, resultSourceMap: csm, resultPath: [...path, 'asset', '_ref'] });
+    if (info && Array.isArray(info.path)) o._ve = createDataAttribute({ id: info.id, type: info.type, path: info.path.slice(0, -2) as never, baseUrl: STUDIO_URL }).toString();
+  }
+  for (const [k, v] of Object.entries(o)) if (k !== 'asset') stampImages(v, csm, [...path, k]);
+}
+
 /** Preview site only: drafts that couldn't be shown yet, and why (shown at the top of the preview). */
 export const previewProblems: string[] = [];
 
 export async function fetchContent(): Promise<Docs> {
   const types = Object.keys(SCHEMAS);
   const fixture = process.env.SANITY_FIXTURE;
-  const raw: ({ _id: string; _type: string } & Record<string, unknown>)[] = fixture
-    ? JSON.parse(await readFile(fixture, 'utf8'))
-    : await sanity.fetch('*[_type in $types && !(_id in path("drafts.**"))]', { types: [...types, ...PAGE_TYPES] });
+  type Raw = ({ _id: string; _type: string } & Record<string, unknown>)[];
+  const query = '*[_type in $types && !(_id in path("drafts.**"))]', params = { types: [...types, ...PAGE_TYPES] };
+  let raw: Raw;
+  if (fixture) raw = JSON.parse(await readFile(fixture, 'utf8'));
+  else if (PREVIEW) {
+    // Preview: with the source map, so every image can say which field it came from (stampImages).
+    const res = await sanity.fetch<Raw>(query, params, { filterResponse: false });
+    raw = res.result;
+    if (res.resultSourceMap) stampImages(raw, res.resultSourceMap);
+  } else raw = await sanity.fetch(query, params);
 
   // Page documents (Home page, Tryouts page, ...; studio/schemaTypes/pages.ts) hold fields that used
   // to live in Site settings, under the same names. Lay them over Site settings so the rest of the
@@ -318,6 +356,7 @@ export async function fetchContent(): Promise<Docs> {
 
   const out = Object.fromEntries(types.map((t) => [t, []])) as unknown as Docs;
   const problems: string[] = [];
+  previewImages.clear();
   // Preview: a draft that doesn't pass yet (someone is mid-edit) shows its published version instead,
   // and the preview names it at the top of the page (previewProblems), rather than failing every page.
   previewProblems.length = 0;
@@ -356,6 +395,14 @@ export function fileUrl(f: z.infer<typeof file> | undefined): string | undefined
 
 // ---------- images ----------
 
+/** Preview site only: each Sanity photo's address and the data-sanity value of its field (stampImages),
+ *  for the visual editor's Change image labels (VisualEditingOverlay.jsx marks the matching photos). */
+export const previewImages = new Map<string, string>();
+const seen = (img: z.infer<typeof image> | undefined, url: string | undefined) => {
+  if (PREVIEW && url && img?._ve) previewImages.set(url, img._ve);
+  return url;
+};
+
 let localAssets: Record<string, string> | undefined;
 export function useLocalAssets(map: Record<string, string>) { localAssets = map; }
 
@@ -363,7 +410,7 @@ export function useLocalAssets(map: Record<string, string>) { localAssets = map;
 export function logoUrl(img: z.infer<typeof image> | undefined, height: number, png = false): string | undefined {
   if (!img || img.asset._ref.startsWith('image-dryrun-')) return undefined;
   const b = builder.image(img).height(height);
-  return (png ? b.format('png') : b.auto('format')).url();
+  return seen(img, (png ? b.format('png') : b.auto('format')).url());
 }
 /** A square PNG icon cut from the favicon upload around its hotspot (browser tab, home screen). */
 export function iconUrl(img: z.infer<typeof image> | undefined, size: number): string | undefined {
@@ -386,5 +433,5 @@ export function imageUrl(img: z.infer<typeof image> | undefined, width: number, 
     const k = r.slice('image-dryrun-'.length);
     return localAssets?.[width >= 1800 && localAssets[k + '@lg'] ? k + '@lg' : k] ?? k;
   }
-  return builder.image(img).width(width).quality(quality).fit('max').auto('format').url();
+  return seen(img, builder.image(img).width(width).quality(quality).fit('max').auto('format').url());
 }

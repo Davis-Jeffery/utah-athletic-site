@@ -4,7 +4,7 @@ import Analytics from '@vercel/analytics/astro';
 import { loadSite } from '../lib/content';
 import SiteBanner from '../components/SiteBanner.jsx';
 import { PREVIEW } from '../lib/preview';
-import { previewProblems } from '../lib/sanity';
+import { previewImages, previewProblems } from '../lib/sanity';
 
 interface Props {
   title: string;
@@ -158,6 +158,6 @@ const mk = PREVIEW ? null : data.marketing;
         }, true);
       })();
     </script>
-    {VisualEditing ? <VisualEditing problems={[...previewProblems]} /> : null}
+    {VisualEditing ? <VisualEditing problems={[...previewProblems]} images={Object.fromEntries(previewImages)} /> : null}
   </body>
 </html>
