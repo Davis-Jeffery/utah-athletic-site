@@ -10,7 +10,9 @@ export async function getStaticPaths() {
   return (await loadEventPages()).filter((ev) => ev.rules.length).map((ev) => ({ params: { slug: ev.slug }, props: { ev } }));
 }
 
-const { ev } = Astro.props;
+// On the preview site (src/lib/preview.ts) pages render on request, without getStaticPaths' props.
+const ev = Astro.props.ev ?? (await loadEventPages()).find((e) => e.slug === Astro.params.slug && e.rules.length);
+if (!ev) return new Response(null, { status: 404 });
 const data = await loadSite();
 const page = `/events/${ev.slug}/`;
 const logo = ev.hero.logo || ev.logo;

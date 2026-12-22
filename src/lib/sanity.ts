@@ -8,6 +8,7 @@ import { createClient } from '@sanity/client';
 import { createImageUrlBuilder } from '@sanity/image-url';
 import { z } from 'astro/zod';
 import { readFile } from 'node:fs/promises';
+import { PREVIEW, STUDIO_URL } from './preview';
 
 // SANITY_READ_TOKEN (a Viewer token) is required: Sanity hides documents whose id contains a
 // dot (program.academy, region.north, ...) from anonymous reads, so without it the build sees
@@ -17,14 +18,28 @@ if (!token && !process.env.SANITY_FIXTURE) {
   throw new Error('Missing SANITY_READ_TOKEN. Create a Viewer token at sanity.io/manage (API > Tokens) and add it to .env and to Vercel > Settings > Environment Variables.');
 }
 
-export const sanity = createClient({
+const config = {
   projectId: import.meta.env.SANITY_PROJECT_ID || '03wnsd9x',
   dataset: import.meta.env.SANITY_DATASET || 'production',
   apiVersion: '2025-10-01',
   token,
   useCdn: false, // builds always read the latest published content
-  perspective: 'published',
-});
+};
+// Preview site (src/lib/preview.ts): drafts, with invisible markers on visible text so the Studio's
+// visual editor can open the field behind it. Only text with a space in it is marked (headings,
+// paragraphs, names): statuses, keys, links, dates, times and colors never have one, and the site
+// compares, parses or validates those, which the markers would break.
+const stega = {
+  enabled: true,
+  studioUrl: STUDIO_URL,
+  filter: (p: { value: string; sourcePath: (string | number | object)[]; filterDefault: (p: never) => boolean }) =>
+    p.filterDefault(p as never) && /\s/.test(p.value.trim()) && !/^https?:|^mailto:|^tel:|^\//.test(p.value),
+};
+export const sanity = PREVIEW
+  ? createClient({ ...config, perspective: 'drafts', stega })
+  : createClient({ ...config, perspective: 'published' });
+/** Published content without markers: the preview's fallback for a draft that isn't finished. */
+const published = PREVIEW ? createClient({ ...config, perspective: 'published' }) : sanity;
 
 const builder = createImageUrlBuilder(sanity);
 
@@ -272,6 +287,9 @@ type Docs = { [K in keyof typeof SCHEMAS]: z.infer<(typeof SCHEMAS)[K]>[] };
 
 // ---------- fetch ----------
 
+/** Preview site only: drafts that couldn't be shown yet, and why (shown at the top of the preview). */
+export const previewProblems: string[] = [];
+
 export async function fetchContent(): Promise<Docs> {
   const types = Object.keys(SCHEMAS);
   const fixture = process.env.SANITY_FIXTURE;
@@ -282,20 +300,34 @@ export async function fetchContent(): Promise<Docs> {
   // Page documents (Home page, Tryouts page, ...; studio/schemaTypes/pages.ts) hold fields that used
   // to live in Site settings, under the same names. Lay them over Site settings so the rest of the
   // site reads one settings object.
-  const settingsDoc = raw.find((d) => d._type === 'siteSettings');
-  if (settingsDoc) {
-    for (const d of raw.filter((x) => (PAGE_TYPES as readonly string[]).includes(x._type))) {
+  const mergePages = (list: typeof raw) => {
+    const settingsDoc = list.find((d) => d._type === 'siteSettings');
+    if (!settingsDoc) return;
+    for (const d of list.filter((x) => (PAGE_TYPES as readonly string[]).includes(x._type))) {
       for (const [k, v] of Object.entries(d)) if (!k.startsWith('_')) settingsDoc[k] = v;
     }
-  }
+  };
+  mergePages(raw);
 
   const out = Object.fromEntries(types.map((t) => [t, []])) as unknown as Docs;
   const problems: string[] = [];
+  // Preview: a draft that doesn't pass yet (someone is mid-edit) shows its published version instead,
+  // and the preview names it at the top of the page (previewProblems), rather than failing every page.
+  previewProblems.length = 0;
+  const fallback: typeof raw = PREVIEW ? await published.fetch<typeof raw>('*[_type in $types && !(_id in path("drafts.**"))]', { types: [...types, ...PAGE_TYPES] }).catch(() => []) : [];
+  mergePages(fallback);
   for (const doc of raw) {
     const schema = SCHEMAS[doc._type as keyof typeof SCHEMAS];
     if (!schema) continue;
     const r = schema.safeParse(doc);
     if (r.success) (out[doc._type as keyof Docs] as unknown[]).push(r.data);
+    else if (PREVIEW) {
+      const issue = r.error.issues[0];
+      previewProblems.push(`${String(doc.name ?? doc.title ?? doc._id)}: ${issue.path.join(' > ') || 'the document'}: ${issue.message}`);
+      const pub = fallback.find((d) => d._id === doc._id);
+      const p = pub ? schema.safeParse(pub) : null;
+      if (p?.success) (out[doc._type as keyof Docs] as unknown[]).push(p.data);
+    }
     else problems.push(...r.error.issues.map((i) => `  ${doc._id} (${doc._type}) > ${i.path.join('.') || '(document)'}: ${i.message}`));
   }
   for (const t of ['program', 'region', 'siteSettings', 'networkPage'] as const) {

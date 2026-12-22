@@ -3,6 +3,8 @@ import '../styles/global.css';
 import Analytics from '@vercel/analytics/astro';
 import { loadSite } from '../lib/content';
 import SiteBanner from '../components/SiteBanner.jsx';
+import { PREVIEW } from '../lib/preview';
+import { previewProblems } from '../lib/sanity';
 
 interface Props {
   title: string;
@@ -17,6 +19,8 @@ interface Props {
   bodyClass?: string;
 }
 const data = await loadSite();
+// The visual editor's overlay (preview site only), imported only there so the live site never loads its files.
+const VisualEditing = PREVIEW ? (await import('../components/VisualEditing.astro')).default : null;
 const {
   title,
   description = 'Utah Athletic Soccer Club: Academy, Club, Recreation and Futures programs for Utah players.',
@@ -37,7 +41,8 @@ const organization = {
   sameAs: data.settings.social.map((s) => s.href),
 };
 const structured = [organization, ...jsonLd];
-const mk = data.marketing;
+// The preview site (src/lib/preview.ts) loads no tracking: editors' clicks aren't visitors.
+const mk = PREVIEW ? null : data.marketing;
 ---
 <!doctype html>
 <html lang="en">
@@ -46,10 +51,10 @@ const mk = data.marketing;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#111318" />
-    <Analytics />
+    {PREVIEW ? null : <Analytics />}
     <title>{title}</title>
     <meta name="description" content={description} />
-    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    {noindex || PREVIEW ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Utah Athletic" />
     <meta property="og:title" content={title} />
@@ -153,5 +158,6 @@ const mk = data.marketing;
         }, true);
       })();
     </script>
+    {VisualEditing ? <VisualEditing problems={[...previewProblems]} /> : null}
   </body>
 </html>

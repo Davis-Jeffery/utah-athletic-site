@@ -15,6 +15,7 @@ import { CalendarIcon } from '@sanity/icons/Calendar';
 import { TagIcon } from '@sanity/icons/Tag';
 import { HomeIcon } from '@sanity/icons/Home';
 import { StudioLayout } from './components/StudioLayout';
+import { visualEditor } from './presentation';
 
 const ADMIN_TOOLS = ['vision', 'releases'];
 
@@ -29,6 +30,8 @@ export default defineConfig({
 
   plugins: [
     structureTool({ structure }),
+    // Visual editor: the preview site beside the fields, click text to edit it (presentation.ts).
+    visualEditor,
     // GROQ playground for developers; only administrators see it (tools below).
     visionTool(),
   ],
