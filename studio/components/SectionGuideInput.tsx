@@ -4,16 +4,19 @@
 // you're editing (or pointing at in the list) is highlighted on the picture. The pictures are
 // studio/static/sections/guide/<type>.png, numbered in GUIDE_FIELDS order (shared/customSections.ts), and
 // each part's position on them is in shared/sectionGuideBoxes.ts; both come from the same script.
-// On narrow windows the picture sits above the fields.
+// In a narrow window or panel the picture sits above the fields.
 import { useState } from 'react';
 import type { ObjectInputProps } from 'sanity';
 import { Box, Card, Dialog, Stack, Text } from '@sanity/ui';
 import { CUSTOM_SECTION_TITLE, GUIDE_FIELDS, type CustomSectionType } from '../shared/customSections';
 import { GUIDE_BOXES } from '../shared/sectionGuideBoxes';
 
+// Side by side when the edit window is wide enough, by the window's own width (a container query): in the
+// Visual editor's narrow side panel the picture sits above the fields instead of squeezing beside them.
 const CSS = `
+.ua-guide-box { container-type: inline-size; }
 .ua-guide-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
-@media (min-width: 900px) {
+@container (min-width: 760px) {
   .ua-guide-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .ua-guide-side { position: sticky; top: 0; max-height: calc(100vh - 160px); overflow-y: auto; }
 }
@@ -54,7 +57,7 @@ export function SectionGuideInput(props: ObjectInputProps) {
   const name = CUSTOM_SECTION_TITLE[type];
 
   return (
-    <div className="ua-guide-wrap">
+    <div className="ua-guide-box"><div className="ua-guide-wrap">
       <style>{CSS}</style>
       <div className="ua-guide-side">
         <Card padding={3} radius={3} border tone="transparent">
@@ -87,7 +90,7 @@ export function SectionGuideInput(props: ObjectInputProps) {
           </Box>
         </Dialog>
       ) : null}
-    </div>
+    </div></div>
   );
 }
 

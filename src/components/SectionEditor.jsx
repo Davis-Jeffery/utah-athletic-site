@@ -104,7 +104,7 @@ export default function SectionEditor({ reload }) {
       const snapshot = await Promise.race([doc.getSnapshot(), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 8000))]);
       if (!snapshot) throw new Error('no document');
       await doc.patch(patches(snapshot));
-      reload(1800);
+      reload(2500);
     } catch {
       setNote('Couldn\'t reach the Studio. Reload the visual editor and try again, or use Added sections in the fields.');
       setTimeout(() => setNote(''), 6000);
