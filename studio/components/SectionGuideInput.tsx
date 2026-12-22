@@ -9,7 +9,7 @@ import { CUSTOM_SECTION_TITLE, GUIDE_FIELDS, type CustomSectionType } from '../s
 const CSS = `
 .ua-guide-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 @media (min-width: 900px) {
-  .ua-guide-wrap { grid-template-columns: minmax(300px, 44%) minmax(0, 1fr); align-items: start; }
+  .ua-guide-wrap { grid-template-columns: minmax(280px, 38%) minmax(0, 1fr); align-items: start; }
   .ua-guide-side { position: sticky; top: 0; max-height: calc(100vh - 180px); overflow-y: auto; }
 }
 .ua-guide-item { all: unset; display: flex; gap: 10px; align-items: center; cursor: pointer; padding: 4px 6px; border-radius: 6px; }
@@ -50,5 +50,5 @@ export function SectionGuideInput(props: ObjectInputProps) {
   );
 }
 
-/** Edit window options for every added section type: wide enough for the picture beside the fields. */
-export const GUIDE_MODAL = { modal: { type: 'dialog' as const, width: 3 as const } };
+/** Edit window options for every added section type: as wide as the screen allows, so the picture and the fields both have room. */
+export const GUIDE_MODAL = { modal: { type: 'dialog' as const, width: 5 as const } };
