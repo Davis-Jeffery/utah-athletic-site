@@ -398,9 +398,16 @@ export function fileUrl(f: z.infer<typeof file> | undefined): string | undefined
 /** Preview site only: each Sanity photo's address and the data-sanity value of its field (stampImages),
  *  for the visual editor's Change image labels (VisualEditingOverlay.jsx marks the matching photos). */
 export const previewImages = new Map<string, string>();
+const fieldTags = new Map<string, number>();
 const seen = (img: z.infer<typeof image> | undefined, url: string | undefined) => {
-  if (PREVIEW && url && img?._ve) previewImages.set(url, img._ve);
-  return url;
+  if (!PREVIEW || !url || !img?._ve) return url;
+  // The same picture can sit in two fields at the same size (a program photo that's also in the home
+  // collage), so the address alone can't say which field a photo came from. A #tag per field (never sent
+  // to the image server) keeps them apart.
+  if (!fieldTags.has(img._ve)) fieldTags.set(img._ve, fieldTags.size + 1);
+  const tagged = `${url}#f${fieldTags.get(img._ve)}`;
+  previewImages.set(tagged, img._ve);
+  return tagged;
 };
 
 let localAssets: Record<string, string> | undefined;
