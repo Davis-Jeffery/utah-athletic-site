@@ -1,0 +1,23 @@
+---
+// Preview site only (src/lib/preview.ts, added by Base.astro): the Studio's click-to-edit overlay
+// (@sanity/visual-editing), page-to-page sync with the Studio's Presentation tool, and a note naming
+// drafts that can't be shown yet (src/lib/sanity.ts falls back to their published version).
+//
+// - Overlay: outlines marked text (stega, src/lib/sanity.ts) and opens its field in the Studio on click.
+// - Navigation: tells the Studio which page is showing (also after in-page navigation, `ua:navigate`
+//   from UAApp) and follows the Studio's address bar.
+// - Refresh: an edit in the Studio reloads the page after a short pause, keeping the scroll position.
+// - The preview session travels as ?pv= on links too (src/lib/server/preview.ts), for browsers that
+//   block the session cookie inside the Studio's frame.
+interface Props { problems: string[] }
+import VisualEditingOverlay from './VisualEditingOverlay.jsx';
+const { problems } = Astro.props;
+---
+{problems.length ? (
+  <aside aria-live="polite" style="position:fixed;left:12px;bottom:12px;z-index:2147483000;max-width:min(420px,calc(100vw - 24px));padding:12px 14px;border-radius:10px;background:#2b2110;border:1px solid #f5c542;color:#f7e7b4;font:13px/1.5 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)">
+    <strong style="display:block;margin-bottom:4px;color:#f5c542">Some draft changes aren't shown yet</strong>
+    <span style="display:block;margin-bottom:6px">These pages show their published version until the draft is finished:</span>
+    <ul style="margin:0;padding-left:18px">{problems.slice(0, 5).map((p) => <li>{p}</li>)}</ul>
+  </aside>
+) : null}
+<VisualEditingOverlay client:only="react" />

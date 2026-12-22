@@ -3,11 +3,22 @@ import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import vercel from '@astrojs/vercel';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 // Security headers on every response, pages and API alike. The Vercel adapter writes its own routing
 // config (.vercel/output/config.json) and ignores vercel.json headers, so they're added to it after
 // the build: no framing (clickjacking), no MIME sniffing, a tight referrer and no device permissions.
-const SECURITY_HEADERS = {
+// The preview site (src/lib/preview.ts: a second Vercel project with SANITY_VISUAL_EDITING=1) renders
+// every page when it's opened, and may be framed by the Studio's visual editor, never by anyone else.
+const PREVIEW = process.env.SANITY_VISUAL_EDITING === '1';
+const STUDIO = 'https://utah-athletic.sanity.studio';
+const SECURITY_HEADERS = PREVIEW ? {
+  'Content-Security-Policy': `frame-ancestors 'self' ${STUDIO} http://localhost:3333; base-uri 'self'; object-src 'none'`,
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  'X-Robots-Tag': 'noindex, nofollow',
+} : {
   'Content-Security-Policy': "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
@@ -24,7 +35,7 @@ const securityHeaders = {
       const file = new URL('./.vercel/output/config.json', import.meta.url);
       let config;
       try { config = JSON.parse(readFileSync(file, 'utf8')); } catch { return; } // not a Vercel build
-      config.routes = [{ src: '/(.*)', headers: SECURITY_HEADERS, continue: true }, ...WIX_SECTIONS, ...config.routes.filter((r) => !r.headers?.['X-Frame-Options'] && !WIX_SECTIONS.some((w) => w.src === r.src))];
+      config.routes = [{ src: '/(.*)', headers: SECURITY_HEADERS, continue: true }, ...WIX_SECTIONS, ...config.routes.filter((r) => !r.headers?.['Content-Security-Policy'] && !WIX_SECTIONS.some((w) => w.src === r.src))];
       writeFileSync(file, JSON.stringify(config, null, 2));
     },
   },
@@ -36,9 +47,13 @@ export default defineConfig({
   trailingSlash: 'always',
   integrations: [react(), securityHeaders],
   // Pages stay static. Only the form and payment routes in src/pages/api/ run on the server.
+  // The preview site renders every page when it's opened, so it always shows the latest drafts.
+  output: PREVIEW ? 'server' : 'static',
   adapter: vercel(),
   // Same check, done in src/middleware.ts so the Studio can call /api/broadcast/.
   security: { checkOrigin: false },
+  // The live site swaps the visual editor's package for an empty stand-in (src/lib/no-visual-editing.js).
+  vite: PREVIEW ? {} : { resolve: { alias: { '@sanity/visual-editing': fileURLToPath(new URL('./src/lib/no-visual-editing.js', import.meta.url)) } } },
   redirects: {
     // Program pages moved from /programs/<key>/ to /<key>/.
     '/programs/academy': '/academy/',

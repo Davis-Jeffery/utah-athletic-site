@@ -13,6 +13,8 @@ export function getStaticPaths() {
 const data = await loadSite();
 const p = data.programs.find((x) => x.id === Astro.params.program)!;
 const r = data.regions.find((x) => x.id === Astro.params.region)!;
+// Rendered on request on the preview site (src/lib/preview.ts), so an unknown address is possible there.
+if (!p || !r) return new Response(null, { status: 404 });
 const st = p.regions[r.id];
 const description = st.status === 'active'
   ? `${p.name} in the ${r.label} region (${r.area}): staff, tryouts and contacts.`

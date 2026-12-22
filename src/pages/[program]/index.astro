@@ -12,6 +12,8 @@ export function getStaticPaths() {
 
 const data = await loadSite();
 const p = data.programs.find((x) => x.id === Astro.params.program)!;
+// Rendered on request on the preview site (src/lib/preview.ts), so an unknown address is possible there.
+if (!p) return new Response(null, { status: 404 });
 ---
 <Base title={p.seo.title} description={p.seo.description} image={p.seo.image} preload={p.img.src}>
   <UAApp client:load data={data} initial={{ program: p.id, region: null }} />

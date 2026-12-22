@@ -4,6 +4,7 @@
 import { buildAssets } from './assets';
 import { fetchContent, fileUrl, iconUrl, imageUrl, logoUrl, shareImageUrl, useLocalAssets } from './sanity';
 import type { block } from './sanity';
+import { PREVIEW } from './preview';
 import type { z } from 'astro/zod';
 import { fmtRange } from './schedule';
 import { directions } from '../../studio/shared/places';
@@ -76,16 +77,23 @@ export const ageGroupsFrom = (ages: string) => {
 export const fmtAges = (min: number, max: number) => (min === max ? `U${min}` : `U${min} to U${max}`);
 
 let cache: ReturnType<typeof build> | undefined;
+let cachedAt = 0;
+// Built once per build on the live site. On the preview site (src/lib/preview.ts) pages render when
+// they're opened, so content is read again after 2 seconds: fresh for every page view, shared by the
+// several loadSite() calls that build one page.
+const built = () => {
+  if (PREVIEW && Date.now() - cachedAt > 2000) cache = undefined;
+  if (!cache) { cache = build(); cachedAt = Date.now(); }
+  return cache;
+};
 /** The site data every page and island shares. */
 export async function loadSite() {
-  cache ??= build();
-  return (await cache).site;
+  return (await built()).site;
 }
 /** Hosted tournament pages (/events/<slug>/): card data and sessions plus the page content. Kept
  *  out of loadSite's data, which the home and program islands ship to the browser whole. */
 export async function loadEventPages() {
-  cache ??= build();
-  return (await cache).eventPages;
+  return (await built()).eventPages;
 }
 
 /** A YouTube or Vimeo link as an address the page can play in place, else null. */
