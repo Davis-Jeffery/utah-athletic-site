@@ -1,4 +1,5 @@
 ---
+import { markToPlain } from '../../../../studio/shared/markText';
 // Hosted tournament pages: /events/<slug>/ for every event whose Event page is set to Host
 // (Studio > Tournaments & Events). Linked events keep pointing at their own sites.
 import Base from '../../../layouts/Base.astro';
@@ -20,7 +21,7 @@ const org = { '@id': new URL('/#organization', Astro.site).href };
 // Every session still to come as schema.org SportsEvent, plus the questions as FAQPage.
 const ld = [
   ...ev.sessions.filter((s) => s.end >= data.builtOn).map((s) => sportsEvent(ev, s, Astro.site!, org)),
-  ...(ev.faqs.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: ev.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) }] : []),
+  ...(ev.faqs.length ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: ev.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: markToPlain(f.a) } })) }] : []),
 ];
 // The page carries only what the template draws; the rules' full text is on the rules page.
 const { rules, ...rest } = ev;

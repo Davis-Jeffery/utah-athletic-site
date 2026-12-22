@@ -1,5 +1,6 @@
 // Program page sections shared with the adult league pages: season timeline, typical week, staff cards.
 import React, { useState } from 'react';
+import RichText from '../RichText.jsx';
 import { MONTHS } from '../../data/site';
 import { ACC, SectionHead, Headshot } from '../ui.jsx';
 import StaffBio from '../StaffBio.jsx';
@@ -35,7 +36,7 @@ export function Season({ p, kicker = '04 · The year', title = 'Season overview'
           <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{range(cur)}</span>
           <span style={{ font: '500 30px/1 var(--font-heading)', letterSpacing: '-.03em' }}>{cur.label}</span>
         </div>
-        <p style={{ margin: 0, alignSelf: 'center', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-300)' }}>{cur.d}</p>
+        <RichText as="p" style={{ margin: 0, alignSelf: 'center', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-300)' }} text={cur.d} />
       </div>
     </section>
   );
@@ -68,7 +69,7 @@ export function WeekGrid({ week, note, kicker = '05 · Commitment', title = 'A t
           </div>
         ))}
       </div>
-      {note ? <p style={{ margin: 0, fontSize: '15px', color: 'var(--color-neutral-400)' }}>{note}</p> : null}
+      <RichText text={note} style={{ margin: 0, fontSize: '15px', color: 'var(--color-neutral-400)' }} />
     </section>
   );
 }

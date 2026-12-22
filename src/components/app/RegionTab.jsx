@@ -2,6 +2,7 @@
 // active (this program's regional leaders and coaches (not for volunteer-coached programs), tryouts, fees, contact), soon (register interest) and none
 // (point to the nearest region that runs it). Forms are front-end only for now.
 import React, { useEffect, useState } from 'react';
+import RichText from '../RichText.jsx';
 import { MapPin, ArrowUpRight } from '@phosphor-icons/react';
 import { REGION_ORDER, NO_COACH_LIST } from '../../data/site';
 import { FUTURES_REGION_ORDER, orderOf } from '../../../studio/shared/sections';
@@ -107,7 +108,7 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
                     {earlyNote(low, today) ? <EarlyTag soon={earlyText(low.ends, today).soon} text={earlyNote(low, today)} /> : null}
                   </div>
                 )}
-                <p style={{ margin: 0, maxWidth: '460px', fontSize: '15px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{p.costNote}</p>
+                <RichText as="p" style={{ margin: 0, maxWidth: '460px', fontSize: '15px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }} text={p.costNote} />
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
                 {p.includes.length ? <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-neutral-500)', paddingBottom: '12px' }}>What's included</span> : null}
@@ -233,7 +234,7 @@ function FeeTabs({ p, tabs, kicker }) {
             <span style={{ font: '500 clamp(80px,10vw,144px)/.9 var(--font-heading)', letterSpacing: '-.06em', color: 'var(--color-accent)', fontVariantNumeric: 'tabular-nums' }}>{money(t.cost)}</span>
             <span style={{ fontSize: '15px', color: 'var(--color-neutral-400)' }}>{[t.label, p.unit, t.note].filter(Boolean).join(', ')}</span>
           </div>
-          {p.costNote ? <p style={{ margin: 0, maxWidth: '460px', fontSize: '15px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{p.costNote}</p> : null}
+          {p.costNote ? <RichText as="p" style={{ margin: 0, maxWidth: '460px', fontSize: '15px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }} text={p.costNote} /> : null}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
           {t.included.length ? list('What\'s included', t.included, 'var(--color-accent)', 'var(--color-neutral-500)') : null}
@@ -274,7 +275,7 @@ function Tryouts({ p, rm, data, today, n }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
         <Kicker>{kick(n, H.tryouts, V)}</Kicker>
         <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em' }}>{head}</h2>
-        <p style={{ margin: 0, maxWidth: '460px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{copy}</p>
+        <RichText text={copy} style={{ margin: 0, maxWidth: '460px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }} />
         {rows.length ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxWidth: '520px' }}>
             <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-neutral-500)' }}>Posted tryout dates</span>
@@ -316,7 +317,7 @@ function SeasonSignUp({ p, rm, data, today, n }) {
         <Kicker>{kick(n, data.heads.region.signup, { program: p.name, region: rm.label })}</Kicker>
         <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em' }}><Head h={data.heads.region.signup} v={{ program: p.name, region: rm.label }} /></h2>
         {closed ? <p style={{ margin: 0, maxWidth: '520px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>Registration for this season is closed.</p>
-          : p.joinCopy ? <p style={{ margin: 0, maxWidth: '520px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{p.joinCopy}</p> : null}
+          : p.joinCopy ? <RichText as="p" style={{ margin: 0, maxWidth: '520px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }} text={p.joinCopy} /> : null}
         {list.length ? (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '4px' }}>
             {list.map((s) => <SessionCard key={s.id} s={s} today={today} cta={rec ? 'Sign up' : 'Register'} />)}
@@ -345,7 +346,7 @@ function SeasonSignUp({ p, rm, data, today, n }) {
           {p.includes.map((inc) => (
             <div key={inc} style={{ display: 'flex', alignItems: 'center', gap: '14px', padding: '14px 0', fontSize: '16px', background: ROW_RULE }}><span style={{ width: '7px', height: '7px', flex: 'none', transform: 'rotate(45deg)', background: 'var(--color-accent)' }} />{inc}</div>
           ))}
-          {p.costNote ? <p style={{ margin: '12px 0 0', fontSize: '14px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{p.costNote}</p> : null}
+          {p.costNote ? <RichText as="p" style={{ margin: '12px 0 0', fontSize: '14px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }} text={p.costNote} /> : null}
         </div>
       ) : null}
     </section>

@@ -2,6 +2,7 @@
 // Overview tab: who it's for, development model, competition, season, week, comparison,
 // leadership and regions. Region tabs render RegionTab.
 import React from 'react';
+import RichText from '../RichText.jsx';
 import { Added, addedKeys, laidOut } from '../CustomSection.jsx';
 import { MapPin } from '@phosphor-icons/react';
 import { ORDER, PATHWAY, PYRAMID_POINTS as PTS, REGION_ORDER, NO_COACH_LIST } from '../../data/site';
@@ -93,7 +94,7 @@ export default function ProgramPage({ data, program: p, region, today, mounted, 
               </span>
             </div>
             <h1 style={{ margin: 0, font: '500 clamp(72px,14vw,220px)/.86 var(--font-heading)', letterSpacing: '-.06em' }}>{p.name}</h1>
-            <p style={{ margin: 0, maxWidth: '640px', fontSize: 'clamp(17px,1.5vw,21px)', lineHeight: 1.5, color: 'var(--color-neutral-200)', textWrap: 'pretty' }}>{p.tagline}</p>
+            <RichText as="p" style={{ margin: 0, maxWidth: '640px', fontSize: 'clamp(17px,1.5vw,21px)', lineHeight: 1.5, color: 'var(--color-neutral-200)', textWrap: 'pretty' }} text={p.tagline} />
             {status ? (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1px', marginTop: '10px', maxWidth: '1120px', borderRadius: '12px', overflow: 'hidden', background: 'var(--color-divider)', boxShadow: '0 18px 40px rgba(0,0,0,.35)' }}>
                 <StatusCell flex="1.6 1 280px" k="Status"><span style={{ width: '9px', height: '9px', flex: 'none', borderRadius: '50%', background: ACC, boxShadow: '0 0 0 4px rgba(120,183,179,.18),0 0 12px #78b7b3' }} />{status.label}</StatusCell>
@@ -198,7 +199,7 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '18px' }}>
             <Kicker>{kick(num('who'), H.who, V)}</Kicker>
             <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' }}>{p.forHead}</h2>
-            <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', maxWidth: '520px', textWrap: 'pretty' }}>{p.intro}</p>
+            <RichText as="p" style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', maxWidth: '520px', textWrap: 'pretty' }} text={p.intro} />
           </div>
           <div style={{ position: 'relative', minHeight: '260px', overflow: 'hidden', background: 'var(--color-bg)', clipPath: 'polygon(16% 0,100% 0,100% 100%,0 100%)' }}>
             <img src={p.photos.who.src} alt={p.photos.who.alt || `${p.name} players in action`} loading="lazy" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: p.photos.who.pos }} />
@@ -263,7 +264,7 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
                 {l.logo ? <img src={l.logo.src} alt={l.logo.alt || `${l.name} logo`} width={l.lw || undefined} height={l.lh || undefined} loading="lazy" style={{ flex: 'none', width: l.lw ? l.lw + 'px' : 'auto', height: (l.lh || 72) + 'px', maxWidth: '120px', objectFit: 'contain', objectPosition: l.logo.pos, filter: 'drop-shadow(0 4px 12px rgba(0,0,0,.45))' }} /> : null}
               </div>
               <span style={{ font: '500 34px/1 var(--font-heading)', letterSpacing: '-.035em' }}>{l.name}</span>
-              <span style={{ marginTop: 'auto', fontSize: '14px', lineHeight: 1.55, color: 'var(--color-neutral-400)' }}>{l.d}</span>
+              <RichText as="span" style={{ marginTop: 'auto', fontSize: '14px', lineHeight: 1.55, color: 'var(--color-neutral-400)' }} text={l.d} />
               {l.url ? <span style={{ fontSize: '13px', color: ACC }}>League website ↗</span> : null}
             </Box>
             );

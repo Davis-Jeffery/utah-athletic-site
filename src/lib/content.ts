@@ -6,6 +6,7 @@ import { fetchContent, fileUrl, iconUrl, imageUrl, logoUrl, shareImageUrl, useLo
 import type { block } from './sanity';
 import { PREVIEW, STUDIO_URL } from './preview';
 import { tidy } from '../../studio/shared/tidy';
+import { markToPlain } from '../../studio/shared/markText';
 import { SECTION_HEADINGS, headingsField, type HeadingPage } from '../../studio/shared/sectionHeadings';
 import { createEditUrl } from '@sanity/client/csm';
 import { vercelStegaCombine } from '@vercel/stega';
@@ -163,7 +164,8 @@ async function build() {
   const shareDefault = shareImageUrl(settings.shareImage) ?? shareImageUrl(settings.collage[0]);
   const seoOf = (s: Seo, d: { title: string; description: string; image?: string }) => ({
     title: tidy(s?.title) ? `${tidy(s.title)} | Utah Athletic` : d.title,
-    description: tidy(s?.description) || d.description,
+    // Defaults often come from formatted paragraph text (markText.ts): the words alone.
+    description: tidy(s?.description) || markToPlain(d.description),
     image: shareImageUrl(s?.image) ?? d.image ?? shareDefault,
   });
 

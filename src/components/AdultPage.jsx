@@ -2,6 +2,7 @@
 // but written for adult players: what to expect, the season and week, cost, home fields, staff,
 // questions, and how to join. Content is the league's mapped document (src/lib/content.ts).
 import React from 'react';
+import RichText from './RichText.jsx';
 import { Added, addedKeys, laidOut } from './CustomSection.jsx';
 import { MapPin, Plus } from '@phosphor-icons/react';
 import { money } from '../lib/schedule';
@@ -36,7 +37,7 @@ export default function AdultPage({ league: a, other, heads: H }) {
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '18px' }}>
               <Kicker>{kick(num('who'), H.who, V)}</Kicker>
               <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' }}>{a.forHead}</h2>
-              <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', maxWidth: '520px', textWrap: 'pretty' }}>{a.intro}</p>
+              <RichText as="p" style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', maxWidth: '520px', textWrap: 'pretty' }} text={a.intro} />
             </div>
             <div style={{ position: 'relative', minHeight: '280px', overflow: 'hidden', background: 'var(--color-bg)', clipPath: 'polygon(16% 0,100% 0,100% 100%,0 100%)' }}>
               <img src={a.photos.who.src} alt={a.photos.who.alt || `${a.name} players`} loading="lazy" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: a.photos.who.pos, filter: 'grayscale(.35)' }} />
@@ -50,7 +51,7 @@ export default function AdultPage({ league: a, other, heads: H }) {
                 <div key={e.title} style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '24px', background: 'var(--color-surface)' }}>
                   <span style={{ fontSize: '12px', color: ACC, fontVariantNumeric: 'tabular-nums' }}>{String(i + 1).padStart(2, '0')}</span>
                   <span style={{ font: '500 22px/1.1 var(--font-heading)', letterSpacing: '-.02em' }}>{e.title}</span>
-                  <span style={{ fontSize: '14px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{e.body}</span>
+                  <RichText as="span" style={{ fontSize: '14px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }} text={e.body} />
                 </div>
               ))}
             </div>
@@ -82,7 +83,7 @@ export default function AdultPage({ league: a, other, heads: H }) {
                     {l.logo ? <img src={l.logo.src} alt={l.logo.alt || `${l.name} logo`} loading="lazy" style={{ flex: 'none', height: '44px', width: 'auto', objectFit: 'contain' }} /> : null}
                   </div>
                   <span style={{ font: '500 34px/1 var(--font-heading)', letterSpacing: '-.035em' }}>{l.name}</span>
-                  <span style={{ marginTop: 'auto', fontSize: '14px', lineHeight: 1.55, color: 'var(--color-neutral-400)' }}>{l.d}</span>
+                  <RichText as="span" style={{ marginTop: 'auto', fontSize: '14px', lineHeight: 1.55, color: 'var(--color-neutral-400)' }} text={l.d} />
                 </div>
               ))}
             </div>
@@ -100,7 +101,7 @@ export default function AdultPage({ league: a, other, heads: H }) {
                 <span style={{ font: `500 ${a.cost != null ? '56px' : '30px'}/1 var(--font-heading)`, letterSpacing: '-.04em', color: ACC, fontVariantNumeric: 'tabular-nums' }}>{a.cost != null ? money(a.cost) : 'To be announced'}</span>
                 {a.cost != null && a.unit ? <span style={{ fontSize: '14px', color: 'var(--color-neutral-400)' }}>{a.unit}</span> : null}
               </span>
-              {a.costNote ? <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.6, color: 'var(--color-neutral-300)' }}>{a.costNote}</p> : null}
+              {a.costNote ? <RichText as="p" style={{ margin: 0, fontSize: '15px', lineHeight: 1.6, color: 'var(--color-neutral-300)' }} text={a.costNote} /> : null}
             </div>
             {a.includes.length ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', padding: '28px', borderRadius: '10px', background: 'var(--color-surface)', boxShadow: 'var(--shadow-sm)' }}>
@@ -145,7 +146,7 @@ export default function AdultPage({ league: a, other, heads: H }) {
                   <summary style={{ cursor: 'pointer', listStyle: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '20px 4px', font: '500 19px/1.3 var(--font-heading)', letterSpacing: '-.01em' }}>
                     {f.q}<Plus size={18} color={ACC} aria-hidden="true" style={{ flex: 'none' }} />
                   </summary>
-                  <p style={{ margin: 0, padding: '0 4px 22px', maxWidth: '760px', fontSize: '15px', lineHeight: 1.65, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line' }}>{f.a}</p>
+                  <RichText as="p" style={{ margin: 0, padding: '0 4px 22px', maxWidth: '760px', fontSize: '15px', lineHeight: 1.65, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line' }} text={f.a} />
                 </details>
               ))}
             </div>
@@ -157,14 +158,14 @@ export default function AdultPage({ league: a, other, heads: H }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               <Kicker>{kick(num('join'), H.join, V)}</Kicker>
               <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' }}>{a.join.heading}{a.join.headingAccent ? <> <span style={{ color: ACC }}>{a.join.headingAccent}</span></> : null}</h2>
-              <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', maxWidth: '520px', textWrap: 'pretty' }}>{a.join.body}</p>
+              <RichText as="p" style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', maxWidth: '520px', textWrap: 'pretty' }} text={a.join.body} />
               {a.join.url ? <a {...joinLink} className="hv-t14" style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', minHeight: '50px', padding: '0 22px', borderRadius: '10px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 16px/1 var(--font-body)' }}>{a.join.button} →</a> : null}
               {other ? (
                 <a href={other.href} className="hv-lift-sm" style={{ marginTop: '18px', alignSelf: 'stretch', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '18px 20px', borderRadius: '10px', border: '1px dashed rgba(120,183,179,.5)', color: 'var(--color-text)', transition: 'box-shadow .25s,transform .25s' }}>
                   <span style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-accent-300)' }}>Also for adults</span>
                     <span style={{ font: '500 20px/1.1 var(--font-heading)', letterSpacing: '-.02em' }}>{other.name}</span>
-                    <span style={{ fontSize: '13px', color: 'var(--color-neutral-400)' }}>{other.tagline}</span>
+                    <RichText as="span" style={{ fontSize: '13px', color: 'var(--color-neutral-400)' }} text={other.tagline} />
                   </span>
                   <span aria-hidden="true" style={{ color: ACC, fontSize: '18px' }}>→</span>
                 </a>
@@ -192,7 +193,7 @@ export default function AdultPage({ league: a, other, heads: H }) {
             </span>
           </div>
           <h1 style={{ margin: 0, font: '500 clamp(64px,12vw,190px)/.88 var(--font-heading)', letterSpacing: '-.06em', textWrap: 'balance' }}>{a.name}</h1>
-          <p style={{ margin: 0, maxWidth: '640px', fontSize: 'clamp(17px,1.5vw,21px)', lineHeight: 1.5, color: 'var(--color-neutral-200)', textWrap: 'pretty' }}>{a.tagline}</p>
+          <RichText as="p" style={{ margin: 0, maxWidth: '640px', fontSize: 'clamp(17px,1.5vw,21px)', lineHeight: 1.5, color: 'var(--color-neutral-200)', textWrap: 'pretty' }} text={a.tagline} />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1px', marginTop: '10px', borderRadius: '12px', overflow: 'hidden', background: 'var(--color-divider)', boxShadow: '0 18px 40px rgba(0,0,0,.35)' }}>
             <div style={{ flex: '1.4 1 260px', display: 'flex', flexDirection: 'column', gap: '6px', padding: '16px 18px', background: 'rgba(27,29,36,.92)' }}>
               <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-neutral-500)' }}>Status</span>

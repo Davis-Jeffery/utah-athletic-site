@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { todayIso, fmtDate } from '../lib/schedule';
 import { fillHead } from '../../studio/shared/sectionHeadings';
+import RichText from './RichText.jsx';
 export { fillHead };
 
 export const ACC = '#78b7b3';
@@ -32,7 +33,7 @@ export function SectionHead({ kicker, title, intro, maxWidth, size = 'clamp(38px
     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth }}>
       <Kicker>{kicker}</Kicker>
       <h2 style={{ margin: 0, font: `500 ${size}/1 var(--font-heading)`, letterSpacing: '-.04em', textWrap: 'balance' }}>{title}</h2>
-      {intro ? <p style={{ margin: 0, fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)', textWrap: 'pretty' }}>{intro}</p> : null}
+      {intro ? (typeof intro === 'string' ? <RichText text={intro} style={{ margin: 0, fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)', textWrap: 'pretty' }} /> : <p style={{ margin: 0, fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)', textWrap: 'pretty' }}>{intro}</p>) : null}
     </div>
   );
 }

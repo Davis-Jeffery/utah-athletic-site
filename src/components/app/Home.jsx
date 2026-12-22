@@ -1,6 +1,7 @@
 // Home page: collage hero with the pathway pyramid, tryouts near you, tournaments,
 // the Athletic Global teaser, the docuseries and the closing call to action.
 import React, { useEffect, useRef, useState } from 'react';
+import RichText from '../RichText.jsx';
 import { Added, addedKeys, laidOut } from '../CustomSection.jsx';
 import { CalendarBlank, MapPin, ArrowUpRight, Users } from '@phosphor-icons/react';
 import { ORDER, REGION_ORDER, PYRAMID_POINTS as PTS, PYRAMID_LABELS, COLLAGE_TILES } from '../../data/site';
@@ -124,7 +125,7 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
             <Kicker line>{home.pathway.kicker}</Kicker>
             <h2 style={{ margin: 0, font: '500 clamp(36px,4.4vw,60px)/1 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' }}>{home.pathway.heading}</h2>
-            <p style={{ margin: 0, maxWidth: '520px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-300)', textWrap: 'pretty' }}>{home.pathway.body}</p>
+            <RichText as="p" style={{ margin: 0, maxWidth: '520px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-300)', textWrap: 'pretty' }} text={home.pathway.body} />
             <a href="/network/" onClick={(e) => { if (!e.metaKey && !e.ctrlKey) { e.preventDefault(); onNetwork(); } }} className="hv-t10" style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: '10px', border: '1px solid var(--color-accent)', color: 'var(--color-accent)', font: '500 15px/1 var(--font-body)', padding: '14px 20px', borderRadius: '8px', transition: 'background .2s' }}>{home.pathway.button} →</a>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -163,7 +164,7 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
       <section style={{ maxWidth: '1440px', margin: '0 auto', padding: '0 clamp(20px,4vw,56px) 96px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: 'clamp(32px,5vw,64px)', borderRadius: '14px', background: 'radial-gradient(ellipse at 0% 0%,rgba(120,183,179,.18),transparent 60%),var(--color-surface)', boxShadow: 'var(--shadow-sm)' }}>
           <h2 style={{ margin: 0, font: '500 clamp(40px,6vw,88px)/.95 var(--font-heading)', letterSpacing: '-.045em' }}>{home.play.heading}</h2>
-          <p style={{ margin: 0, maxWidth: '520px', fontSize: '17px', color: 'var(--color-neutral-300)' }}>{home.play.body}</p>
+          <RichText as="p" style={{ margin: 0, maxWidth: '520px', fontSize: '17px', color: 'var(--color-neutral-300)' }} text={home.play.body} />
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
             <button type="button" onClick={() => onOpen('academy')} className="hv-t12" style={{ cursor: 'pointer', background: 'transparent', border: '1px solid var(--color-accent)', color: 'var(--color-accent)', font: '500 15px/1 var(--font-body)', padding: '14px 20px', borderRadius: '8px' }}>{home.play.primaryButton} →</button>
             <a href="#programs" className="hv-ghost" style={{ border: '1px solid var(--color-divider)', color: 'var(--color-text)', font: '500 15px/1 var(--font-body)', padding: '14px 20px', borderRadius: '8px' }}>{home.play.secondaryButton}</a>
@@ -188,7 +189,7 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
             <Kicker line>{home.hero.kicker}</Kicker>
             {/* The page's one main heading, unless a program is open on top (it has its own). */}
             <HeroHeading as={active ? 'p' : 'h1'} style={{ margin: 0, font: '500 clamp(54px,7.2vw,112px)/.94 var(--font-heading)', letterSpacing: '-.045em', textWrap: 'balance' }}>{home.hero.heading}<br /><span style={{ color: ACC }}>{home.hero.headingAccent}</span></HeroHeading>
-            <p style={{ margin: 0, maxWidth: '470px', fontSize: '17px', lineHeight: 1.6, color: 'var(--color-neutral-300)', textWrap: 'pretty' }}>{home.hero.intro}</p>
+            <RichText as="p" style={{ margin: 0, maxWidth: '470px', fontSize: '17px', lineHeight: 1.6, color: 'var(--color-neutral-300)', textWrap: 'pretty' }} text={home.hero.intro} />
             {/* Desktop only: on phones the pyramid alone lists the programs (.hero-list in global.css). */}
             <div className="hero-list" style={{ display: 'flex', flexDirection: 'column', maxWidth: '520px' }}>
               <LevelRow id="pro" num="Pro" name={pro.rowName} line={pro.rowLine} right={`${pro.rowLink} →`} on={focus === 'pro'}

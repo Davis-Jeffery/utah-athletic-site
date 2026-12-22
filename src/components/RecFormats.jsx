@@ -1,6 +1,7 @@
 // The Rec program's "How we play" section (its own section in Page layout, `formats`).
 // Content: Studio > Programs > Recreation > How we play.
 import React from 'react';
+import RichText from './RichText.jsx';
 import { SectionHead } from './ui.jsx';
 
 const th = { textAlign: 'left', padding: '12px 16px', fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', fontWeight: 500, color: 'var(--color-neutral-500)', borderBottom: '1px solid var(--color-divider)', whiteSpace: 'nowrap' };
@@ -46,7 +47,7 @@ export default function RecFormats({ formats: f, kicker, title = 'How we play' }
           </div>
         ))}
       </div>
-      <p style={{ margin: 0, maxWidth: '720px', fontSize: '13px', lineHeight: 1.6, color: 'var(--color-neutral-500)' }}>{f.combining}</p>
+      <RichText as="p" style={{ margin: 0, maxWidth: '720px', fontSize: '13px', lineHeight: 1.6, color: 'var(--color-neutral-500)' }} text={f.combining} />
     </div>
   );
 }

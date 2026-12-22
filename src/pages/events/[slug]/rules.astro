@@ -1,4 +1,5 @@
 ---
+import RichText from '../../../components/RichText.jsx';
 // /events/<slug>/rules/: a hosted tournament's rules and format (Studio: the event's Rules tab),
 // one block per topic with a jump list, the PDF when there is one, and a way to ask the directors.
 import Base from '../../../layouts/Base.astro';
@@ -31,7 +32,7 @@ const btn = 'display:inline-flex;align-items:center;gap:10px;min-height:48px;pad
           ← {ev.name}
         </a>
         <h1 style="margin:0;font:500 clamp(44px,7vw,96px)/.92 var(--font-heading);letter-spacing:-.05em;text-wrap:balance">{fillHead(rh.heading, { event: ev.name })}{rh.headingAccent ? <> <span style="color:var(--ev-accent)">{fillHead(rh.headingAccent, { event: ev.name })}</span></> : null}</h1>
-        {ev.rulesIntro ? <p style="margin:0;max-width:640px;font-size:17px;line-height:1.6;opacity:.85">{ev.rulesIntro}</p> : null}
+        {ev.rulesIntro ? <RichText as="p" styleStr="margin:0;max-width:640px;font-size:17px;line-height:1.6;opacity:.85" text={ev.rulesIntro} /> : null}
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
           {ev.rulesFile ? <a href={ev.rulesFile} target="_blank" rel="noopener" class="hv-ev-solid" style={`${btn};background:var(--ev-accent);color:var(--ev-bg)`}>Download the PDF</a> : null}
           <a href={`/contact/?event=${ev.id}`} class="hv-ev" style={`${btn};color:var(--ev-ink);background:rgba(17,19,24,.45)`}>Ask the directors →</a>

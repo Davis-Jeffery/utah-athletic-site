@@ -3,9 +3,10 @@
 import { defineField, type ImageRule, type StringRule, type TextRule, type UrlRule } from 'sanity';
 import { SECTIONS, type PageKind } from '../shared/sections';
 import { SectionLayoutInput } from '../components/SectionLayoutInput';
+import { MarkTextInput } from '../components/MarkTextInput';
 import { sizeLine, sizeWarning, type ImageSizeKey } from '../shared/imageSizes';
 
-type Opts = { description?: string; required?: boolean; group?: string; fieldset?: string; hidden?: any; readOnly?: boolean; rows?: number };
+type Opts = { description?: string; required?: boolean; group?: string; fieldset?: string; hidden?: any; readOnly?: boolean; rows?: number; plain?: boolean };
 
 export const noEmDash = (v: unknown) =>
   typeof v === 'string' && v.includes('—') ? 'No em dashes. Use a period, comma or colon instead.' : true;
@@ -17,10 +18,12 @@ export const str = (name: string, title: string, o: Opts = {}) =>
     validation: (r: StringRule) => (o.required ? r.required() : r).custom(noEmDash),
   });
 
-/** Multi-line text. */
+/** Multi-line text, with the formatting editor (bold, italic, links, lists; MarkTextInput.tsx, saved as simple
+ *  marks, studio/shared/markText.ts) unless `plain`: search descriptions, emails, waivers. */
 export const txt = (name: string, title: string, o: Opts = {}) =>
   defineField({
     name, title, type: 'text', rows: o.rows ?? 3, description: o.description, group: o.group, fieldset: o.fieldset, hidden: o.hidden,
+    ...(o.plain ? {} : { components: { input: MarkTextInput as never } }),
     validation: (r: TextRule) => (o.required ? r.required() : r).custom(noEmDash),
   });
 
@@ -106,7 +109,7 @@ export const seo = (name = 'seo', group?: string, title = 'Search and sharing') 
     description: 'Optional. How this page appears in Google and in link previews. Leave empty to use the defaults.',
     fields: [
       str('title', 'Page title', { description: 'About 50 to 60 characters, e.g. "Elite Youth Soccer Academy in Utah". " | Utah Athletic" is added for you.' }),
-      txt('description', 'Description', { rows: 2, description: 'The line under the title in Google, about 140 to 160 characters.' }),
+      txt('description', 'Description', { rows: 2, plain: true, description: 'The line under the title in Google, about 140 to 160 characters.' }),
       photo('image', 'Share image', { size: 'share', description: 'Shown when the page is shared.' }),
     ],
   });

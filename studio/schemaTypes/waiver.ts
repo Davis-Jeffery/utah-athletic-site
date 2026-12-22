@@ -20,7 +20,7 @@ export const waiver = defineType({
       of: [{ type: 'string' }],
       options: { list: REGISTRATION_FORMS.map(({ value, title }) => ({ value, title })), layout: 'grid' },
     }),
-    txt('text', 'Waiver text', { required: true, rows: 16, description: 'The full wording. Families scroll through it on the form.' }),
+    txt('text', 'Waiver text', { required: true, rows: 16, plain: true, description: 'The full wording. Families scroll through it on the form.' }),
     str('checkboxLabel', 'Checkbox wording (optional)', { description: 'Next to the tick box. Empty: "I\'m the player\'s parent or guardian, and I\'ve read and accept the [title]."' }),
   ],
   orderings: [{ title: 'Title', name: 'title', by: [{ field: 'title', direction: 'asc' }] }],
