@@ -98,9 +98,11 @@ export default function VisualEditingOverlay({ images = {} }) {
           if (u.url !== clean()) location.assign(withPv(u.url));
         },
       },
-      // Typing in the Studio sends many changes: reload once it pauses.
+      // Typing in the Studio sends many changes: reload once it pauses. The Studio announces a change a
+      // moment before Sanity has saved it, so wait long enough that the reload reads it (1.2 s sometimes
+      // missed the last edit, e.g. picking a photo, and the page stayed a step behind).
       refresh: (payload) => {
-        reload(payload.source === 'manual' ? 0 : 1200);
+        reload(payload.source === 'manual' ? 0 : 2500);
         return new Promise(() => {});
       },
     });
