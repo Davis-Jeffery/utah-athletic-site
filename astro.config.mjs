@@ -55,7 +55,7 @@ export default defineConfig({
   // Same check, done in src/middleware.ts so the Studio can call /api/broadcast/.
   security: { checkOrigin: false },
   // The live site swaps the visual editor's package for an empty stand-in (src/lib/no-visual-editing.js).
-  vite: PREVIEW ? {} : { resolve: { alias: { '@sanity/visual-editing': fileURLToPath(new URL('./src/lib/no-visual-editing.js', import.meta.url)) } } },
+  vite: PREVIEW ? {} : { resolve: { alias: [{ find: /^@sanity\/visual-editing(\/react)?$/, replacement: fileURLToPath(new URL('./src/lib/no-visual-editing.js', import.meta.url)) }] } },
   redirects: {
     // Program pages moved from /programs/<key>/ to /<key>/.
     '/programs/academy': '/academy/',

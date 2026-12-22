@@ -2,7 +2,7 @@
 // Overview tab: who it's for, development model, competition, season, week, comparison,
 // leadership and regions. Region tabs render RegionTab.
 import React from 'react';
-import { Added, addedKeys } from '../CustomSection.jsx';
+import { Added, addedKeys, laidOut } from '../CustomSection.jsx';
 import { MapPin } from '@phosphor-icons/react';
 import { ORDER, PATHWAY, PYRAMID_POINTS as PTS, REGION_ORDER, NO_COACH_LIST } from '../../data/site';
 import { tryoutsFor, money, sessionLabel, sessionAction, sessionsFor, regDone, earlyText, sessionPriceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
@@ -328,7 +328,7 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
   };
   return (
     <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '0 clamp(20px,4vw,56px)' }}>
-      {order.map((k) => <React.Fragment key={k}>{SECTION[k] ? SECTION[k]() : <Added blocks={p.blocks} k={k} num={num(k)} />}</React.Fragment>)}
+      {laidOut(order, p.edit, (k, prev, next) => (SECTION[k] ? SECTION[k]() : <Added blocks={p.blocks} k={k} num={num(k)} edit={p.edit} prev={prev} next={next} />))}
       {order.at(-1) === 'regions' ? null : <div style={{ height: '48px' }} />}
     </div>
   );

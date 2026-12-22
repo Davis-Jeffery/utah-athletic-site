@@ -6,7 +6,7 @@ import SiteFooter from '../components/SiteFooter.jsx';
 import EventsApp from '../components/EventsApp.jsx';
 import { loadSite } from '../lib/content';
 import { orderOf } from '../../studio/shared/sections';
-import { Added, addedKeys } from '../components/CustomSection.jsx';
+import { Added, EditSlot, addedKeys } from '../components/CustomSection.jsx';
 import { buildAssets } from '../lib/assets';
 import { sportsEvent } from '../lib/eventLd';
 import { FlagBanner, Handshake } from '@phosphor-icons/react';
@@ -37,9 +37,10 @@ const btn = 'align-self:flex-start;margin-top:4px;display:flex;align-items:cente
     </PageHero>
     <main style="max-width:1280px;margin:0 auto;padding:8px clamp(16px,4vw,56px) 48px;display:flex;flex-direction:column;gap:56px">
       {/* Sections in the editor's order (Studio > Page layout); hidden ones are left out. */}
-      {orderOf('events', pg.order, addedKeys(pg.blocks)).filter(on).map((k) => (
+      {orderOf('events', pg.order, addedKeys(pg.blocks)).filter(on).map((k, i, keys) => (
         <Fragment>
-        <Added blocks={pg.blocks} k={k} />
+        {pg.edit && <EditSlot edit={pg.edit} after={keys[i - 1]} before={k} />}
+        <Added blocks={pg.blocks} k={k} edit={pg.edit} prev={keys[i - 1] ?? null} next={keys[i + 1] ?? null} />
         {k === 'list' && <EventsApp client:load events={data.events} builtOn={data.builtOn} />}
   
         {k === 'cards' && pg.cards.length ? (
@@ -84,6 +85,7 @@ const btn = 'align-self:flex-start;margin-top:4px;display:flex;align-items:cente
         )}
         </Fragment>
       ))}
+      {pg.edit && <EditSlot edit={pg.edit} after={orderOf('events', pg.order, addedKeys(pg.blocks)).filter(on).at(-1)} />}
     </main>
     <SiteFooter note="Team registration is handled on each event's registration site." />
   </div>

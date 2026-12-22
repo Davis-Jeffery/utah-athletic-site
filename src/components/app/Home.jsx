@@ -1,7 +1,7 @@
 // Home page: collage hero with the pathway pyramid, tryouts near you, tournaments,
 // the Athletic Global teaser, the docuseries and the closing call to action.
 import React, { useEffect, useRef, useState } from 'react';
-import { Added, addedKeys } from '../CustomSection.jsx';
+import { Added, addedKeys, laidOut } from '../CustomSection.jsx';
 import { CalendarBlank, MapPin, ArrowUpRight, Users } from '@phosphor-icons/react';
 import { ORDER, REGION_ORDER, PYRAMID_POINTS as PTS, PYRAMID_LABELS, COLLAGE_TILES } from '../../data/site';
 import { orderOf } from '../../../studio/shared/sections';
@@ -205,7 +205,7 @@ export default function Home({ data, hover, focus, intro, introDone, active, til
       </div>
 
       {/* Sections in the editor's order; hidden ones are left out. */}
-      {orderOf('home', home.order, addedKeys(home.blocks)).filter(on).map((k) => <React.Fragment key={k}>{SECTION[k] ? SECTION[k]() : <Added blocks={home.blocks} k={k} contained />}</React.Fragment>)}
+      {laidOut(orderOf('home', home.order, addedKeys(home.blocks)).filter(on), home.edit, (k, prev, next) => (SECTION[k] ? SECTION[k]() : <Added blocks={home.blocks} k={k} contained edit={home.edit} prev={prev} next={next} />))}
       <SiteFooter social={data.settings.social} />
     </>
   );

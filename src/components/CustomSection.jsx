@@ -9,6 +9,7 @@
 import React from 'react';
 import { Plus } from '@phosphor-icons/react';
 import { ACC, Kicker } from './ui.jsx';
+import { CUSTOM_SECTION_TITLE } from '../../studio/shared/customSections';
 
 const isExternal = (href) => /^(https?:)?\/\//.test(href) && !/^https?:\/\/(www\.)?utathletic\.com/i.test(href);
 const paras = (text) => (text || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
@@ -57,6 +58,14 @@ const Under = ({ b }) => (b.caption || b.button?.label ? (
 ) : null);
 
 const SECTIONS = {
+  // Preview site only: an added section that isn't filled in yet (src/lib/sanity.ts).
+  secPending: (b) => (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px', minHeight: '180px', padding: '32px 24px', borderRadius: '14px', border: '2px dashed #f5c542', background: 'rgba(245,197,66,.06)', textAlign: 'center', cursor: 'pointer' }}>
+      <strong style={{ font: '600 20px/1.2 var(--font-heading)', color: '#f5c542' }}>New {CUSTOM_SECTION_TITLE[b.pendingType] ?? 'section'}</strong>
+      <span style={{ maxWidth: '520px', fontSize: '14px', lineHeight: 1.55, color: 'var(--color-neutral-300)' }}>Click here to fill it in. It shows here as you type, and isn't on the live site until you publish.</span>
+    </div>
+  ),
+
   secImage: (b, num) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
       <Head num={num} kicker={b.kicker} heading={b.heading} accent={b.headingAccent} />
@@ -249,11 +258,33 @@ const SECTIONS = {
   ),
 };
 
-export default function CustomSection({ block, num = null, contained = false, faqLd = true }) {
+export default function CustomSection({ block, num = null, contained = false, faqLd = true, edit = null, prev = null, next = null }) {
   const draw = SECTIONS[block?._type];
   if (!draw) return null;
-  const inner = <section id={`sec-${block._key}`} style={{ padding: contained ? '48px 0' : '56px 0' }}>{draw(block, num, { faqLd })}</section>;
+  // Preview site only (`edit`, from content.ts): marks the section for the on-page ↑ ↓ Remove controls
+  // (VisualEditingOverlay.jsx) and makes a click on it open it in the Studio. Dragging is off: it would
+  // reorder the Added sections list, not the page.
+  const marks = edit ? { 'data-ua-block': block._key, 'data-ua-type': block._type === 'secPending' ? block.pendingType : block._type, 'data-ua-ctx': JSON.stringify(edit), 'data-ua-prev': prev ?? '', 'data-ua-next': next ?? '', 'data-sanity': block.sanity, 'data-sanity-drag-disable': '' } : {};
+  const inner = <section id={`sec-${block._key}`} {...marks} style={{ padding: contained ? '48px 0' : '56px 0' }}>{draw(block, num, { faqLd })}</section>;
   return contained ? <div style={{ maxWidth: '1440px', margin: '0 auto', padding: '0 clamp(20px,4vw,56px)' }}>{inner}</div> : inner;
+}
+
+/** Preview site only: an invisible marker between two sections where the on-page "+ Add section" button
+ *  appears (VisualEditingOverlay.jsx). `after` and `before` are the layout keys of the sections around it. */
+export function EditSlot({ edit, after = null, before = null }) {
+  return <div data-ua-slot="" data-ua-ctx={JSON.stringify(edit)} data-ua-after={after ?? ''} data-ua-before={before ?? ''} aria-hidden="true" style={{ height: 0 }} />;
+}
+
+/** A page's sections in order, drawn by `draw(key, prev, next)`, with an EditSlot between each pair and at
+ *  the end when the page has an edit context (preview site only; the live site gets just the sections). */
+export function laidOut(keys, edit, draw) {
+  const out = [];
+  keys.forEach((k, i) => {
+    if (edit) out.push(<EditSlot key={`slot-${k}`} edit={edit} after={keys[i - 1]} before={k} />);
+    out.push(<React.Fragment key={k}>{draw(k, keys[i - 1] ?? null, keys[i + 1] ?? null)}</React.Fragment>);
+  });
+  if (edit) out.push(<EditSlot key="slot-end" edit={edit} after={keys.at(-1)} />);
+  return out;
 }
 
 /** The layout keys of a page's added sections, for orderOf(kind, order, addedKeys(blocks)). */

@@ -2,7 +2,7 @@
 // but written for adult players: what to expect, the season and week, cost, home fields, staff,
 // questions, and how to join. Content is the league's mapped document (src/lib/content.ts).
 import React from 'react';
-import { Added, addedKeys } from './CustomSection.jsx';
+import { Added, addedKeys, laidOut } from './CustomSection.jsx';
 import { MapPin, Plus } from '@phosphor-icons/react';
 import { money } from '../lib/schedule';
 import { ACC, Kicker, SectionHead, Field, FormGuard, Sent, SubmitButton, useSubmit } from './ui.jsx';
@@ -208,7 +208,7 @@ export default function AdultPage({ league: a, other }) {
       </section>
 
       <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '0 clamp(20px,4vw,56px)' }}>
-        {shown.map((k) => <React.Fragment key={k}>{SECTION[k] ? SECTION[k]() : <Added blocks={a.blocks} k={k} num={num(k)} faqLd={false} />}</React.Fragment>)}
+        {laidOut(shown, a.edit, (k, prev, next) => (SECTION[k] ? SECTION[k]() : <Added blocks={a.blocks} k={k} num={num(k)} faqLd={false} edit={a.edit} prev={prev} next={next} />))}
         {shown.at(-1) === 'join' ? null : <div style={{ height: '48px' }} />}
       </div>
     </>

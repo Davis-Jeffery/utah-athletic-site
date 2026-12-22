@@ -1,10 +1,13 @@
 // Preview site only (src/lib/preview.ts): the Studio's click-to-edit overlay, loaded as an island from
 // VisualEditing.astro so its code (about 0.5 MB) is only downloaded on preview pages, never on the live site.
 // See VisualEditing.astro for what it does.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { enableVisualEditing } from '@sanity/visual-editing';
+import SectionEditor from './SectionEditor.jsx';
 
 export default function VisualEditingOverlay() {
+  // The page reload after an edit, shared with the on-page section controls (SectionEditor.jsx).
+  const reloadRef = useRef(() => {});
   useEffect(() => {
     const PARAM = 'pv';
     const KEY = 'ua_pv', SCROLL = 'ua_pv_scroll';
@@ -44,6 +47,7 @@ export default function VisualEditingOverlay() {
       timer = setTimeout(() => { store(SCROLL, String(scrollY)); location.replace(withPv(location.href)); }, delay);
     };
 
+    reloadRef.current = reload;
     const disable = enableVisualEditing({
       history: {
         subscribe: (navigate) => {
@@ -66,5 +70,5 @@ export default function VisualEditingOverlay() {
     });
     return () => { clearTimeout(timer); disable(); };
   }, []);
-  return null;
+  return <SectionEditor reload={(delay) => reloadRef.current(delay)} />;
 }
