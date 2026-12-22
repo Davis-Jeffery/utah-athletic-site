@@ -5,6 +5,16 @@ import { buildAssets } from './assets';
 import { fetchContent, fileUrl, iconUrl, imageUrl, logoUrl, shareImageUrl, useLocalAssets } from './sanity';
 import type { block } from './sanity';
 import { PREVIEW, STUDIO_URL } from './preview';
+import { tidy } from '../../studio/shared/tidy';
+import { createEditUrl } from '@sanity/client/csm';
+import { vercelStegaCombine } from '@vercel/stega';
+
+/** Built-in wording shown while a field is empty. On the preview site it carries a marker pointing at
+ *  that empty field, so clicking it in the visual editor opens the field to write your own. */
+function byDefault(text: string, id: string, type: string, path: string) {
+  if (!PREVIEW) return text;
+  return vercelStegaCombine(text, { origin: 'sanity.io', href: createEditUrl({ baseUrl: STUDIO_URL, id, type, path: path.split('.') }) }, false);
+}
 import { createDataAttribute } from '@sanity/visual-editing/create-data-attribute';
 import type { PageKind } from '../../studio/shared/sections';
 import type { z } from 'astro/zod';
@@ -48,7 +58,7 @@ function pic(im: SanityImage, width: number, quality?: number): Pic | undefined 
   const out: Pic = { src };
   const pos = focus(im);
   if (pos) out.pos = pos;
-  const alt = im.alt?.trim();
+  const alt = tidy(im.alt);
   if (alt) out.alt = alt;
   return out;
 }
@@ -151,8 +161,8 @@ async function build() {
   type Seo = { title?: string; description?: string; image?: Parameters<typeof shareImageUrl>[0] } | undefined;
   const shareDefault = shareImageUrl(settings.shareImage) ?? shareImageUrl(settings.collage[0]);
   const seoOf = (s: Seo, d: { title: string; description: string; image?: string }) => ({
-    title: s?.title?.trim() ? `${s.title.trim()} | Utah Athletic` : d.title,
-    description: s?.description?.trim() || d.description,
+    title: tidy(s?.title) ? `${tidy(s.title)} | Utah Athletic` : d.title,
+    description: tidy(s?.description) || d.description,
     image: shareImageUrl(s?.image) ?? d.image ?? shareDefault,
   });
 
@@ -275,15 +285,15 @@ async function build() {
       const own = p.devPillars[k], shared = settings.development[k];
       return {
         t, d: own.summary,
-        tag: own.tag?.trim() || shared.tag, deep: own.deep?.trim() || shared.deep,
+        tag: tidy(own.tag) || shared.tag, deep: tidy(own.deep) || shared.deep,
         focus: own.focus?.length ? own.focus : shared.focus,
         photo: img(own.photo, W.section),
       };
     }),
     devCopy: {
-      heading: p.devPillars?.heading?.trim() || settings.development.heading || 'We develop the',
-      headingAccent: p.devPillars?.headingAccent?.trim() || settings.development.headingAccent || 'complete player.',
-      intro: p.devPillars?.intro?.trim() || settings.development.intro || 'Four principles, developed together. Every session, at every level and in every region, is planned around building a complete player, not just a good one.',
+      heading: tidy(p.devPillars?.heading) || settings.development.heading || byDefault('We develop the', 'componentDevelopment', 'componentDevelopment', 'development.heading'),
+      headingAccent: tidy(p.devPillars?.headingAccent) || settings.development.headingAccent || byDefault('complete player.', 'componentDevelopment', 'componentDevelopment', 'development.headingAccent'),
+      intro: tidy(p.devPillars?.intro) || settings.development.intro || byDefault('Four principles, developed together. Every session, at every level and in every region, is planned around building a complete player, not just a good one.', 'componentDevelopment', 'componentDevelopment', 'development.intro'),
     },
     compare: {
       training: p.compare.training, coaching: p.compare.coaching, competition: p.compare.competition,
@@ -304,7 +314,7 @@ async function build() {
       title: `${p.name}: ${p.kicker} Youth Soccer in Utah | Utah Athletic`,
       description: p.tagline, image: shareImageUrl(p.img),
     }),
-    leadership: staff(p.leadership), leadershipHeading: p.leadershipHeading || 'Program leadership', leadershipIntro: p.leadershipIntro,
+    leadership: staff(p.leadership), leadershipHeading: p.leadershipHeading || byDefault('Program leadership', p._id, 'program', 'leadershipHeading'), leadershipIntro: p.leadershipIntro,
     joinCopy: p.joinCopy, cta: p.cta, sessionLabel: p.sessionLabel,
     // Futures: per-player savings for several sessions at once (studio/shared/futuresPricing.ts).
     bundles: p.bundles,
@@ -322,7 +332,7 @@ async function build() {
     return [{
       id: key, slug, form, href: `/adult/${slug}/`, hide: a.hide, order: a.sectionOrder, ...(() => { const e: Edit = { id: a._id, type: 'adultLeague', kind: 'adult', order: 'sectionOrder', blocks: 'blocks', hide: 'hide' }; return { blocks: blocksOf(a.blocks, e), ...editOf(e) }; })(),
       name: a.name, tier: a.tier, ages: a.ages, homeLine: a.homeLine, tagline: a.tagline, stats: a.stats,
-      forHead: a.forHead, intro: a.intro, expect: a.expect, placeholderNote: a.placeholderNote?.trim() || undefined,
+      forHead: a.forHead, intro: a.intro, expect: a.expect, placeholderNote: tidy(a.placeholderNote) || undefined,
       leagues: a.leagues.map(({ logo, ...l }) => ({ ...l, logo: img(logo, W.logo, 80) })),
       join: a.join,
       phases: a.phases.map((ph) => ({ from: ph.startMonth, to: ph.endMonth + 1, label: ph.label, d: ph.d })),
@@ -371,7 +381,7 @@ async function build() {
       const all = groups.flatMap((g) => g.days.map((d) => d.date)).sort();
       return {
         id: idOf(t._id), program: t.program, region: t.region, url, groups, date: all[0], end: all.at(-1)!,
-        name: t.name?.trim() || `${all[0].slice(0, 4)} ${programDoc(t.program).name} Tryouts`,
+        name: tidy(t.name) || `${all[0].slice(0, 4)} ${programDoc(t.program).name} Tryouts`,
       };
     })
     .sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
@@ -397,7 +407,7 @@ async function build() {
   // Hosted event pages (an event's Page and Rules tabs).
   const eventPages = c.event.filter((ev) => ev.page === 'hosted' && ev.slug).map((ev) => {
     const card = events.find((e) => e.id === idOf(ev._id))!;
-    const about = ev.about.body?.trim() || ev.tagline;
+    const about = tidy(ev.about.body) || ev.tagline;
     return {
       ...card, slug: ev.slug!.current, hide: ev.hide, order: ev.sectionOrder, ...(() => { const e: Edit = { id: ev._id, type: 'event', kind: 'eventPage', order: 'sectionOrder', blocks: 'blocks', hide: 'hide' }; return { blocks: blocksOf(ev.blocks, e), ...editOf(e) }; })(),
       // Each session's card shows its own logo, else the event's (the Page logo, else the card logo).
@@ -406,7 +416,7 @@ async function build() {
       about: { heading: ev.about.heading, body: ev.about.body, photo: img(ev.about.photo, W.section, 75) ?? null, video: fileUrl(ev.about.video) ?? null }, video: { ...ev.video, embed: embedUrl(ev.video.url) },
       highlights: { heading: ev.highlights.heading, photos: ev.highlights.photos.map((p) => ({ ...img(p, W.section, 70)!, caption: p.caption })) },
       sponsors: { ...ev.sponsors, list: ev.sponsors.list.map((x) => ({ ...x, logo: img(x.logo, W.logo, 85) })) },
-      sessionsHeading: ev.sessionsHeading?.trim() || 'Upcoming events', stats: ev.stats, travel: ev.travel, faqs: ev.faqs, after: ev.after,
+      sessionsHeading: tidy(ev.sessionsHeading) || byDefault('Upcoming events', ev._id, 'event', 'sessionsHeading'), stats: ev.stats, travel: ev.travel, faqs: ev.faqs, after: ev.after,
       rules: ev.rules.filter((r) => r.items.length), rulesIntro: ev.rulesIntro, rulesFile: fileUrl(ev.rulesFile) ?? null,
       seo: seoOf(ev.seo, { title: `${ev.name}: Youth Soccer Tournament in Utah | Utah Athletic`, description: about, image: shareImageUrl(ev.hero.photo) ?? shareImageUrl(ev.logo) }),
     };
@@ -420,7 +430,7 @@ async function build() {
     : Array.isArray(v) ? v.map(counted) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, counted(x)])) : v) as T;
 
   // Home page and Professional tier copy (Site settings), and the Network page.
-  const note = (s?: string) => s?.trim() || undefined;
+  const note = (s?: string) => tidy(s) || undefined;
   const { homeHero, homeAdult, homeTryouts, homeEvents, homePathway, homeInside, homePlay, proTier } = settings;
   const home = {
     hide: settings.homeHide, order: settings.homeSectionOrder, ...(() => { const e: Edit = { id: 'pageHome', type: 'pageHome', kind: 'home', order: 'homeSectionOrder', blocks: 'homeBlocks', hide: 'homeHide' }; return { blocks: blocksOf(settings.homeBlocks, e), ...editOf(e) }; })(), hero: homeHero, adult: adult.length ? { kicker: homeAdult?.kicker ?? 'Adult pathways', items: adult.map((a) => ({ name: a.name, details: a.homeLine, href: a.href })) } : null, tryouts: homeTryouts, events: counted(homeEvents), inside: homeInside, play: homePlay,
@@ -439,12 +449,12 @@ async function build() {
     closing: n.closing,
     // The affiliate card beside the map and the Affiliate inquiry form; empty fields keep this wording.
     affiliate: {
-      cardTag: n.affiliate?.cardTag || 'Join the network',
-      cardText: n.affiliate?.cardText || 'Want to find out more about becoming an Athletic affiliate?',
-      cardButton: n.affiliate?.cardButton || 'Become an affiliate',
-      kicker: n.affiliate?.kicker || 'Affiliate inquiry',
-      heading: n.affiliate?.heading || 'Bring your club into the network.',
-      intro: n.affiliate?.intro || 'Tell us about your club and where you play. Our team will get back to you within 48 hours.',
+      cardTag: n.affiliate?.cardTag || byDefault('Join the network', n._id, 'networkPage', 'affiliate.cardTag'),
+      cardText: n.affiliate?.cardText || byDefault('Want to find out more about becoming an Athletic affiliate?', n._id, 'networkPage', 'affiliate.cardText'),
+      cardButton: n.affiliate?.cardButton || byDefault('Become an affiliate', n._id, 'networkPage', 'affiliate.cardButton'),
+      kicker: n.affiliate?.kicker || byDefault('Affiliate inquiry', n._id, 'networkPage', 'affiliate.kicker'),
+      heading: n.affiliate?.heading || byDefault('Bring your club into the network.', n._id, 'networkPage', 'affiliate.heading'),
+      intro: n.affiliate?.intro || byDefault('Tell us about your club and where you play. Our team will get back to you within 48 hours.', n._id, 'networkPage', 'affiliate.intro'),
     },
   };
 
@@ -455,7 +465,7 @@ async function build() {
     const ref = b.item?._ref ? idOf(b.item._ref) : null;
     const base = {
       id: idOf(b._id), rev: b._rev, tone: b.tone, pages: b.pages, regions: b.regions, starts: b.startsOn ?? null, ends: b.endsOn ?? null,
-      message: b.message?.trim() || null, linkLabel: b.linkLabel?.trim() || null, link: b.link?.trim() || null,
+      message: tidy(b.message) || null, linkLabel: tidy(b.linkLabel) || null, link: tidy(b.link) || null,
     };
     if (!ref) return base.message ? [{ ...base, item: null }] : [];
     const s = sessions.find((x) => x.id === ref);
@@ -475,7 +485,7 @@ async function build() {
 
   const site = {
     // pyramidShort: the word inside the pyramid's top triangle ("Pro" unless the editor set one).
-    home, pro: { ...proTier, pyramidShort: proTier.pyramidShort?.trim() || 'Pro' }, network,
+    home, pro: { ...proTier, pyramidShort: tidy(proTier.pyramidShort) || 'Pro' }, network,
     // Search and sharing for the main pages (programs, regions and adult leagues carry their own).
     seo: {
       shareDefault,
@@ -506,13 +516,13 @@ async function build() {
     },
     // Waivers (Settings > Waivers), by title; each registration form shows the ones required for it.
     waivers: [...c.waiver].sort((a, b) => a.title.localeCompare(b.title)).map((w) => ({
-      id: w._id, title: w.title, text: w.text, requiredFor: w.requiredFor, checkboxLabel: w.checkboxLabel?.trim() || null,
+      id: w._id, title: w.title, text: w.text, requiredFor: w.requiredFor, checkboxLabel: tidy(w.checkboxLabel) || null,
     })),
     // Tracking (Site settings > Marketing). Each ID must match its format exactly, since it goes into
     // a script: anything else is ignored rather than risk breaking (or injecting into) the page.
     marketing: (() => {
       const m = settings.marketing ?? {};
-      const ok = (v: string | undefined, re: RegExp) => (v && re.test(v.trim()) ? v.trim() : null);
+      const ok = (v: string | undefined, re: RegExp) => (v && re.test(tidy(v)) ? tidy(v) : null);
       const label = (v?: string) => ok(v, /^[\w-]{4,40}$/);
       const out = {
         ga4: ok(m.ga4, /^G-[A-Z0-9]{4,20}$/), pixel: ok(m.metaPixel, /^\d{10,20}$/), ads: ok(m.googleAds, /^AW-\d{6,15}$/), gtm: ok(m.gtm, /^GTM-[A-Z0-9]{4,12}$/),

@@ -10,9 +10,10 @@ import React from 'react';
 import { Plus } from '@phosphor-icons/react';
 import { ACC, Kicker } from './ui.jsx';
 import { CUSTOM_SECTION_TITLE } from '../../studio/shared/customSections';
+import { tidy } from '../../studio/shared/tidy';
 
 const isExternal = (href) => /^(https?:)?\/\//.test(href) && !/^https?:\/\/(www\.)?utathletic\.com/i.test(href);
-const paras = (text) => (text || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+const paras = (text) => (text || '').split(/\n\s*\n/).map((p) => tidy(p)).filter(Boolean);
 const h2 = { margin: 0, font: '500 clamp(34px,4vw,56px)/1.02 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' };
 const muted = { margin: 0, fontSize: '16px', lineHeight: 1.65, color: 'var(--color-neutral-300)', textWrap: 'pretty' };
 const PANEL = { padding: 'clamp(24px,4vw,48px)', borderRadius: '14px', background: 'radial-gradient(ellipse at 0% 0%,rgba(120,183,179,.14),transparent 60%),var(--color-surface)', boxShadow: 'var(--shadow-sm)' };

@@ -9,9 +9,9 @@
 // - Refresh: an edit in the Studio reloads the page after a short pause, keeping the scroll position.
 // - The preview session travels as ?pv= on links too (src/lib/server/preview.ts), for browsers that
 //   block the session cookie inside the Studio's frame.
-interface Props { problems: string[] }
+interface Props { problems: string[]; images: Record<string, string> }
 import VisualEditingOverlay from './VisualEditingOverlay.jsx';
-const { problems } = Astro.props;
+const { problems, images } = Astro.props;
 ---
 {problems.length ? (
   <aside aria-live="polite" style="position:fixed;left:12px;bottom:12px;z-index:2147483000;max-width:min(420px,calc(100vw - 24px));padding:12px 14px;border-radius:10px;background:#2b2110;border:1px solid #f5c542;color:#f7e7b4;font:13px/1.5 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)">
@@ -20,4 +20,4 @@ const { problems } = Astro.props;
     <ul style="margin:0;padding-left:18px">{problems.slice(0, 5).map((p) => <li>{p}</li>)}</ul>
   </aside>
 ) : null}
-<VisualEditingOverlay client:only="react" />
+<VisualEditingOverlay client:only="react" images={images} />
