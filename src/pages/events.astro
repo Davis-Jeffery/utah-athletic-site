@@ -32,7 +32,7 @@ const btn = 'align-self:flex-start;margin-top:4px;display:flex;align-items:cente
 <Base title={data.seo.events.title} description={data.seo.events.description || `Every Utah Athletic tournament in one place: ${list}.`} image={data.seo.events.image} jsonLd={eventsLd} preload={pg.heroPhoto?.src ?? A['collage-c18@lg']}>
   <div style="position:relative;min-height:100vh;overflow-x:clip;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body)">
     <SiteHeader current="events" logo={data.logo} tryoutsLabel={data.settings.tryoutsLabel} />
-    <PageHero kicker={pg.kicker} photo={pg.heroPhoto?.src ?? A['collage-c18@lg']} position={pg.heroPhoto?.pos ?? 'center 45%'} bottom="clamp(36px,5vw,56px)">
+    <PageHero kicker={pg.kicker} photo={pg.heroPhoto?.src ?? A['collage-c18@lg']} position={pg.heroPhoto?.pos ?? 'center 45%'} sanity={pg.heroSanity} bottom="clamp(36px,5vw,56px)">
       <h1 style="margin:0;max-width:900px;font:500 clamp(44px,6.6vw,100px)/.92 var(--font-heading);letter-spacing:-.05em;text-wrap:balance">{pg.heading}{pg.headingAccent ? <> <span style="color:#78b7b3">{pg.headingAccent}</span></> : null}</h1>
       <RichText as="p" styleStr="margin:0;max-width:560px;font-size:clamp(15px,1.4vw,18px);line-height:1.6;color:var(--color-neutral-300);text-wrap:pretty" text={pg.intro} />
     </PageHero>

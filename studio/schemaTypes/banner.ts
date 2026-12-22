@@ -76,7 +76,8 @@ export const banner = defineType({
     prepare: ({ title, on, pages, startsOn, endsOn, item, message }: any) => {
       const today = isoToday();
       const state = on === false ? 'Off' : startsOn && startsOn > today ? `Starts ${startsOn}` : endsOn && endsOn < today ? 'Ended' : 'On';
-      const where = pages?.length ? pages.map((p: string) => BANNER_PAGES.find((x) => x.value === p)?.title ?? p).join(', ') : 'Every page';
+      const list: string[] = Array.isArray(pages) ? pages : Object.values(pages ?? {});
+      const where = list.length ? list.map((p: string) => BANNER_PAGES.find((x) => x.value === p)?.title ?? p).join(', ') : 'Every page';
       return { title, subtitle: [state, where, item ? `Promotes ${item}` : message].filter(Boolean).join(' · ') };
     },
   },

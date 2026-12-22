@@ -67,7 +67,7 @@ const feeItems = (name: string, title: string, description: string, o: { group?:
       preview: {
         select: { title: 'item', detail: 'detail', regions: 'regions' },
         prepare: ({ title, detail, regions }: any) => ({
-          title, subtitle: [detail, regions?.length ? `Only ${regions.map((r: string) => REGION_TITLES[r]).join(', ')}` : ''].filter(Boolean).join(' · '),
+          title, subtitle: [detail, regions && Object.values(regions).length ? `Only ${Object.values(regions as Record<string, string>).map((r) => REGION_TITLES[r]).join(', ')}` : ''].filter(Boolean).join(' · '),
         }),
       },
     })],

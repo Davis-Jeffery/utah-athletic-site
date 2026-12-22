@@ -34,6 +34,10 @@ export default function SectionEditor({ reload }) {
   const [photo, setPhoto] = useState(null);
   const pointer = useRef({ x: -1, y: -1 });
   const layer = useRef(null);
+  // A container outside <body> (React would put a portal into <html> back into <body>): a page that
+  // transforms the body (the Network page's zoom-in) would otherwise carry this fixed layer off screen.
+  const [host] = useState(() => { const d = document.createElement('div'); d.id = 'ua-section-editor'; document.documentElement.appendChild(d); return d; });
+  useEffect(() => () => host.remove(), [host]);
 
   // Where the pointer is: the nearest slot within reach, and the added section under it.
   const track = useCallback(() => {
@@ -184,5 +188,5 @@ export default function SectionEditor({ reload }) {
       ) : null}
     </div>
   );
-  return createPortal(ui, document.body);
+  return createPortal(ui, host);
 }

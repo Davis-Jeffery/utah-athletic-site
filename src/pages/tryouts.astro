@@ -24,7 +24,7 @@ const tryData = {
 <Base title={data.seo.tryouts.title} description={data.seo.tryouts.description} image={data.seo.tryouts.image} preload={pg.heroPhoto?.src ?? A['collage-c14@lg']}>
   <div style="position:relative;min-height:100vh;overflow-x:clip;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body)">
     <SiteHeader current="tryouts" logo={data.logo} tryoutsLabel={data.settings.tryoutsLabel} sticky={false} />
-    <PageHero kicker={data.settings.tryoutsLabel} photo={pg.heroPhoto?.src ?? A['collage-c14@lg']} position={pg.heroPhoto?.pos ?? 'center 40%'}>
+    <PageHero kicker={data.settings.tryoutsLabel} photo={pg.heroPhoto?.src ?? A['collage-c14@lg']} position={pg.heroPhoto?.pos ?? 'center 40%'} sanity={pg.heroSanity}>
       <h1 style="margin:0;font:500 clamp(46px,7vw,104px)/.92 var(--font-heading);letter-spacing:-.05em;text-wrap:balance">{pg.heading}{pg.headingAccent ? <> <span style="color:#78b7b3">{pg.headingAccent}</span></> : null}</h1>
       <RichText as="p" styleStr="margin:0;max-width:560px;font-size:clamp(15px,1.4vw,18px);line-height:1.6;color:var(--color-neutral-300);text-wrap:pretty" text={pg.intro} />
     </PageHero>
