@@ -7,13 +7,13 @@
 // `contained` (adds the page width and side padding, for pages whose sections each set their own:
 // the home page), `faqLd` (false where the page already has its own FAQ structured data).
 import React from 'react';
+import RichText from './RichText.jsx';
 import { Plus } from '@phosphor-icons/react';
 import { ACC, Kicker } from './ui.jsx';
 import { CUSTOM_SECTION_TITLE } from '../../studio/shared/customSections';
-import { tidy } from '../../studio/shared/tidy';
+import { markToPlain } from '../../studio/shared/markText';
 
 const isExternal = (href) => /^(https?:)?\/\//.test(href) && !/^https?:\/\/(www\.)?utathletic\.com/i.test(href);
-const paras = (text) => (text || '').split(/\n\s*\n/).map((p) => tidy(p)).filter(Boolean);
 const h2 = { margin: 0, font: '500 clamp(34px,4vw,56px)/1.02 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' };
 const muted = { margin: 0, fontSize: '16px', lineHeight: 1.65, color: 'var(--color-neutral-300)', textWrap: 'pretty' };
 const PANEL = { padding: 'clamp(24px,4vw,48px)', borderRadius: '14px', background: 'radial-gradient(ellipse at 0% 0%,rgba(120,183,179,.14),transparent 60%),var(--color-surface)', boxShadow: 'var(--shadow-sm)' };
@@ -99,7 +99,7 @@ const SECTIONS = {
     const text = (
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '20px' }}>
         <Head num={num} kicker={b.kicker} heading={b.heading} accent={b.headingAccent} />
-        <div data-field="body" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>{paras(b.body).map((p, i) => <p key={i} style={{ ...muted, maxWidth: '560px' }}>{p}</p>)}</div>
+        <div data-field="body"><RichText text={b.body} gap="20px" style={{ ...muted, maxWidth: '560px' }} /></div>
         {b.button?.label ? <div><Btn b={b.button} /></div> : null}
       </div>
     );
@@ -144,7 +144,7 @@ const SECTIONS = {
             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', padding: '22px 22px 24px' }}>
               {c.kicker ? <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{c.kicker}</span> : null}
               <h3 style={{ margin: 0, font: '500 22px/1.15 var(--font-heading)', letterSpacing: '-.02em' }}>{c.title}</h3>
-              {c.body ? <p style={{ margin: 0, fontSize: '14px', lineHeight: 1.6, color: 'var(--color-neutral-400)', textWrap: 'pretty' }}>{c.body}</p> : null}
+              {c.body ? <RichText as="p" style={{ margin: 0, fontSize: '14px', lineHeight: 1.6, color: 'var(--color-neutral-400)', textWrap: 'pretty' }} text={c.body} /> : null}
               {c.button?.label ? <div style={{ marginTop: 'auto', paddingTop: '8px' }}><Btn b={c.button} style={{ minHeight: '42px', fontSize: '14px', padding: '0 16px' }} /></div> : null}
             </div>
           </div>
@@ -162,14 +162,14 @@ const SECTIONS = {
             <summary style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '20px 0', cursor: 'pointer', listStyle: 'none', font: '500 18px/1.3 var(--font-heading)', letterSpacing: '-.01em' }}>
               {it.q}<Plus className="ua-faq-icon" size={20} color={ACC} aria-hidden="true" style={{ flex: 'none', transition: 'transform .2s' }} />
             </summary>
-            {paras(it.a).map((p, i) => <p key={i} style={{ ...muted, fontSize: '15px', color: 'var(--color-neutral-400)', padding: '0 40px 20px 0' }}>{p}</p>)}
+            <div style={{ padding: '0 40px 20px 0' }}><RichText text={it.a} style={{ ...muted, fontSize: '15px', color: 'var(--color-neutral-400)' }} /></div>
           </details>
         ))}
       </div>
       {faqLd ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
           '@context': 'https://schema.org', '@type': 'FAQPage',
-          mainEntity: b.items.map((it) => ({ '@type': 'Question', name: it.q, acceptedAnswer: { '@type': 'Answer', text: it.a } })),
+          mainEntity: b.items.map((it) => ({ '@type': 'Question', name: it.q, acceptedAnswer: { '@type': 'Answer', text: markToPlain(it.a) } })),
         }).replace(/</g, '\\u003c') }} />
       ) : null}
     </div>
@@ -193,7 +193,7 @@ const SECTIONS = {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'clamp(28px,4vw,56px)', alignItems: 'center' }}>
         <div style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: '20px' }}>
           <Head num={num} kicker={b.kicker} heading={b.heading} />
-          <div data-field="body" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>{paras(b.body).map((p, i) => <p key={i} style={muted}>{p}</p>)}</div>
+          <div data-field="body"><RichText text={b.body} gap="20px" style={muted} /></div>
           {b.button?.label ? <div><Btn b={b.button} /></div> : null}
         </div>
         <div style={{ flex: '1.6 1 420px', minWidth: 0 }}>{video}</div>
@@ -232,7 +232,7 @@ const SECTIONS = {
   secQuote: (b) => (
     <figure style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: '28px', alignItems: 'center', textAlign: 'center', ...(b.panel ? PANEL : { padding: 'clamp(8px,2vw,24px) 0' }) }}>
       <span aria-hidden="true" style={{ font: '500 96px/.6 var(--font-heading)', color: ACC, height: '40px' }}>“</span>
-      <blockquote data-field="quote" style={{ margin: 0, maxWidth: '880px', font: '500 clamp(24px,3vw,38px)/1.25 var(--font-heading)', letterSpacing: '-.025em', textWrap: 'balance' }}>{b.quote}</blockquote>
+      <RichText as="blockquote" data-field="quote" style={{ margin: 0, maxWidth: '880px', font: '500 clamp(24px,3vw,38px)/1.25 var(--font-heading)', letterSpacing: '-.025em', textWrap: 'balance' }} text={b.quote} />
       <figcaption style={{ display: 'flex', alignItems: 'center', gap: '14px', textAlign: 'left' }}>
         {b.photo ? <img data-field="photo" src={b.photo.src} alt="" loading="lazy" decoding="async" style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', objectPosition: b.photo.pos || 'center', boxShadow: '0 0 0 1px var(--color-accent-800)' }} /> : null}
         <span style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>

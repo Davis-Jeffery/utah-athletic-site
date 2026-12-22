@@ -4,6 +4,7 @@
 // editor's Page layout, and any with nothing filled in are left out. Status (Registration open, Sold
 // out, Live, Complete) is worked out on the visitor's date, so a stale build never shows old news.
 import React from 'react';
+import RichText from './RichText.jsx';
 import { Added, addedKeys, laidOut } from './CustomSection.jsx';
 import { ArrowUpRight, CalendarBlank, MapPin, SoccerBall, UsersThree, Plus, FilePdf } from '@phosphor-icons/react';
 import { eventNow, eventAction, isExternal, money, EVENT_BADGE, EVENT_STATUS_LABEL, fmtDay } from '../lib/schedule';
@@ -82,7 +83,7 @@ export default function EventPage({ ev: raw, builtOn }) {
           <div style={{ display: 'grid', gridTemplateColumns: media ? 'repeat(auto-fit,minmax(min(100%,420px),1fr))' : 'minmax(0,1fr)', gap: 'clamp(28px,4vw,64px)', alignItems: 'center' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '640px' }}>
               <SectionHead kicker={kick(num('about'), H.about, V)} title={ev.about.heading || <Head h={H.about} v={V} />} />
-              {ev.about.body ? <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.7, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line', textWrap: 'pretty' }}>{ev.about.body}</p> : null}
+              {ev.about.body ? <RichText as="p" style={{ margin: 0, fontSize: '17px', lineHeight: 1.7, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line', textWrap: 'pretty' }} text={ev.about.body} /> : null}
             </div>
             {media ? (
               <div style={{ position: 'relative', aspectRatio: '4 / 3', borderRadius: '16px', overflow: 'hidden', background: 'var(--color-surface)', boxShadow: '0 24px 60px rgba(0,0,0,.45)' }}>
@@ -180,7 +181,7 @@ export default function EventPage({ ev: raw, builtOn }) {
             const body = (
               <>
                 <span style={{ font: '500 20px/1.15 var(--font-heading)', letterSpacing: '-.02em' }}>{t.name}</span>
-                {t.detail ? <span style={{ fontSize: '14px', lineHeight: 1.55, color: 'var(--color-neutral-400)', whiteSpace: 'pre-line' }}>{t.detail}</span> : null}
+                {t.detail ? <RichText as="span" style={{ fontSize: '14px', lineHeight: 1.55, color: 'var(--color-neutral-400)', whiteSpace: 'pre-line' }} text={t.detail} /> : null}
                 {t.url ? <span style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--ev-accent)' }}>Book or learn more <ArrowUpRight aria-hidden="true" /></span> : null}
               </>
             );
@@ -201,7 +202,7 @@ export default function EventPage({ ev: raw, builtOn }) {
               <summary style={{ cursor: 'pointer', listStyle: 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '20px 4px', font: '500 19px/1.3 var(--font-heading)', letterSpacing: '-.01em' }}>
                 {f.q}<Plus size={18} color="var(--ev-accent)" aria-hidden="true" style={{ flex: 'none' }} />
               </summary>
-              <p style={{ margin: 0, padding: '0 4px 22px', maxWidth: '760px', fontSize: '15px', lineHeight: 1.65, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line' }}>{f.a}</p>
+              <RichText as="p" style={{ margin: 0, padding: '0 4px 22px', maxWidth: '760px', fontSize: '15px', lineHeight: 1.65, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line' }} text={f.a} />
             </details>
           ))}
         </div>
@@ -312,7 +313,7 @@ function StatusBand({ ev, s, next, contactHref }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxWidth: '760px' }}>
         <span style={{ fontSize: '12px', fontWeight: 600, letterSpacing: '.16em', textTransform: 'uppercase', color: 'var(--ev-accent)' }}>{ev.last.label} is complete</span>
         <p style={title}>{ev.after.heading || 'Thank you. See you next year.'}</p>
-        {ev.after.body ? <span style={{ fontSize: '16px', lineHeight: 1.6, opacity: 0.85, whiteSpace: 'pre-line' }}>{ev.after.body}</span> : null}
+        {ev.after.body ? <RichText as="span" style={{ fontSize: '16px', lineHeight: 1.6, opacity: 0.85, whiteSpace: 'pre-line' }} text={ev.after.body} /> : null}
         {next ? (
           <span style={{ display: 'flex', gap: '8px 18px', flexWrap: 'wrap', marginTop: '6px', fontSize: '15px' }}>
             <span><b style={{ fontWeight: 600 }}>Next:</b> {next.dates}</span>
@@ -346,7 +347,7 @@ function SessionCard({ ev, s, contactHref }) {
         {row(SoccerBall, 'Format', s.format)}
         {row(UsersThree, 'Ages', s.ages)}
       </div>
-      {s.note ? <p style={{ margin: 0, fontSize: '14px', lineHeight: 1.6, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line' }}>{s.note}</p> : null}
+      {s.note ? <RichText as="p" style={{ margin: 0, fontSize: '14px', lineHeight: 1.6, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line' }} text={s.note} /> : null}
       {s.fees.length ? (
         <div style={{ display: 'flex', flexDirection: 'column', borderTop: '1px solid var(--color-divider)' }}>
           {s.fees.map((f) => (

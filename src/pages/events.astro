@@ -1,4 +1,5 @@
 ---
+import RichText from '../components/RichText.jsx';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import SiteHeader from '../components/SiteHeader.jsx';
@@ -33,7 +34,7 @@ const btn = 'align-self:flex-start;margin-top:4px;display:flex;align-items:cente
     <SiteHeader current="events" logo={data.logo} tryoutsLabel={data.settings.tryoutsLabel} />
     <PageHero kicker={pg.kicker} photo={pg.heroPhoto?.src ?? A['collage-c18@lg']} position={pg.heroPhoto?.pos ?? 'center 45%'} bottom="clamp(36px,5vw,56px)">
       <h1 style="margin:0;max-width:900px;font:500 clamp(44px,6.6vw,100px)/.92 var(--font-heading);letter-spacing:-.05em;text-wrap:balance">{pg.heading}{pg.headingAccent ? <> <span style="color:#78b7b3">{pg.headingAccent}</span></> : null}</h1>
-      <p style="margin:0;max-width:560px;font-size:clamp(15px,1.4vw,18px);line-height:1.6;color:var(--color-neutral-300);text-wrap:pretty">{pg.intro}</p>
+      <RichText as="p" styleStr="margin:0;max-width:560px;font-size:clamp(15px,1.4vw,18px);line-height:1.6;color:var(--color-neutral-300);text-wrap:pretty" text={pg.intro} />
     </PageHero>
     <main style="max-width:1280px;margin:0 auto;padding:8px clamp(16px,4vw,56px) 48px;display:flex;flex-direction:column;gap:56px">
       {/* Sections in the editor's order (Studio > Page layout); hidden ones are left out. */}
@@ -52,7 +53,7 @@ const btn = 'align-self:flex-start;margin-top:4px;display:flex;align-items:cente
                 <div style={`${card};` + (i === 0 ? 'background:radial-gradient(ellipse at 0% 0%,rgba(120,183,179,.14),transparent 60%),var(--color-surface);box-shadow:0 0 0 1px var(--color-accent-800)' : 'background:var(--color-surface);box-shadow:var(--shadow-sm)')}>
                   <span style={kicker}>{Icon ? <Icon size={18} aria-hidden="true" /> : null}{c.kicker}</span>
                   <h2 style="margin:0;font:500 clamp(24px,2.6vw,32px)/1.08 var(--font-heading);letter-spacing:-.03em">{c.heading}</h2>
-                  <p style="margin:0;font-size:14px;line-height:1.6;color:var(--color-neutral-400);text-wrap:pretty">{c.body}</p>
+                  <RichText as="p" styleStr="margin:0;font-size:14px;line-height:1.6;color:var(--color-neutral-400);text-wrap:pretty" text={c.body} />
                   <a href={c.href} {...(ext ? { target: '_blank', rel: 'noopener' } : {})} class="hv-t14" style={btn}>{c.button} →</a>
                 </div>
               );

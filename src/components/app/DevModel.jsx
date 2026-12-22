@@ -2,6 +2,7 @@
 // Hovering a principle shows its name; clicking opens a modal with the detail and a photo.
 // Each opened principle counts toward "x / 4 explored".
 import React, { useEffect, useState } from 'react';
+import RichText from '../RichText.jsx';
 import { SoccerBall, Strategy, Lightning, Brain, Check } from '@phosphor-icons/react';
 import { ACC, Kicker, ROW_RULE } from '../ui.jsx';
 
@@ -42,7 +43,7 @@ export default function DevModel({ program, num = '02', kicker = 'Development mo
             <Kicker>{num} · {kicker}</Kicker>
             <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' }}>{program.devCopy.heading}{program.devCopy.headingAccent ? <> <span style={{ color: ACC }}>{program.devCopy.headingAccent}</span></> : null}</h2>
           </div>
-          <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', textWrap: 'pretty' }}>{program.devCopy.intro}</p>
+          <RichText as="p" style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', textWrap: 'pretty' }} text={program.devCopy.intro} />
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             {items.map((it, i) => {
               const hv = hover === i, b = built.includes(i);
@@ -54,7 +55,7 @@ export default function DevModel({ program, num = '02', kicker = 'Development mo
                       <span style={{ font: '500 20px/1.1 var(--font-heading)', letterSpacing: '-.02em', color: hv ? ACC : 'var(--color-text)', transition: 'color .25s' }}>{it.t}</span>
                       <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-accent-300)' }}>{it.tag}</span>
                     </span>
-                    <span style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--color-neutral-400)', textWrap: 'pretty' }}>{it.d}</span>
+                    <RichText as="span" style={{ fontSize: '14px', lineHeight: 1.5, color: 'var(--color-neutral-400)', textWrap: 'pretty' }} text={it.d} />
                   </span>
                   <span style={{ paddingTop: '4px', fontSize: '12px', whiteSpace: 'nowrap', color: hv ? ACC : 'var(--color-neutral-500)', transition: 'color .25s' }}>{b ? 'Explored ✓' : 'Explore →'}</span>
                 </button>
@@ -119,8 +120,8 @@ function DevModal({ it, prev, next, shown, onClose, onStep }) {
               <button type="button" onClick={onClose} aria-label="Close" autoFocus className="hv-outline" style={{ cursor: 'pointer', width: '40px', height: '40px', borderRadius: '8px', border: '1px solid var(--color-divider)', background: 'transparent', color: 'var(--color-text)', fontSize: '17px' }}>×</button>
             </div>
             <h3 style={{ margin: 0, font: '500 clamp(36px,4vw,54px)/1 var(--font-heading)', letterSpacing: '-.04em' }}>{it.t}</h3>
-            <p style={{ margin: 0, fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-200)', textWrap: 'pretty' }}>{it.d}</p>
-            <p style={{ margin: 0, fontSize: '14px', lineHeight: 1.65, color: 'var(--color-neutral-400)', textWrap: 'pretty' }}>{it.deep}</p>
+            <RichText as="p" style={{ margin: 0, fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-200)', textWrap: 'pretty' }} text={it.d} />
+            <RichText as="p" style={{ margin: 0, fontSize: '14px', lineHeight: 1.65, color: 'var(--color-neutral-400)', textWrap: 'pretty' }} text={it.deep} />
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-neutral-500)', paddingBottom: '8px' }}>Focus areas</span>
               {it.focus.map((f) => (

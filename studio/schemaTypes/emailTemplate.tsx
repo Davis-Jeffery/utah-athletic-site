@@ -44,8 +44,8 @@ export const emailTemplate = defineType({
     str('headingAccent', 'Heading, teal part', { description: 'After the heading, in teal, e.g. "{Parent first name}."' }),
     // Formatted (bold, italic, links, lists), saved as JSON blocks; older plain text still works.
     { ...txt('message', 'Message', { description: 'The main text. Select words for bold, italic or a link; use Insert name for this email\'s names.' }), components: { input: RichTextInput } },
-    txt('signoff', 'Sign-off', { rows: 2, description: 'Under the details, e.g. "See you on the field." with "Utah Athletic" on the next line.' }),
-    txt('footer', 'Footer', { rows: 2, description: 'The small print at the bottom.' }),
+    txt('signoff', 'Sign-off', { rows: 2, plain: true, description: 'Under the details, e.g. "See you on the field." with "Utah Athletic" on the next line.' }),
+    txt('footer', 'Footer', { rows: 2, plain: true, description: 'The small print at the bottom.' }),
   ],
   preview: {
     select: { key: 'key' },

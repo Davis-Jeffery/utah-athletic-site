@@ -1,4 +1,5 @@
 ---
+import { markToPlain } from '../../../studio/shared/markText';
 // Adult league pages: /adult/upsl/ and /adult/recreation/ (Studio > Adult leagues).
 import Base from '../../layouts/Base.astro';
 import SiteHeader from '../../components/SiteHeader.jsx';
@@ -19,7 +20,7 @@ const other = o ? { name: o.name, tagline: o.homeLine, href: o.href } : null;
 // "Good to know" questions as schema.org FAQPage.
 const faq = league.faqs.length ? [{
   '@context': 'https://schema.org', '@type': 'FAQPage',
-  mainEntity: league.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+  mainEntity: league.faqs.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: markToPlain(f.a) } })),
 }] : [];
 ---
 <Base title={league.seo.title} description={league.seo.description} image={league.seo.image} jsonLd={faq} preload={league.img.src}>

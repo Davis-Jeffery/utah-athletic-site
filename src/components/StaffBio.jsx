@@ -2,6 +2,7 @@
 // more), which opens their profile: a larger headshot, name, title, the full bio and their email.
 // Used by every staff card (program leadership, region leaders, coaches, adult league staff).
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import RichText from './RichText.jsx';
 import { createPortal } from 'react-dom';
 import { ACC, Headshot } from './ui.jsx';
 
@@ -25,7 +26,7 @@ export default function StaffBio({ person, lines = 3, size = 14, color = 'var(--
   return (
     <>
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '6px' }}>
-        <span ref={ref} style={{ display: '-webkit-box', WebkitLineClamp: lines, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: size + 'px', lineHeight: 1.55, color, whiteSpace: 'pre-line' }}>{person.bio}</span>
+        <span ref={ref} style={{ display: '-webkit-box', WebkitLineClamp: lines, WebkitBoxOrient: 'vertical', overflow: 'hidden', fontSize: size + 'px', lineHeight: 1.55, color, whiteSpace: 'pre-line' }}><RichText flat text={person.bio} /></span>
         {more ? (
           <button type="button" onClick={() => setOpen(true)} className="hv-link" aria-haspopup="dialog" style={{ all: 'unset', cursor: 'pointer', fontSize: '13px', color: ACC }}>
             Read more<span className="sr-only"> about {person.name}</span> →
@@ -64,7 +65,7 @@ function StaffModal({ person: p, onClose }) {
               <button type="button" onClick={close} aria-label="Close" autoFocus className="hv-outline" style={{ flex: 'none', cursor: 'pointer', width: '40px', height: '40px', borderRadius: '8px', border: '1px solid var(--color-divider)', background: 'transparent', color: 'var(--color-text)', fontSize: '17px' }}>×</button>
             </div>
             <h3 style={{ margin: 0, font: '500 clamp(30px,3.4vw,44px)/1.02 var(--font-heading)', letterSpacing: '-.035em' }}>{p.name}</h3>
-            <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.7, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line', textWrap: 'pretty' }}>{p.bio}</p>
+            <RichText as="p" style={{ margin: 0, fontSize: '15px', lineHeight: 1.7, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line', textWrap: 'pretty' }} text={p.bio} />
             {p.email ? <a href={'mailto:' + p.email} style={{ marginTop: 'auto', paddingTop: '8px', fontSize: '14px', overflowWrap: 'anywhere' }}>{p.email}</a> : null}
           </div>
         </div>

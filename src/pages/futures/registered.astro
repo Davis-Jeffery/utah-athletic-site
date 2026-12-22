@@ -1,4 +1,5 @@
 ---
+import RichText from '../../components/RichText.jsx';
 // Where Stripe sends families after paying. The registration is confirmed by Stripe's webhook, not
 // by this page, so it only says what happens next.
 import Base from '../../layouts/Base.astro';
@@ -15,7 +16,7 @@ const pg = data.pages.futures;
     <SiteHeader current="futures" logo={data.logo} tryoutsLabel={data.settings.tryoutsLabel} />
     <PageHero kicker="Futures registration" maxWidth="1360px" bottom="96px">
       <h1 style="margin:0;max-width:900px;font:500 clamp(44px,6vw,88px)/.95 var(--font-heading);letter-spacing:-.045em;text-wrap:balance">{pg.thanksHeading}{pg.thanksHeadingAccent ? <> <span style="color:#78b7b3">{pg.thanksHeadingAccent}</span></> : null}</h1>
-      <p style="margin:0;max-width:560px;font-size:17px;line-height:1.6;color:var(--color-neutral-300);text-wrap:pretty">{pg.thanksBody} Questions? Write to <a href={`mailto:${data.settings.mainEmail}`}>{data.settings.mainEmail}</a>.</p>
+      <p style="margin:0;max-width:560px;font-size:17px;line-height:1.6;color:var(--color-neutral-300);text-wrap:pretty"><RichText as="span" text={pg.thanksBody} /> Questions? Write to <a href={`mailto:${data.settings.mainEmail}`}>{data.settings.mainEmail}</a>.</p>
       <p style="margin:8px 0 0"><a href="/futures/" style="color:var(--color-accent-300)">Back to Futures →</a></p>
     </PageHero>
     <SiteFooter social={data.settings.social} />
