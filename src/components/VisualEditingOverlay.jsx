@@ -4,6 +4,7 @@
 import { useEffect, useRef } from 'react';
 import { enableVisualEditing } from '@sanity/visual-editing';
 import SectionEditor from './SectionEditor.jsx';
+import { restorePlace, savePlace, trackClicks } from '../lib/keepPlace.js';
 
 /**
  * Marks every Sanity photo on the page with the field it came from (`images`: photo address to its
@@ -37,7 +38,7 @@ export default function VisualEditingOverlay({ images = {} }) {
   const reloadRef = useRef(() => {});
   useEffect(() => {
     const PARAM = 'pv';
-    const KEY = 'ua_pv', SCROLL = 'ua_pv_scroll';
+    const KEY = 'ua_pv';
     const store = (k, v) => { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch { /* storage blocked */ } return null; };
 
     const here = new URL(location.href);
@@ -65,13 +66,15 @@ export default function VisualEditingOverlay({ images = {} }) {
     }, true);
 
     // After a reload for an edit, go back to where the editor was.
-    const saved = Number(store(SCROLL));
-    if (saved) { store(SCROLL, '0'); const go = () => scrollTo(0, saved); document.readyState === 'complete' ? go() : addEventListener('load', go, { once: true }); }
+    // After a reload for an edit, put the section you were working on back where it was (keepPlace.js).
+    const unrestore = restorePlace();
+    const untrack = trackClicks();
 
     let timer;
     const reload = (delay) => {
       clearTimeout(timer);
-      timer = setTimeout(() => { store(SCROLL, String(scrollY)); location.replace(withPv(location.href)); }, delay);
+      // Adding a section scrolls to the new one instead (SectionEditor.jsx).
+      timer = setTimeout(() => { if (!store('ua_focus_section')) savePlace(); location.replace(withPv(location.href)); }, delay);
     };
 
     reloadRef.current = reload;
@@ -101,7 +104,7 @@ export default function VisualEditingOverlay({ images = {} }) {
         return new Promise(() => {});
       },
     });
-    return () => { clearTimeout(timer); clearTimeout(pending); mo.disconnect(); disable(); };
+    return () => { clearTimeout(timer); clearTimeout(pending); mo.disconnect(); unrestore(); untrack(); disable(); };
   }, []);
   return <SectionEditor reload={(delay) => reloadRef.current(delay)} />;
 }

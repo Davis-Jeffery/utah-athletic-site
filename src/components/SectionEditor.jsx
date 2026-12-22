@@ -16,6 +16,7 @@ import { at, insert, remove, set, setIfMissing } from '@sanity/mutate';
 import { orderMoved, orderWithNew, withoutSection } from '../lib/layoutEdits';
 import { CUSTOM_SECTIONS, CUSTOM_SECTION_TITLE } from '../../studio/shared/customSections';
 import { STUDIO_URL } from '../lib/preview';
+import { rememberPlace } from '../lib/keepPlace.js';
 
 const YELLOW = '#f5c542';
 const FOCUS = 'ua_focus_section';
@@ -117,7 +118,7 @@ export default function SectionEditor({ reload }) {
     }, `Adding a ${CUSTOM_SECTION_TITLE[type]} section…`);
   };
 
-  const move = (b, dir) => change(b.ctx, (doc) => [at(b.ctx.order, set(orderMoved(b.ctx, doc, b.key, dir, dir < 0 ? b.prev : b.next)))], dir < 0 ? 'Moving the section up…' : 'Moving the section down…');
+  const move = (b, dir) => (rememberPlace(b.el), change(b.ctx, (doc) => [at(b.ctx.order, set(orderMoved(b.ctx, doc, b.key, dir, dir < 0 ? b.prev : b.next)))], dir < 0 ? 'Moving the section up…' : 'Moving the section down…'));
 
   const drop = (b) => {
     const type = CUSTOM_SECTION_TITLE[b.el?.getAttribute('data-ua-type')] ?? 'section';
@@ -136,7 +137,7 @@ export default function SectionEditor({ reload }) {
   }, [menu]);
 
   const ui = (
-    <div ref={layer} style={{ position: 'fixed', inset: 0, zIndex: 2147483001, pointerEvents: 'none', font: '13px/1.4 system-ui, sans-serif' }}>
+    <div ref={layer} data-ua-ui="" style={{ position: 'fixed', inset: 0, zIndex: 2147483001, pointerEvents: 'none', font: '13px/1.4 system-ui, sans-serif' }}>
       {slot && !menu ? (
         <div style={{ position: 'absolute', left: slot.rect.left, width: slot.rect.width, top: slot.rect.top - 16, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <span style={{ position: 'absolute', left: 16, right: 16, top: 15, borderTop: `2px dashed ${YELLOW}`, opacity: 0.8 }} />
