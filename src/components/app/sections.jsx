@@ -5,13 +5,13 @@ import { ACC, SectionHead, Headshot } from '../ui.jsx';
 import StaffBio from '../StaffBio.jsx';
 
 // 04 · The year: month axis with clickable phases and the selected phase's detail.
-export function Season({ p, kicker = '04 · The year' }) {
+export function Season({ p, kicker = '04 · The year', title = 'Season overview' }) {
   const [sel, setSel] = useState(0);
   const range = (ph) => MONTHS[ph.from] + (ph.to - ph.from > 1 ? ' – ' + MONTHS[ph.to - 1] : '');
   const cur = p.phases[sel] || p.phases[0];
   return (
     <section id="sec-season" style={{ padding: '64px 0', display: 'flex', flexDirection: 'column', gap: '32px' }}>
-      <SectionHead kicker={kicker} title="Season overview" />
+      <SectionHead kicker={kicker} title={title} />
       <div style={{ overflowX: 'auto' }}>
         <div style={{ minWidth: '760px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12,1fr)' }}>
@@ -42,11 +42,11 @@ export function Season({ p, kicker = '04 · The year' }) {
 }
 
 // 05 · Commitment: a typical week, training and matches by day.
-export function WeekGrid({ week, note, kicker = '05 · Commitment' }) {
+export function WeekGrid({ week, note, kicker = '05 · Commitment', title = 'A typical week' }) {
   return (
     <section id="sec-schedule" style={{ padding: '64px 0', display: 'flex', flexDirection: 'column', gap: '32px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end', gap: '20px', flexWrap: 'wrap' }}>
-        <SectionHead kicker={kicker} title="A typical week" />
+        <SectionHead kicker={kicker} title={title} />
         <div style={{ display: 'flex', gap: '18px', fontSize: '12px', color: 'var(--color-neutral-400)' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><span style={{ width: '10px', height: '10px', borderRadius: '3px', border: '1px solid var(--color-accent)' }} />Training</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><span style={{ width: '10px', height: '10px', borderRadius: '3px', background: 'var(--color-accent-700)' }} />Match</span>

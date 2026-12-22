@@ -205,7 +205,8 @@ export const program = defineType({
   fields: [
     pageLayout('sectionOrder', 'program', 'hide', { group: 'sections', blocksField: 'blocks', title: 'Program page', description: 'The overview page\'s sections: move them up or down, or switch them off. The development model also follows Site-wide components, Development model. Publish to update the website.' }),
     addedSections('blocks', { group: 'sections' }),
-    pageLayout('regionSectionOrder', 'region', 'hideRegion', { group: 'sections', title: 'Region tabs', description: 'Applies to this program\'s North, South and West tabs. The region heading stays at the top. Publish to update the website.' }),
+    pageLayout('regionSectionOrder', 'region', 'hideRegion', { group: 'sections', blocksField: 'regionBlocks', title: 'Region tabs', description: 'Applies to this program\'s North, South and West tabs. The region heading stays at the top. Publish to update the website.' }),
+    addedSections('regionBlocks', { group: 'sections', title: 'Added sections on region tabs', description: 'Extra sections for this program\'s North, South and West tabs. Each can be limited to some regions. Place them with Region tabs above.' }),
     // The switches above write these.
     { ...hideSections('hide', 'program', { group: 'sections', title: 'Hide sections on the program page', description: 'Tick a section to hide it on this program\'s overview page. Untick it to show it again. The hero always shows. The development model is switched on or off per program in Site-wide components, Development model.' }), hidden: true },
     { ...hideSections('hideRegion', 'region', { group: 'sections', title: 'Hide sections on region tabs', description: 'Applies to this program\'s North, South and West tabs. The region heading always shows.' }), hidden: true },

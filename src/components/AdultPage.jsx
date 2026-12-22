@@ -5,14 +5,16 @@ import React from 'react';
 import { Added, addedKeys, laidOut } from './CustomSection.jsx';
 import { MapPin, Plus } from '@phosphor-icons/react';
 import { money } from '../lib/schedule';
-import { ACC, Kicker, SectionHead, Field, FormGuard, Sent, SubmitButton, useSubmit } from './ui.jsx';
+import { ACC, Kicker, SectionHead, Field, FormGuard, Sent, SubmitButton, useSubmit, Head, kick } from './ui.jsx';
 import { Season, WeekGrid, StaffGrid } from './app/sections.jsx';
 import { orderOf } from '../../studio/shared/sections';
 
 const isExternal = (href) => /^https?:/.test(href);
 const sec = { padding: '64px 0', display: 'flex', flexDirection: 'column', gap: '32px' };
 
-export default function AdultPage({ league: a, other }) {
+export default function AdultPage({ league: a, other, heads: H }) {
+  // Section headings (Site-wide components > Section headings > Adult league pages), {league} filled in.
+  const V = { league: a.name };
   const on = (k) => !a.hide.includes(k);
   // The join form, else the Contact page when the form is hidden and there's no outside link.
   const joinHref = a.join.url || (on('join') ? '#join' : '/contact/');
@@ -32,7 +34,7 @@ export default function AdultPage({ league: a, other }) {
         <section id="sec-who" style={{ padding: '88px 0 48px', display: 'flex', flexDirection: 'column', gap: '40px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,400px),1fr))', gap: 'clamp(28px,4vw,64px)', alignItems: 'stretch' }}>
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '18px' }}>
-              <Kicker>{num('who')} · Who it's for</Kicker>
+              <Kicker>{kick(num('who'), H.who, V)}</Kicker>
               <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' }}>{a.forHead}</h2>
               <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', maxWidth: '520px', textWrap: 'pretty' }}>{a.intro}</p>
             </div>
@@ -71,7 +73,7 @@ export default function AdultPage({ league: a, other }) {
     ),
     play: () => (
           <section id="sec-play" style={sec}>
-            <SectionHead kicker={`${num('play')} · Competition`} title="Where we play" />
+            <SectionHead kicker={kick(num('play'), H.leagues, V)} title={<Head h={H.leagues} v={V} />} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,280px),1fr))', gap: '12px' }}>
               {a.leagues.map((l) => (
                 <div key={l.name} style={{ display: 'flex', flexDirection: 'column', gap: '12px', minHeight: '200px', padding: '26px', borderRadius: '8px', background: 'linear-gradient(160deg,rgba(120,183,179,.1),transparent 50%),var(--color-surface)', boxShadow: 'var(--shadow-sm)' }}>
@@ -86,11 +88,11 @@ export default function AdultPage({ league: a, other }) {
             </div>
           </section>
     ),
-    season: () => <Season p={a} kicker={`${num('season')} · The year`} />,
-    week: () => <WeekGrid week={a.week} note={a.commitNote} kicker={`${num('week')} · Commitment`} />,
+    season: () => <Season p={a} kicker={kick(num('season'), H.season, V)} title={<Head h={H.season} v={V} />} />,
+    week: () => <WeekGrid week={a.week} note={a.commitNote} kicker={kick(num('week'), H.week, V)} title={<Head h={H.week} v={V} />} />,
     cost: () => (
         <section id="sec-cost" style={sec}>
-          <SectionHead kicker={`${num('cost')} · Cost`} title="What it costs" />
+          <SectionHead kicker={kick(num('cost'), H.cost, V)} title={<Head h={H.cost} v={V} />} />
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,340px),1fr))', gap: '12px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '28px', borderRadius: '10px', background: 'var(--color-surface)', boxShadow: '0 0 0 1px var(--color-accent-800)' }}>
               <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>{a.name}</span>
@@ -113,7 +115,7 @@ export default function AdultPage({ league: a, other }) {
     ),
     fields: () => (
           <section id="sec-fields" style={sec}>
-            <SectionHead kicker={`${num('fields')} · Home fields`} title="Where you'll play" />
+            <SectionHead kicker={kick(num('fields'), H.fields, V)} title={<Head h={H.fields} v={V} />} />
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,300px),1fr))', gap: '12px' }}>
               {a.venues.map((v) => (
                 <a key={v.id} href={v.mapUrl} target="_blank" rel="noopener" className="hv-lift-sm" style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', padding: '22px', borderRadius: '10px', background: 'var(--color-surface)', boxShadow: 'var(--shadow-sm)', color: 'var(--color-text)', transition: 'box-shadow .25s,transform .25s' }}>
@@ -130,13 +132,13 @@ export default function AdultPage({ league: a, other }) {
     ),
     staff: () => (
         <section id="sec-staff" style={sec}>
-          <SectionHead kicker={`${num('staff')} · Staff`} title={`Who runs ${a.name}`} maxWidth="640px" />
+          <SectionHead kicker={kick(num('staff'), H.staff, V)} title={<Head h={H.staff} v={V} />} maxWidth="640px" />
           {a.leadership.length ? <StaffGrid people={a.leadership} /> : <p style={{ margin: 0, fontSize: '16px', color: 'var(--color-neutral-400)' }}>Staff will be listed here soon.</p>}
         </section>
     ),
     faq: () => (
           <section id="sec-faq" style={sec}>
-            <SectionHead kicker={`${num('faq')} · Questions`} title="Good to know" />
+            <SectionHead kicker={kick(num('faq'), H.faq, V)} title={<Head h={H.faq} v={V} />} />
             <div style={{ display: 'flex', flexDirection: 'column', borderTop: '1px solid var(--color-divider)' }}>
               {a.faqs.map((f) => (
                 <details key={f.q} className="ua-faq" style={{ borderBottom: '1px solid var(--color-divider)' }}>
@@ -153,7 +155,7 @@ export default function AdultPage({ league: a, other }) {
         <section id="join" style={{ ...sec, padding: '64px 0 96px', scrollMarginTop: '80px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,380px),1fr))', gap: 'clamp(24px,4vw,56px)', alignItems: 'start' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              <Kicker>{num('join')} · Join</Kicker>
+              <Kicker>{kick(num('join'), H.join, V)}</Kicker>
               <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' }}>{a.join.heading}{a.join.headingAccent ? <> <span style={{ color: ACC }}>{a.join.headingAccent}</span></> : null}</h2>
               <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', maxWidth: '520px', textWrap: 'pretty' }}>{a.join.body}</p>
               {a.join.url ? <a {...joinLink} className="hv-t14" style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', minHeight: '50px', padding: '0 22px', borderRadius: '10px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 16px/1 var(--font-body)' }}>{a.join.button} →</a> : null}

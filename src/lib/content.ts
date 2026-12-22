@@ -6,6 +6,7 @@ import { fetchContent, fileUrl, iconUrl, imageUrl, logoUrl, shareImageUrl, useLo
 import type { block } from './sanity';
 import { PREVIEW, STUDIO_URL } from './preview';
 import { tidy } from '../../studio/shared/tidy';
+import { SECTION_HEADINGS, headingsField, type HeadingPage } from '../../studio/shared/sectionHeadings';
 import { createEditUrl } from '@sanity/client/csm';
 import { vercelStegaCombine } from '@vercel/stega';
 
@@ -16,7 +17,7 @@ function byDefault(text: string, id: string, type: string, path: string) {
   return vercelStegaCombine(text, { origin: 'sanity.io', href: createEditUrl({ baseUrl: STUDIO_URL, id, type, path: path.split('.') }) }, false);
 }
 import { createDataAttribute } from '@sanity/visual-editing/create-data-attribute';
-import type { PageKind } from '../../studio/shared/sections';
+import { FUTURES_REGION_ORDER, type PageKind } from '../../studio/shared/sections';
 import type { z } from 'astro/zod';
 import { fmtRange } from './schedule';
 import { directions } from '../../studio/shared/places';
@@ -123,7 +124,7 @@ export function embedUrl(url?: string) {
 type Block = z.infer<typeof block>;
 /** Preview site only: the document a page's layout and added sections live in, for adding, moving and
  *  removing sections on the page (VisualEditingOverlay.jsx). Left off the live site's data entirely. */
-type Edit = { id: string; type: string; kind: PageKind; order: string; blocks: string; hide: string };
+type Edit = { id: string; type: string; kind: PageKind; order: string; blocks: string; hide: string; defaults?: string[] };
 const editOf = (e: Edit) => (PREVIEW ? { edit: e } : {});
 function blocksOf(list: Block[] = [], edit?: Edit) {
   return list.map((b) => {
@@ -274,6 +275,11 @@ async function build() {
     fees: p.included.length ? { intro: p.includedIntro, included: p.included, notIncluded: p.notIncluded } : null,
     // Sections the editor hid (program > Hide sections), on the overview and on every region tab.
     hide: p.hide, hideRegion: p.hideRegion, order: p.sectionOrder, regionOrder: p.regionSectionOrder, ...(() => { const e: Edit = { id: p._id, type: 'program', kind: 'program', order: 'sectionOrder', blocks: 'blocks', hide: 'hide' }; return { blocks: blocksOf(p.blocks, e), ...editOf(e) }; })(),
+    // Added sections on the region tabs (each may be limited to some regions), placed with the region tabs' layout.
+    ...(() => {
+      const e: Edit = { id: p._id, type: 'program', kind: 'region', order: 'regionSectionOrder', blocks: 'regionBlocks', hide: 'hideRegion', ...(p.key === 'futures' ? { defaults: FUTURES_REGION_ORDER } : {}) };
+      return { regionBlocks: blocksOf(p.regionBlocks, e), ...(PREVIEW ? { regionEdit: e } : {}) };
+    })(),
     // Site-wide components > Development model > Show on these program pages (unset: all).
     showDev: !settings.devShowOn || settings.devShowOn.includes(p.key),
     // The timeline axis runs Aug (0) to Jul (11); `to` is the end of the last month.
@@ -429,6 +435,17 @@ async function build() {
   const counted = <T,>(v: T): T => (typeof v === 'string' ? v.replaceAll('{count}', word).replaceAll('{Count}', word[0].toUpperCase() + word.slice(1))
     : Array.isArray(v) ? v.map(counted) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, counted(x)])) : v) as T;
 
+  // Section headings (Site-wide components > Section headings): every page type's fixed section labels,
+  // headings, teal parts and intros, the editor's wording else today's (studio/shared/sectionHeadings.ts).
+  // On the preview site the built-in wording opens its empty field.
+  const heads = Object.fromEntries((Object.keys(SECTION_HEADINGS) as HeadingPage[]).map((page) => {
+    const field = headingsField(page);
+    const saved = (settings as Record<string, unknown>)[field] as Record<string, Record<string, string | undefined>> | undefined;
+    return [page, Object.fromEntries(Object.entries(SECTION_HEADINGS[page].sections).map(([sec, s]) => [sec, Object.fromEntries(Object.entries(s.def).map(([f, d]) => [
+      f, tidy(saved?.[sec]?.[f]) || (d ? byDefault(d as string, 'componentSectionHeadings', 'componentSectionHeadings', `${field}.${sec}.${f}`) : ''),
+    ]))]))];
+  })) as { [P in HeadingPage]: { [S in keyof (typeof SECTION_HEADINGS)[P]['sections']]: Record<string, string> } };
+
   // Home page and Professional tier copy (Site settings), and the Network page.
   const note = (s?: string) => tidy(s) || undefined;
   const { homeHero, homeAdult, homeTryouts, homeEvents, homePathway, homeInside, homePlay, proTier } = settings;
@@ -442,7 +459,7 @@ async function build() {
   const n = c.networkPage[0];
   const network = {
     hide: n.hide, order: n.sectionOrder, ...(() => { const e: Edit = { id: n._id, type: 'networkPage', kind: 'network', order: 'sectionOrder', blocks: 'blocks', hide: 'hide' }; return { blocks: blocksOf(n.blocks, e), ...editOf(e) }; })(),
-    hero: { ...n.hero, placeholderNote: note(n.hero.placeholderNote) },
+    hero: { ...n.hero, placeholderNote: note(n.hero.placeholderNote), photo: img(n.hero.photo, W.hero) ?? null },
     network: n.network,
     means: { ...n.means, placeholderNote: note(n.means.placeholderNote) },
     club: { ...n.club, placeholderNote: note(n.club.placeholderNote), crest: img(n.club.crest, W.logo), photo: img(n.club.photo, W.section) },
@@ -499,10 +516,10 @@ async function build() {
     // Page copy for /tryouts, /events, /contact and the Futures registration pages.
     // Each with the sections hidden on it (Hide sections, studio/shared/sections.ts).
     pages: {
-      tryouts: { ...settings.tryoutsPage, hide: settings.tryoutsHide, order: settings.tryoutsSectionOrder, ...(() => { const e: Edit = { id: 'pageTryouts', type: 'pageTryouts', kind: 'tryouts', order: 'tryoutsSectionOrder', blocks: 'tryoutsBlocks', hide: 'tryoutsHide' }; return { blocks: blocksOf(settings.tryoutsBlocks, e), ...editOf(e) }; })() }, events: { ...counted(settings.eventsPage), hide: settings.eventsHide, order: settings.eventsSectionOrder, ...(() => { const e: Edit = { id: 'pageEvents', type: 'pageEvents', kind: 'events', order: 'eventsSectionOrder', blocks: 'eventsBlocks', hide: 'eventsHide' }; return { blocks: blocksOf(settings.eventsBlocks, e), ...editOf(e) }; })() },
+      tryouts: { ...settings.tryoutsPage, heroPhoto: img(settings.tryoutsHeroPhoto, W.hero) ?? null, hide: settings.tryoutsHide, order: settings.tryoutsSectionOrder, ...(() => { const e: Edit = { id: 'pageTryouts', type: 'pageTryouts', kind: 'tryouts', order: 'tryoutsSectionOrder', blocks: 'tryoutsBlocks', hide: 'tryoutsHide' }; return { blocks: blocksOf(settings.tryoutsBlocks, e), ...editOf(e) }; })() }, events: { ...counted(settings.eventsPage), heroPhoto: img(settings.eventsHeroPhoto, W.hero) ?? null, hide: settings.eventsHide, order: settings.eventsSectionOrder, ...(() => { const e: Edit = { id: 'pageEvents', type: 'pageEvents', kind: 'events', order: 'eventsSectionOrder', blocks: 'eventsBlocks', hide: 'eventsHide' }; return { blocks: blocksOf(settings.eventsBlocks, e), ...editOf(e) }; })() },
       contact: { ...settings.contactPage, hide: settings.contactHide }, futures: settings.futuresPages,
     },
-    programs, adult, regions, venues, tryouts, sessions, events, banners,
+    programs, adult, regions, venues, tryouts, sessions, events, banners, heads,
     // lg: a larger copy for the phone hero, which shows one photo full screen instead of the collage.
     collage: settings.collage.map((x) => ({ ...img(x, W.section, 66)!, lg: imageUrl(x, W.phoneHero, 66)! })),
     videos: settings.videos.map((v) => ({ title: v.title, len: v.len, url: v.url, img: img(v.thumbnail, W.video)! })),

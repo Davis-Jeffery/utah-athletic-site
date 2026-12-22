@@ -5,6 +5,7 @@ import Base from '../../../layouts/Base.astro';
 import SiteHeader from '../../../components/SiteHeader.jsx';
 import SiteFooter from '../../../components/SiteFooter.jsx';
 import { loadEventPages, loadSite } from '../../../lib/content';
+import { fillHead } from '../../../../studio/shared/sectionHeadings';
 
 export async function getStaticPaths() {
   return (await loadEventPages()).filter((ev) => ev.rules.length).map((ev) => ({ params: { slug: ev.slug }, props: { ev } }));
@@ -15,6 +16,8 @@ const ev = Astro.props.ev ?? (await loadEventPages()).find((e) => e.slug === Ast
 if (!ev) return new Response(null, { status: 404 });
 const data = await loadSite();
 const page = `/events/${ev.slug}/`;
+// The heading (Site-wide components > Section headings > Tournament pages > Rules page).
+const rh = data.heads.event.rulesPage;
 const logo = ev.hero.logo || ev.logo;
 const btn = 'display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--ev-accent);font:600 15px/1 var(--font-body)';
 ---
@@ -27,7 +30,7 @@ const btn = 'display:inline-flex;align-items:center;gap:10px;min-height:48px;pad
           {logo ? <img src={logo.src} alt={logo.alt || `${ev.name} logo`} style="width:auto;max-width:60vw;height:clamp(72px,8vw,110px);object-fit:contain;filter:drop-shadow(0 8px 24px rgba(0,0,0,.45))" /> : null}
           ← {ev.name}
         </a>
-        <h1 style="margin:0;font:500 clamp(44px,7vw,96px)/.92 var(--font-heading);letter-spacing:-.05em;text-wrap:balance">Rules and <span style="color:var(--ev-accent)">format</span></h1>
+        <h1 style="margin:0;font:500 clamp(44px,7vw,96px)/.92 var(--font-heading);letter-spacing:-.05em;text-wrap:balance">{fillHead(rh.heading, { event: ev.name })}{rh.headingAccent ? <> <span style="color:var(--ev-accent)">{fillHead(rh.headingAccent, { event: ev.name })}</span></> : null}</h1>
         {ev.rulesIntro ? <p style="margin:0;max-width:640px;font-size:17px;line-height:1.6;opacity:.85">{ev.rulesIntro}</p> : null}
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px">
           {ev.rulesFile ? <a href={ev.rulesFile} target="_blank" rel="noopener" class="hv-ev-solid" style={`${btn};background:var(--ev-accent);color:var(--ev-bg)`}>Download the PDF</a> : null}

@@ -45,4 +45,4 @@ export const componentDevelopment = defineType({
 });
 
 /** Component documents, by id (each one's id is its type). */
-export const COMPONENT_TYPES = ['componentDevelopment'] as const;
+export const COMPONENT_TYPES = ['componentDevelopment', 'componentSectionHeadings'] as const;

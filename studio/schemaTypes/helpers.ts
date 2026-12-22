@@ -7,7 +7,7 @@ import { sizeLine, sizeWarning, type ImageSizeKey } from '../shared/imageSizes';
 
 type Opts = { description?: string; required?: boolean; group?: string; fieldset?: string; hidden?: any; readOnly?: boolean; rows?: number };
 
-const noEmDash = (v: unknown) =>
+export const noEmDash = (v: unknown) =>
   typeof v === 'string' && v.includes('—') ? 'No em dashes. Use a period, comma or colon instead.' : true;
 
 /** One-line text. */

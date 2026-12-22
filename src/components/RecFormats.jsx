@@ -6,7 +6,7 @@ import { SectionHead } from './ui.jsx';
 const th = { textAlign: 'left', padding: '12px 16px', fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', fontWeight: 500, color: 'var(--color-neutral-500)', borderBottom: '1px solid var(--color-divider)', whiteSpace: 'nowrap' };
 const td = { padding: '14px 16px', fontSize: '14px', borderBottom: '1px solid var(--color-divider)', verticalAlign: 'top' };
 
-export default function RecFormats({ formats: f, kicker }) {
+export default function RecFormats({ formats: f, kicker, title = 'How we play' }) {
   // Columns with nothing in any division (e.g. Roster) are left out.
   const any = (k) => f.divisions.some((d) => d[k]);
   const cols = [
@@ -21,7 +21,7 @@ export default function RecFormats({ formats: f, kicker }) {
   ];
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
-      <SectionHead kicker={kicker} title="How we play" intro={f.intro} maxWidth="680px" />
+      <SectionHead kicker={kicker} title={title} intro={f.intro} maxWidth="680px" />
       <div style={{ overflowX: 'auto', borderRadius: '8px', background: 'var(--color-surface)', boxShadow: 'var(--shadow-sm)' }}>
         <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse' }}>
           <thead>

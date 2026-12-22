@@ -7,14 +7,14 @@
 import React, { useEffect, useState } from 'react';
 import { EnvelopeSimple, Check } from '@phosphor-icons/react';
 import { ORDER } from '../data/site';
-import { Field, FormGuard, useSubmit, ROW_RULE } from './ui.jsx';
+import { Field, FormGuard, useSubmit, ROW_RULE, Head } from './ui.jsx';
 
 export const EVENT_TOPIC = 'Tournaments and events';
 const today = () => new Date().toLocaleDateString('en-CA');
 
 const pill = (on) => ({ border: `1px solid ${on ? '#78b7b3' : 'var(--color-divider)'}`, background: on ? 'rgba(120,183,179,.12)' : 'transparent', color: on ? '#78b7b3' : 'var(--color-neutral-300)' });
 
-export default function ContactApp({ regions, programs, mainEmail, topics, events: allEvents = [] }) {
+export default function ContactApp({ regions, programs, mainEmail, topics, events: allEvents = [], heads: H }) {
   const [region, setRegion] = useState(null);
   const [program, setProgram] = useState('');
   // Events not yet over (checked again on the visitor's date, so a stale build drops past ones).
@@ -45,7 +45,7 @@ export default function ContactApp({ regions, programs, mainEmail, topics, event
           <a href={'mailto:' + mainEmail} className="hv-outline" style={{ font: '500 clamp(22px,2.4vw,30px)/1.1 var(--font-heading)', letterSpacing: '-.02em', color: 'var(--color-text)', overflowWrap: 'anywhere' }}>{mainEmail}</a>
           <span style={{ fontSize: '13px', color: 'var(--color-neutral-400)' }}>General questions, registration, billing and media.</span>
         </div>
-        <h2 style={{ margin: 0, padding: '14px 2px 2px', fontSize: '11px', fontWeight: 400, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-neutral-500)' }}>Regional leadership</h2>
+        <h2 style={{ margin: 0, padding: '14px 2px 2px', fontSize: '11px', fontWeight: 400, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-neutral-500)' }}><Head h={H.leaders} /></h2>
         {regions.map((r) => (
           <div key={r.id} style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '18px 20px', borderRadius: '12px', background: 'var(--color-surface)', boxShadow: region === r.id ? '0 0 0 1px #78b7b3,0 12px 30px rgba(0,0,0,.35)' : 'var(--shadow-sm)', transition: 'box-shadow .3s' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px' }}>
@@ -73,7 +73,7 @@ export default function ContactApp({ regions, programs, mainEmail, topics, event
         ) : (
           <form onSubmit={f.onSubmit} style={{ padding: 'clamp(22px,3vw,32px)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <h2 style={{ margin: 0, font: '500 26px/1.1 var(--font-heading)', letterSpacing: '-.03em' }}>Send a message</h2>
+              <h2 style={{ margin: 0, font: '500 26px/1.1 var(--font-heading)', letterSpacing: '-.03em' }}><Head h={H.form} /></h2>
               <span aria-live="polite" style={{ fontSize: '13px', color: 'var(--color-neutral-400)' }}>To: <span style={{ color: 'var(--color-accent-300)' }}>{aboutEvent ? (eventName ? `${eventName} directors` : 'the tournament directors') : mainEmail}</span></span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: '12px' }}>
