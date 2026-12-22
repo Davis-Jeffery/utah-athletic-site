@@ -2,6 +2,7 @@
 // Overview tab: who it's for, development model, competition, season, week, comparison,
 // leadership and regions. Region tabs render RegionTab.
 import React from 'react';
+import { Added, addedKeys } from '../CustomSection.jsx';
 import { MapPin } from '@phosphor-icons/react';
 import { ORDER, PATHWAY, PYRAMID_POINTS as PTS, REGION_ORDER, NO_COACH_LIST } from '../../data/site';
 import { tryoutsFor, money, sessionLabel, sessionAction, sessionsFor, regDone, earlyText, sessionPriceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
@@ -182,7 +183,7 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
   // sections shown.
   const on = (k) => !p.hide.includes(k);
   const has = { dev: p.showDev, season: p.phases.length > 0, formats: !!p.formats };
-  const order = orderOf('program', p.order).filter((k) => on(k) && has[k] !== false);
+  const order = orderOf('program', p.order, addedKeys(p.blocks)).filter((k) => on(k) && has[k] !== false);
   // Whether section `k` comes straight after `before` (spacing depends on it).
   const follows = (k, before) => order[order.indexOf(k) - 1] === before;
   const shown = order.filter((k) => !['cta', 'pathway'].includes(k));
@@ -327,7 +328,7 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
   };
   return (
     <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '0 clamp(20px,4vw,56px)' }}>
-      {order.map((k) => <React.Fragment key={k}>{SECTION[k]()}</React.Fragment>)}
+      {order.map((k) => <React.Fragment key={k}>{SECTION[k] ? SECTION[k]() : <Added blocks={p.blocks} k={k} num={num(k)} />}</React.Fragment>)}
       {order.at(-1) === 'regions' ? null : <div style={{ height: '48px' }} />}
     </div>
   );

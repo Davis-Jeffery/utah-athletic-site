@@ -6,6 +6,7 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { StarIcon } from '@sanity/icons/Star';
 import { headingPair, link, pageLayout, photo, seo, sizedDescription, sizeRule, str, txt } from './helpers';
+import { addedSections } from './customSections';
 import { people } from './program';
 
 const hex = (name: string, title: string, o: { optional?: boolean; description?: string } = {}) =>
@@ -132,7 +133,8 @@ export const event = defineType({
     }),
 
     // ---------- hosted page ----------
-    pageLayout('sectionOrder', 'eventPage', 'hide', { group: 'page' }),
+    pageLayout('sectionOrder', 'eventPage', 'hide', { group: 'page', blocksField: 'blocks' }),
+    addedSections('blocks', { group: 'page' }),
     defineField({ name: 'hide', title: 'Hidden sections', type: 'array', of: [{ type: 'string' }], hidden: true }),
     defineField({
       name: 'hero', title: 'Top of the page', type: 'object', group: 'page', options: { collapsible: true },

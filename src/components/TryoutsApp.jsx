@@ -1,6 +1,7 @@
 // /tryouts: sticky Region and Level filters (synced to ?region=&level= and the ua_region
 // cookie), results grouped by level, the Academy invitation form and supporting cards.
 import React, { useEffect, useState } from 'react';
+import { Added, addedKeys } from './CustomSection.jsx';
 import { MapPin, CalendarBlank, Clock, Backpack, CalendarX, UserCircle, Check } from '@phosphor-icons/react';
 import { ORDER, REGION_ORDER } from '../data/site';
 import { orderOf } from '../../studio/shared/sections';
@@ -289,7 +290,7 @@ export default function TryoutsApp({ data }) {
 
       <main style={{ maxWidth: '1280px', margin: '0 auto', padding: '28px clamp(16px,4vw,56px) 40px', display: 'flex', flexDirection: 'column', gap: '44px', opacity: fade ? 0.25 : 1, transition: 'opacity .2s' }}>
         {/* Sections in the editor's order (Studio > Tryouts page > Page layout); the filters above stay put. */}
-        {orderOf('tryouts', data.order).filter((k) => (k === 'invite' ? showInvite : on(k))).map((k) => <React.Fragment key={k}>{SECTION[k]()}</React.Fragment>)}
+        {orderOf('tryouts', data.order, addedKeys(data.blocks)).filter((k) => (k === 'invite' ? showInvite : on(k))).map((k) => <React.Fragment key={k}>{SECTION[k] ? SECTION[k]() : <Added blocks={data.blocks} k={k} />}</React.Fragment>)}
       </main>
     </>
   );

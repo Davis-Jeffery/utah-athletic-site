@@ -8,22 +8,31 @@ import { Box, Button, Card, Flex, Stack, Switch, Text } from '@sanity/ui';
 import { ArrowDownIcon } from '@sanity/icons/ArrowDown';
 import { ArrowUpIcon } from '@sanity/icons/ArrowUp';
 import { FIXED_SECTIONS, SECTIONS, orderOf, type PageKind } from '../shared/sections';
+import { CUSTOM_SECTION_TITLE, blockKey, type CustomSectionType } from '../shared/customSections';
 
-type Options = { kind: PageKind; hideField: string };
+type Options = { kind: PageKind; hideField: string; blocksField?: string };
+type Block = { _key: string; _type: CustomSectionType; heading?: string; kicker?: string; name?: string };
 
 export function SectionLayoutInput(props: ArrayOfPrimitivesInputProps) {
   const { value, onChange, readOnly, schemaType } = props;
-  const { kind, hideField } = schemaType.options as unknown as Options;
+  const { kind, hideField, blocksField } = schemaType.options as unknown as Options;
   const id = String(useFormValue(['_id']) ?? '').replace(/^drafts\./, '');
   const type = String(useFormValue(['_type']) ?? '');
   const programKey = useFormValue(['key']) as string | undefined;
   const hidden = (useFormValue([hideField]) as string[] | undefined) ?? [];
+  // The page's Added sections (shared/customSections.ts), placed here like any other section.
+  const blockValue = useFormValue([blocksField ?? '_id']);
+  const blocks = (blocksField && Array.isArray(blockValue) ? blockValue : []) as Block[];
+  const added = blocks.filter((b) => b?._key).map((b) => blockKey(b._key));
   const { patch } = useDocumentOperation(id, type);
 
-  const labels = Object.fromEntries(SECTIONS[kind].map(([k, t]) => [k, t])) as Record<string, string>;
+  const labels = Object.fromEntries([
+    ...SECTIONS[kind].map(([k, t]) => [k, t]),
+    ...blocks.filter((b) => b?._key).map((b) => [blockKey(b._key), `Added: ${CUSTOM_SECTION_TITLE[b._type] ?? 'Section'}${b.heading || b.kicker || b.name ? ` · ${b.heading || b.kicker || b.name}` : ''}`]),
+  ]) as Record<string, string>;
   // With nothing saved, the site's default order (Futures region tabs put sign-up first).
   const saved = (value as string[] | undefined) ?? [];
-  const order = orderOf(kind, saved.length ? saved : kind === 'region' && programKey === 'futures' ? ['try', 'lead', 'coach', 'fee', 'contact'] : []);
+  const order = orderOf(kind, saved.length ? saved : kind === 'region' && programKey === 'futures' ? ['try', 'lead', 'coach', 'fee', 'contact'] : [], added);
   const fixed = FIXED_SECTIONS[kind] ?? [];
 
   const move = useCallback((i: number, by: number) => {
@@ -64,7 +73,7 @@ export function SectionLayoutInput(props: ArrayOfPrimitivesInputProps) {
       {order.map((k, i) => row(k, i))}
       {fixed.map((k) => row(k, null))}
       <Flex justify="space-between" align="center" gap={2} wrap="wrap">
-        <Text size={0} muted>The hero at the top always shows first. Sections with nothing to show (e.g. no questions yet) are skipped, and section numbers follow the order.</Text>
+        <Text size={0} muted>The hero at the top always shows first.{blocksField ? ' Sections you add under Added sections appear here, at the bottom to start.' : ''} Sections with nothing to show (e.g. no questions yet) are skipped, and section numbers follow the order.</Text>
         {saved.length && !readOnly ? <Button mode="bleed" fontSize={1} text="Back to the usual order" onClick={() => onChange(unset())} /> : null}
       </Flex>
     </Stack>

@@ -3,6 +3,8 @@
 // so components never deal with Sanity documents or image references directly.
 import { buildAssets } from './assets';
 import { fetchContent, fileUrl, iconUrl, imageUrl, logoUrl, shareImageUrl, useLocalAssets } from './sanity';
+import type { block } from './sanity';
+import type { z } from 'astro/zod';
 import { fmtRange } from './schedule';
 import { directions } from '../../studio/shared/places';
 import { agePriceLine, groupAges, type FuturesGroup } from '../../studio/shared/futuresPricing';
@@ -93,6 +95,26 @@ export function embedUrl(url?: string) {
   if (yt) return `https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0`;
   const vm = url.match(/vimeo\.com\/(\d+)/);
   return vm ? `https://player.vimeo.com/video/${vm[1]}?dnt=1` : null;
+}
+
+/** A page's Added sections (studio/shared/customSections.ts) ready to draw: images as { src, pos, alt }
+ *  at the size they show, videos as a playable address, and each one's layout key ("block:<_key>").
+ *  Drawn by src/components/CustomSection.jsx. */
+type Block = z.infer<typeof block>;
+function blocksOf(list: Block[] = []) {
+  return list.map((b) => {
+    const key = `block:${b._key}`;
+    switch (b._type) {
+      case 'secPhotoText': return { ...b, key, photo: pic(b.photo, W.phoneHero, 75)! };
+      case 'secCta': return { ...b, key, photo: pic(b.photo, W.hero, 70) ?? null };
+      case 'secCards': return { ...b, key, cards: b.cards.map((c) => ({ ...c, photo: pic(c.photo, W.section, 75) ?? null })) };
+      case 'secVideo': return { ...b, key, embed: embedUrl(b.url) };
+      case 'secGallery': return { ...b, key, photos: b.photos.map((p) => ({ ...pic(p, W.section, 75)!, key: p._key, caption: p.caption })) };
+      case 'secQuote': return { ...b, key, photo: pic(b.photo, W.logo, 80) ?? null };
+      case 'secLogos': return { ...b, key, logos: b.logos.map((l) => ({ ...l, logo: pic(l.logo, W.logo, 85)! })) };
+      default: return { ...b, key };
+    }
+  }).filter((b) => b._type !== 'secVideo' || ('embed' in b && b.embed));
 }
 
 async function build() {
@@ -219,7 +241,7 @@ async function build() {
     // Fee breakdown: when `included` has items, it replaces the Compare programs table.
     fees: p.included.length ? { intro: p.includedIntro, included: p.included, notIncluded: p.notIncluded } : null,
     // Sections the editor hid (program > Hide sections), on the overview and on every region tab.
-    hide: p.hide, hideRegion: p.hideRegion, order: p.sectionOrder, regionOrder: p.regionSectionOrder,
+    hide: p.hide, hideRegion: p.hideRegion, order: p.sectionOrder, regionOrder: p.regionSectionOrder, blocks: blocksOf(p.blocks),
     // Site-wide components > Development model > Show on these program pages (unset: all).
     showDev: !settings.devShowOn || settings.devShowOn.includes(p.key),
     // The timeline axis runs Aug (0) to Jul (11); `to` is the end of the last month.
@@ -276,7 +298,7 @@ async function build() {
     if (!a) return [];
     const stand = (n: number) => img(settings.collage[(i * 3 + n) % settings.collage.length], W.section)!;
     return [{
-      id: key, slug, form, href: `/adult/${slug}/`, hide: a.hide, order: a.sectionOrder,
+      id: key, slug, form, href: `/adult/${slug}/`, hide: a.hide, order: a.sectionOrder, blocks: blocksOf(a.blocks),
       name: a.name, tier: a.tier, ages: a.ages, homeLine: a.homeLine, tagline: a.tagline, stats: a.stats,
       forHead: a.forHead, intro: a.intro, expect: a.expect, placeholderNote: a.placeholderNote?.trim() || undefined,
       leagues: a.leagues.map(({ logo, ...l }) => ({ ...l, logo: img(logo, W.logo, 80) })),
@@ -355,7 +377,7 @@ async function build() {
     const card = events.find((e) => e.id === idOf(ev._id))!;
     const about = ev.about.body?.trim() || ev.tagline;
     return {
-      ...card, slug: ev.slug!.current, hide: ev.hide, order: ev.sectionOrder,
+      ...card, slug: ev.slug!.current, hide: ev.hide, order: ev.sectionOrder, blocks: blocksOf(ev.blocks),
       // Each session's card shows its own logo, else the event's (the Page logo, else the card logo).
       sessions: card.sessions.map((s, i) => ({ ...s, logo: img(ev.sessions[i]?.logo ?? ev.hero.logo ?? ev.logo, W.logo, 90) ?? null })),
       hero: { ...ev.hero, logo: img(ev.hero.logo, W.section, 90), photo: img(ev.hero.photo, W.hero, 70), video: fileUrl(ev.hero.video) ?? null },
@@ -379,7 +401,7 @@ async function build() {
   const note = (s?: string) => s?.trim() || undefined;
   const { homeHero, homeAdult, homeTryouts, homeEvents, homePathway, homeInside, homePlay, proTier } = settings;
   const home = {
-    hide: settings.homeHide, order: settings.homeSectionOrder, hero: homeHero, adult: adult.length ? { kicker: homeAdult?.kicker ?? 'Adult pathways', items: adult.map((a) => ({ name: a.name, details: a.homeLine, href: a.href })) } : null, tryouts: homeTryouts, events: counted(homeEvents), inside: homeInside, play: homePlay,
+    hide: settings.homeHide, order: settings.homeSectionOrder, blocks: blocksOf(settings.homeBlocks), hero: homeHero, adult: adult.length ? { kicker: homeAdult?.kicker ?? 'Adult pathways', items: adult.map((a) => ({ name: a.name, details: a.homeLine, href: a.href })) } : null, tryouts: homeTryouts, events: counted(homeEvents), inside: homeInside, play: homePlay,
     pathway: {
       ...homePathway, placeholderNote: note(homePathway.placeholderNote),
       cards: homePathway.cards.map(({ crest, ...card }) => ({ ...card, crest: card.useClubLogo ? undefined : img(crest, W.logo) })),
@@ -387,7 +409,7 @@ async function build() {
   };
   const n = c.networkPage[0];
   const network = {
-    hide: n.hide, order: n.sectionOrder,
+    hide: n.hide, order: n.sectionOrder, blocks: blocksOf(n.blocks),
     hero: { ...n.hero, placeholderNote: note(n.hero.placeholderNote) },
     network: n.network,
     means: { ...n.means, placeholderNote: note(n.means.placeholderNote) },
@@ -445,7 +467,7 @@ async function build() {
     // Page copy for /tryouts, /events, /contact and the Futures registration pages.
     // Each with the sections hidden on it (Hide sections, studio/shared/sections.ts).
     pages: {
-      tryouts: { ...settings.tryoutsPage, hide: settings.tryoutsHide, order: settings.tryoutsSectionOrder }, events: { ...counted(settings.eventsPage), hide: settings.eventsHide, order: settings.eventsSectionOrder },
+      tryouts: { ...settings.tryoutsPage, hide: settings.tryoutsHide, order: settings.tryoutsSectionOrder, blocks: blocksOf(settings.tryoutsBlocks) }, events: { ...counted(settings.eventsPage), hide: settings.eventsHide, order: settings.eventsSectionOrder, blocks: blocksOf(settings.eventsBlocks) },
       contact: { ...settings.contactPage, hide: settings.contactHide }, futures: settings.futuresPages,
     },
     programs, adult, regions, venues, tryouts, sessions, events, banners,

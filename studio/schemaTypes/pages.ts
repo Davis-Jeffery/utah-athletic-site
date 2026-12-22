@@ -10,10 +10,12 @@ import { EnvelopeIcon } from '@sanity/icons/Envelope';
 import { SunIcon } from '@sanity/icons/Sun';
 import { people } from './program';
 import { headingPair, hideSections, pageLayout, link, photo, placeholderNote, section, seo, sizedDescription, sizeRule, str, txt } from './helpers';
+import { addedSections } from './customSections';
 
 // ---------- Home page, in the order sections appear on the page ----------
 export const HOME_FIELDS = [
-  pageLayout('homeSectionOrder', 'home', 'homeHide'),
+  pageLayout('homeSectionOrder', 'home', 'homeHide', { blocksField: 'homeBlocks' }),
+  addedSections('homeBlocks'),
   { ...hideSections('homeHide', 'home'), hidden: true },
   section('homeHero', 'Hero', undefined, [
     str('kicker', 'Small heading', { required: true, description: 'Above the big heading, e.g. "The Utah Athletic pathway".' }),
@@ -98,7 +100,8 @@ export const HOME_FIELDS = [
 
 // ---------- Tryouts page ----------
 export const TRYOUTS_FIELDS = [
-  pageLayout('tryoutsSectionOrder', 'tryouts', 'tryoutsHide', { description: 'Move sections up or down, or switch them off. The region and level filters stay at the top. Publish to update the website.' }),
+  pageLayout('tryoutsSectionOrder', 'tryouts', 'tryoutsHide', { blocksField: 'tryoutsBlocks', description: 'Move sections up or down, or switch them off. The region and level filters stay at the top. Publish to update the website.' }),
+  addedSections('tryoutsBlocks'),
   { ...hideSections('tryoutsHide', 'tryouts'), hidden: true },
   section('tryoutsPage', 'Page intro', undefined, [
     ...headingPair(),
@@ -110,7 +113,8 @@ export const TRYOUTS_FIELDS = [
 
 // ---------- Tournaments & Events page ----------
 export const EVENTS_FIELDS = [
-  pageLayout('eventsSectionOrder', 'events', 'eventsHide'),
+  pageLayout('eventsSectionOrder', 'events', 'eventsHide', { blocksField: 'eventsBlocks' }),
+  addedSections('eventsBlocks'),
   { ...hideSections('eventsHide', 'events'), hidden: true },
   section('eventsPage', 'Page intro and cards', undefined, [
     str('kicker', 'Small heading', { required: true, description: 'e.g. "Tournaments & Events".' }),

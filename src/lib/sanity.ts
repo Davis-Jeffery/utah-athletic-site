@@ -54,6 +54,26 @@ const hide = z.array(z.string()).default([]);
 /** Page layout: the editor's section order (keys, studio/shared/sections.ts orderOf); empty is the default order. */
 const order = z.array(z.string()).default([]);
 
+/** Added sections (studio/shared/customSections.ts, studio/schemaTypes/customSections.ts): a page's extra
+ *  sections, placed with its Page layout as "block:<_key>". Unknown types (a type added to the Studio before
+ *  the site knows it) are dropped rather than failing the build. */
+const btn = z.object({ label: z.string().optional(), href: siteHref.optional() }).optional();
+const blk = { _key: z.string(), kicker: z.string().optional(), panel: z.boolean().default(false) };
+const BLOCKS = [
+  z.object({ ...blk, _type: z.literal('secPhotoText'), heading: z.string(), headingAccent: z.string().optional(), body: z.string(), button: btn, photo: image, photoSide: z.enum(['left', 'right']).default('right') }),
+  z.object({ ...blk, _type: z.literal('secCta'), heading: z.string(), headingAccent: z.string().optional(), body: z.string().optional(), button: z.object({ label: z.string(), href: siteHref }), secondButton: btn, photo: image.optional() }),
+  z.object({ ...blk, _type: z.literal('secCards'), heading: z.string().optional(), intro: z.string().optional(), cards: z.array(z.object({ _key: z.string(), photo: image.optional(), kicker: z.string().optional(), title: z.string(), body: z.string().optional(), button: btn })).default([]) }),
+  z.object({ ...blk, _type: z.literal('secFaq'), heading: z.string(), items: z.array(z.object({ _key: z.string(), q: z.string(), a: z.string() })).default([]) }),
+  z.object({ ...blk, _type: z.literal('secVideo'), heading: z.string().optional(), body: z.string().optional(), url: webUrl, button: btn }),
+  z.object({ ...blk, _type: z.literal('secGallery'), heading: z.string().optional(), photos: z.array(image.extend({ _key: z.string(), caption: z.string().optional() })).default([]) }),
+  z.object({ ...blk, _type: z.literal('secStats'), heading: z.string().optional(), stats: z.array(z.object({ _key: z.string(), value: z.string(), label: z.string() })).default([]) }),
+  z.object({ ...blk, _type: z.literal('secQuote'), quote: z.string(), name: z.string(), role: z.string().optional(), photo: image.optional() }),
+  z.object({ ...blk, _type: z.literal('secLogos'), heading: z.string().optional(), logos: z.array(z.object({ _key: z.string(), logo: image, name: z.string(), url: siteHref.optional() })).default([]) }),
+] as const;
+const BLOCK_TYPES: string[] = BLOCKS.map((b) => b.shape._type.value);
+export const block = z.discriminatedUnion('_type', [...BLOCKS]);
+const blocks = z.preprocess((v) => (Array.isArray(v) ? v.filter((b) => BLOCK_TYPES.includes(b?._type)) : v), z.array(block).default([]));
+
 /** A place picked with the Studio's place search (studio/shared/places.ts). */
 const place = z.object({ name: opt, address: opt, location: z.object({ lat: z.number(), lng: z.number() }).optional(), placeId: opt }).optional();
 const venue = z.object({ _id: z.string(), name: z.string(), address: z.string(), place });
@@ -75,7 +95,7 @@ const program = z.object({
   name: z.string(), tier: z.string(), ages: z.string(), kicker: z.string(), line: z.string(), tagline: z.string(), forHead: z.string(), intro: z.string(),
   leagues: z.array(z.object({ name: z.string(), level: z.string(), d: z.string(), url: webUrl.optional(), logo: image.optional(), lw: z.number().optional(), lh: z.number().optional() })).default([]),
   includedIntro: opt, included: feeItems, notIncluded: feeItems, ageTabs: z.array(ageTab).default([]),
-  hide, hideRegion: hide, sectionOrder: order, regionSectionOrder: order,
+  hide, hideRegion: hide, sectionOrder: order, regionSectionOrder: order, blocks,
   leadershipHeading: opt, leadershipIntro: opt, seo,
   mapHubs: z.array(z.object({ _key: z.string(), label: z.string(), town: opt, place, shownAs: opt, serves: z.array(z.string()).default([]), side: z.enum(['left', 'right']).default('right') })).default([]),
   mapCounties: z.array(z.string()).default([]),
@@ -139,7 +159,7 @@ const event = z.object({
   format: opt, ages: opt, sessions: z.array(eventSession).default([]),
   logo: image.optional(), brand: z.object({ bg: hex, bg2: hex, ink: hex, accent: hex, accent2: hex.optional() }),
   // Hosted page (Page and Rules tabs).
-  hide, sectionOrder: order, seo,
+  hide, sectionOrder: order, blocks, seo,
   hero: z.object({ logo: image.optional(), heading: opt, headingAccent: opt, intro: opt, photo: image.optional(), video: file.optional() }).prefault({}),
   about: z.object({ heading: opt, body: opt, photo: image.optional(), video: file.optional() }).prefault({}),
   video: z.object({ heading: opt, url: webUrl.optional(), caption: opt }).prefault({}),
@@ -179,7 +199,7 @@ const settingsHome = {
   proTier: z.object({ rowName: z.string(), rowLine: z.string(), rowLink: z.string(), pyramidShort: opt, pyramidKicker: z.string(), pyramidName: z.string(), pyramidSub: z.string(), hint: z.string() }),
 };
 const networkPage = z.object({
-  _id: z.string(), seo, hide, sectionOrder: order,
+  _id: z.string(), seo, hide, sectionOrder: order, blocks,
   hero: z.object({ kicker: z.string(), ...heading, intro: z.string(), placeholderNote: opt }),
   network: z.object({
     kicker: z.string(), heading: z.string(),
@@ -210,7 +230,7 @@ const settings = z.object({
   development: z.object({ heading: opt, headingAccent: opt, intro: opt, technical: pillar, tactical: pillar, physical: pillar, mental: pillar }),
   // Program pages showing the development model (Site-wide components); missing means all.
   devShowOn: z.array(z.string()).optional(),
-  homeHide: hide, tryoutsHide: hide, eventsHide: hide, contactHide: hide, homeSectionOrder: order, tryoutsSectionOrder: order, eventsSectionOrder: order,
+  homeHide: hide, tryoutsHide: hide, eventsHide: hide, contactHide: hide, homeSectionOrder: order, tryoutsSectionOrder: order, eventsSectionOrder: order, homeBlocks: blocks, tryoutsBlocks: blocks, eventsBlocks: blocks,
   ...settingsHome,
 });
 
@@ -218,7 +238,7 @@ const settings = z.object({
 const waiver = z.object({ _id: z.string(), title: z.string(), text: z.string(), requiredFor: z.array(z.string()).default([]), checkboxLabel: opt });
 
 const adultLeague = z.object({
-  _id: z.string(), key: z.enum(['upsl', 'rec']), hide, sectionOrder: order, name: z.string(), tier: z.string(), ages: z.string(), homeLine: z.string(), tagline: z.string(), seo,
+  _id: z.string(), key: z.enum(['upsl', 'rec']), hide, sectionOrder: order, blocks, name: z.string(), tier: z.string(), ages: z.string(), homeLine: z.string(), tagline: z.string(), seo,
   stats: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
   forHead: z.string(), intro: z.string(),
   expect: z.array(z.object({ title: z.string(), body: z.string() })).default([]),

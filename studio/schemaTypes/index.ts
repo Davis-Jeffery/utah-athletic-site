@@ -17,5 +17,6 @@ import { banner } from './banner';
 import { waiver } from './waiver';
 import { emailTemplate } from './emailTemplate';
 import { place } from './place';
+import { customSectionTypes } from './customSections';
 
-export const schemaTypes = [tryoutSession, recSession, futuresSession, event, venue, staff, program, adultLeague, region, siteSettings, pageHome, pageTryouts, pageEvents, pageContact, pageFutures, componentDevelopment, banner, networkPage, submission, futuresRegistration, emailBroadcast, waiver, emailTemplate, place];
+export const schemaTypes = [tryoutSession, recSession, futuresSession, event, venue, staff, program, adultLeague, region, siteSettings, pageHome, pageTryouts, pageEvents, pageContact, pageFutures, componentDevelopment, banner, networkPage, submission, futuresRegistration, emailBroadcast, waiver, emailTemplate, place, ...customSectionTypes];

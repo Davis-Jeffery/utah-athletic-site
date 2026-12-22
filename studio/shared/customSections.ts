@@ -1,0 +1,23 @@
+// Added sections: ready-made section types editors can add to a page (Studio > the page > Added
+// sections) and place anywhere in its Page layout. Shared by the Studio (schemaTypes/customSections.ts,
+// the Page layout list) and the site (src/components/CustomSection.jsx draws each type).
+// Type names are saved in Sanity: rename a title freely, never a name.
+
+export const CUSTOM_SECTIONS = [
+  ['secPhotoText', 'Photo and text', 'A heading, a paragraph and a button beside a photo. For announcements, camps or an "about" blurb.'],
+  ['secCta', 'Call to action banner', 'A bold banner with a heading and a button, on a club photo. "Registration opens March 1".'],
+  ['secCards', 'Cards', 'Two to four cards side by side, each with a photo, text and a link. Camps, clinics, partner programs.'],
+  ['secFaq', 'Questions', 'Questions and answers that open when clicked.'],
+  ['secVideo', 'Video', 'A YouTube or Vimeo video that plays on the page, with optional text beside it.'],
+  ['secGallery', 'Photo gallery', 'A grid of photos with optional captions.'],
+  ['secStats', 'Stats', 'Big numbers in a row, e.g. "300+ players".'],
+  ['secQuote', 'Quote', 'A quote from a parent, player or coach.'],
+  ['secLogos', 'Logo strip', 'Sponsor or partner logos in a row, each optionally linked.'],
+] as const;
+
+export type CustomSectionType = (typeof CUSTOM_SECTIONS)[number][0];
+export const CUSTOM_SECTION_TITLE = Object.fromEntries(CUSTOM_SECTIONS.map(([t, title]) => [t, title])) as Record<CustomSectionType, string>;
+
+/** An added section's key in a page's layout and hide lists: "block:<its _key>". */
+export const blockKey = (key: string) => `block:${key}`;
+export const isBlockKey = (k: string) => k.startsWith('block:');

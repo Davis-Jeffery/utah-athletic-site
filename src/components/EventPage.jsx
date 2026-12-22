@@ -4,6 +4,7 @@
 // editor's Page layout, and any with nothing filled in are left out. Status (Registration open, Sold
 // out, Live, Complete) is worked out on the visitor's date, so a stale build never shows old news.
 import React from 'react';
+import { Added, addedKeys } from './CustomSection.jsx';
 import { ArrowUpRight, CalendarBlank, MapPin, SoccerBall, UsersThree, Plus, FilePdf } from '@phosphor-icons/react';
 import { eventNow, eventAction, isExternal, money, EVENT_BADGE, EVENT_STATUS_LABEL, fmtDay } from '../lib/schedule';
 import { Kicker, SectionHead, useToday } from './ui.jsx';
@@ -58,7 +59,7 @@ export default function EventPage({ ev: raw, builtOn }) {
     about: !!(ev.about.body || ev.about.photo || ev.about.video), video: !!ev.video.url, highlights: ev.highlights.photos.length > 0,
     rules: ev.rules.length > 0 || !!ev.rulesFile, sponsors: ev.sponsors.list.length > 0 || !!ev.sponsors.pitch, travel: ev.travel.list.length > 0, faq: ev.faqs.length > 0,
   };
-  const shown = orderOf('eventPage', ev.order).filter((k) => on(k) && has[k] !== false);
+  const shown = orderOf('eventPage', ev.order, addedKeys(ev.blocks)).filter((k) => on(k) && has[k] !== false);
   const num = (k) => String(shown.indexOf(k) + 1).padStart(2, '0');
 
   const SECTION = {
@@ -255,7 +256,7 @@ export default function EventPage({ ev: raw, builtOn }) {
       <StatusBand ev={ev} s={s} next={next} contactHref={contactHref} />
 
       <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '0 clamp(20px,4vw,56px)' }}>
-        {shown.map((k) => <React.Fragment key={k}>{SECTION[k]()}</React.Fragment>)}
+        {shown.map((k) => <React.Fragment key={k}>{SECTION[k] ? SECTION[k]() : <Added blocks={ev.blocks} k={k} num={num(k)} />}</React.Fragment>)}
       </div>
     </div>
   );
