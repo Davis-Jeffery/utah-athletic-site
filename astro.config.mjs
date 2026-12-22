@@ -11,7 +11,9 @@ import { fileURLToPath } from 'node:url';
 // The preview site (src/lib/preview.ts: a second Vercel project with SANITY_VISUAL_EDITING=1) renders
 // every page when it's opened, and may be framed by the Studio's visual editor, never by anyone else.
 const PREVIEW = process.env.SANITY_VISUAL_EDITING === '1';
-const STUDIO = 'https://utah-athletic.sanity.studio';
+// The Studio, and Sanity's dashboard (sanity.io), which shows the Studio inside its own frame: browsers
+// check every page in the chain, so both must be allowed.
+const STUDIO = 'https://utah-athletic.sanity.studio https://www.sanity.io https://sanity.io';
 const SECURITY_HEADERS = PREVIEW ? {
   'Content-Security-Policy': `frame-ancestors 'self' ${STUDIO} http://localhost:3333; base-uri 'self'; object-src 'none'`,
   'X-Content-Type-Options': 'nosniff',

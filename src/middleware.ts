@@ -17,7 +17,12 @@ const STUDIO_ROUTES = ['/api/broadcast/', '/api/futures/remove/', '/api/futures/
 const NOT_FROM_STUDIO = `<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Preview</title>
 <body style="font:16px/1.6 system-ui,sans-serif;background:#111318;color:#e9e9ed;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px">
 <div style="max-width:460px"><h1 style="font-size:22px">This is the Utah Athletic preview site</h1>
-<p>It shows unpublished changes, so it opens only from the Studio: open <a style="color:#78b7b3" href="https://utah-athletic.sanity.studio/presentation">Presentation</a> in the Studio. The public site is <a style="color:#78b7b3" href="https://utathletic.com">utathletic.com</a>.</p></div>`;
+<p>It shows unpublished changes, so it opens only from the Studio: open <a style="color:#78b7b3" href="https://utah-athletic.sanity.studio/presentation">Visual editor</a> in the Studio. The public site is <a style="color:#78b7b3" href="https://utathletic.com">utathletic.com</a>.</p></div>
+<script>
+// Inside the Studio, a browser that blocks the session cookie may reload a page without the session on its
+// address (e.g. the Studio's reload button). The session from earlier in this tab is kept for that.
+try { var pv = sessionStorage.getItem('ua_pv'), u = new URL(location.href); if (pv && !u.searchParams.has('pv')) { u.searchParams.set('pv', pv); location.replace(u.href); } } catch (e) {}
+</script>`;
 
 function previewGate(request: Request, url: URL, token: string | undefined) {
   // The draft-mode routes start sessions; /_image (optimized photos) and other /_ files hold nothing private.
