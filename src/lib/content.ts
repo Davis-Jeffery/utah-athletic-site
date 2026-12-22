@@ -127,6 +127,9 @@ type Block = z.infer<typeof block>;
  *  removing sections on the page (VisualEditingOverlay.jsx). Left off the live site's data entirely. */
 type Edit = { id: string; type: string; kind: PageKind; order: string; blocks: string; hide: string; defaults?: string[] };
 const editOf = (e: Edit) => (PREVIEW ? { edit: e } : {});
+/** Preview site only: a data-sanity value that opens a page's Top photo field, even while it's empty and
+ *  the page shows a built-in photo (Tryouts, Events and Network heroes). */
+const heroField = (id: string, path: string) => (PREVIEW ? { heroSanity: createDataAttribute({ id, type: id, path, baseUrl: STUDIO_URL }).toString() } : {});
 function blocksOf(list: Block[] = [], edit?: Edit) {
   return list.map((b) => {
     // Preview: clicking the section opens it in the Studio.
@@ -461,7 +464,7 @@ async function build() {
   const n = c.networkPage[0];
   const network = {
     hide: n.hide, order: n.sectionOrder, ...(() => { const e: Edit = { id: n._id, type: 'networkPage', kind: 'network', order: 'sectionOrder', blocks: 'blocks', hide: 'hide' }; return { blocks: blocksOf(n.blocks, e), ...editOf(e) }; })(),
-    hero: { ...n.hero, placeholderNote: note(n.hero.placeholderNote), photo: img(n.hero.photo, W.hero) ?? null },
+    hero: { ...n.hero, placeholderNote: note(n.hero.placeholderNote), photo: img(n.hero.photo, W.hero) ?? null, ...heroField('networkPage', 'hero.photo') },
     network: n.network,
     means: { ...n.means, placeholderNote: note(n.means.placeholderNote) },
     club: { ...n.club, placeholderNote: note(n.club.placeholderNote), crest: img(n.club.crest, W.logo), photo: img(n.club.photo, W.section) },
@@ -518,7 +521,7 @@ async function build() {
     // Page copy for /tryouts, /events, /contact and the Futures registration pages.
     // Each with the sections hidden on it (Hide sections, studio/shared/sections.ts).
     pages: {
-      tryouts: { ...settings.tryoutsPage, heroPhoto: img(settings.tryoutsHeroPhoto, W.hero) ?? null, hide: settings.tryoutsHide, order: settings.tryoutsSectionOrder, ...(() => { const e: Edit = { id: 'pageTryouts', type: 'pageTryouts', kind: 'tryouts', order: 'tryoutsSectionOrder', blocks: 'tryoutsBlocks', hide: 'tryoutsHide' }; return { blocks: blocksOf(settings.tryoutsBlocks, e), ...editOf(e) }; })() }, events: { ...counted(settings.eventsPage), heroPhoto: img(settings.eventsHeroPhoto, W.hero) ?? null, hide: settings.eventsHide, order: settings.eventsSectionOrder, ...(() => { const e: Edit = { id: 'pageEvents', type: 'pageEvents', kind: 'events', order: 'eventsSectionOrder', blocks: 'eventsBlocks', hide: 'eventsHide' }; return { blocks: blocksOf(settings.eventsBlocks, e), ...editOf(e) }; })() },
+      tryouts: { ...settings.tryoutsPage, heroPhoto: img(settings.tryoutsHeroPhoto, W.hero) ?? null, ...heroField('pageTryouts', 'tryoutsHeroPhoto'), hide: settings.tryoutsHide, order: settings.tryoutsSectionOrder, ...(() => { const e: Edit = { id: 'pageTryouts', type: 'pageTryouts', kind: 'tryouts', order: 'tryoutsSectionOrder', blocks: 'tryoutsBlocks', hide: 'tryoutsHide' }; return { blocks: blocksOf(settings.tryoutsBlocks, e), ...editOf(e) }; })() }, events: { ...counted(settings.eventsPage), heroPhoto: img(settings.eventsHeroPhoto, W.hero) ?? null, ...heroField('pageEvents', 'eventsHeroPhoto'), hide: settings.eventsHide, order: settings.eventsSectionOrder, ...(() => { const e: Edit = { id: 'pageEvents', type: 'pageEvents', kind: 'events', order: 'eventsSectionOrder', blocks: 'eventsBlocks', hide: 'eventsHide' }; return { blocks: blocksOf(settings.eventsBlocks, e), ...editOf(e) }; })() },
       contact: { ...settings.contactPage, hide: settings.contactHide }, futures: settings.futuresPages,
     },
     programs, adult, regions, venues, tryouts, sessions, events, banners, heads,

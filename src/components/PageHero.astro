@@ -4,13 +4,15 @@
 interface Props {
   kicker: string;
   photo?: string;
+  /** Preview site only: opens the page's Top photo field in the visual editor, even while it's empty. */
+  sanity?: string;
   position?: string;
   maxWidth?: string;
   bottom?: string;
 }
-const { kicker, photo, position = 'center 40%', maxWidth = '1280px', bottom = 'clamp(40px,5vw,64px)' } = Astro.props;
+const { kicker, photo, position = 'center 40%', maxWidth = '1280px', bottom = 'clamp(40px,5vw,64px)', sanity } = Astro.props;
 ---
-<section style="position:relative;overflow:hidden">
+<section style="position:relative;overflow:hidden" data-sanity={sanity} data-ua-img={sanity ? 'background' : undefined}>
   {photo ? (
     <>
       <img src={photo} alt="" fetchpriority="high" decoding="async" style={`position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:${position};pointer-events:none;filter:grayscale(1) contrast(1.2) brightness(.8)`} />
