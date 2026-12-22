@@ -105,6 +105,8 @@ function blocksOf(list: Block[] = []) {
   return list.map((b) => {
     const key = `block:${b._key}`;
     switch (b._type) {
+      case 'secImage': return { ...b, key, photo: pic(b.photo, W.hero, 75)! };
+      case 'secVideoLarge': return { ...b, key, embed: b.url ? embedUrl(b.url) : null, src: b.file ? fileUrl(b.file) ?? null : null, poster: pic(b.poster, W.hero, 70) ?? null };
       case 'secPhotoText': return { ...b, key, photo: pic(b.photo, W.phoneHero, 75)! };
       case 'secCta': return { ...b, key, photo: pic(b.photo, W.hero, 70) ?? null };
       case 'secCards': return { ...b, key, cards: b.cards.map((c) => ({ ...c, photo: pic(c.photo, W.section, 75) ?? null })) };
@@ -114,7 +116,7 @@ function blocksOf(list: Block[] = []) {
       case 'secLogos': return { ...b, key, logos: b.logos.map((l) => ({ ...l, logo: pic(l.logo, W.logo, 85)! })) };
       default: return { ...b, key };
     }
-  }).filter((b) => b._type !== 'secVideo' || ('embed' in b && b.embed));
+  }).filter((b) => (b._type !== 'secVideo' || ('embed' in b && b.embed)) && (b._type !== 'secVideoLarge' || ('embed' in b && b.embed) || ('src' in b && b.src)));
 }
 
 async function build() {

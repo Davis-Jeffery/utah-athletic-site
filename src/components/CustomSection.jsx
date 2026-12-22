@@ -40,13 +40,51 @@ function Head({ num, kicker, heading, accent, intro, center = false }) {
   );
 }
 
-const Photo = ({ pic, ratio, style, imgStyle }) => (
-  <div style={{ position: 'relative', aspectRatio: ratio, overflow: 'hidden', borderRadius: '12px', background: 'var(--color-surface)', ...style }}>
+const Photo = ({ pic, ratio, className, style, imgStyle }) => (
+  <div className={className} style={{ position: 'relative', aspectRatio: ratio, overflow: 'hidden', borderRadius: '12px', background: 'var(--color-surface)', ...style }}>
     <img src={pic.src} alt={pic.alt || ''} loading="lazy" decoding="async" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: pic.pos || 'center', ...imgStyle }} />
   </div>
 );
 
+// Wide and Standard shapes (classes in global.css: a wide strip turns 3:2 on phones so it doesn't get too thin).
+const shapeClass = (s) => (s === 'standard' ? 'ua-shape-standard' : 'ua-shape-wide');
+/** Caption and button under a large photo or video. */
+const Under = ({ b }) => (b.caption || b.button?.label ? (
+  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+    {b.caption ? <p style={{ margin: 0, fontSize: '14px', lineHeight: 1.5, color: 'var(--color-neutral-400)' }}>{b.caption}</p> : <span />}
+    <Btn b={b.button} />
+  </div>
+) : null);
+
 const SECTIONS = {
+  secImage: (b, num) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <Head num={num} kicker={b.kicker} heading={b.heading} accent={b.headingAccent} />
+      {b.shape === 'natural'
+        ? <img src={b.photo.src} alt={b.photo.alt || ''} loading="lazy" decoding="async" style={{ display: 'block', width: '100%', height: 'auto', borderRadius: '14px', background: 'var(--color-surface)' }} />
+        : <Photo pic={b.photo} className={shapeClass(b.shape)} style={{ borderRadius: '14px' }} />}
+      <Under b={b} />
+    </div>
+  ),
+
+  secVideoLarge: (b, num) => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <Head num={num} kicker={b.kicker} heading={b.heading} accent={b.headingAccent} />
+      <div className={b.embed ? 'ua-shape-video' : shapeClass(b.shape)} style={{ position: 'relative', borderRadius: '14px', overflow: 'hidden', background: b.poster ? `#000 url(${b.poster.src}) ${b.poster.pos || 'center'} / cover no-repeat` : '#000', boxShadow: 'var(--shadow-sm)' }}>
+        {b.embed ? (
+          <iframe src={b.embed} title={b.heading || 'Video'} loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} />
+        ) : (
+          <video className={b.loop ? 'ev-hero-video' : undefined} src={b.src} poster={b.poster?.src} preload={b.loop ? 'auto' : 'metadata'} playsInline
+            {...(b.loop ? { autoPlay: true, muted: true, loop: true } : { controls: true })}
+            aria-label={b.heading || b.caption || 'Video'}
+            style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: b.poster?.pos || 'center' }} />
+        )}
+      </div>
+      <Under b={b} />
+    </div>
+  ),
+
   secPhotoText: (b, num) => {
     const text = (
       <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '20px' }}>

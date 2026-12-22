@@ -38,6 +38,51 @@ const preview = (type: CustomSectionType, title = 'heading', media?: string) => 
 
 const desc = (type: CustomSectionType) => CUSTOM_SECTIONS.find(([t]) => t === type)![2];
 
+const SHAPES = { list: [{ title: 'Wide strip (21:9)', value: 'wide' }, { title: 'Standard (16:9)', value: 'standard' }, { title: 'As uploaded', value: 'natural' }], layout: 'radio' as const, direction: 'horizontal' as const };
+
+export const secImage = defineType({
+  name: 'secImage', title: CUSTOM_SECTION_TITLE.secImage, type: 'object', description: desc('secImage'),
+  fields: [
+    kicker(), str('heading', 'Heading', { description: 'Optional. Shown above the photo.' }), str('headingAccent', 'Heading, teal part', { description: 'Optional.' }),
+    photo('photo', 'Photo', { size: 'largePhoto', required: true }),
+    defineField({ name: 'shape', title: 'Shape', type: 'string', initialValue: 'wide', options: SHAPES, description: 'Wide and Standard crop around the hotspot; As uploaded shows the whole photo.' }),
+    str('caption', 'Caption', { description: 'Optional. A line under the photo.' }),
+    button(),
+  ],
+  preview: preview('secImage', 'heading', 'photo'),
+});
+
+export const secVideoLarge = defineType({
+  name: 'secVideoLarge', title: CUSTOM_SECTION_TITLE.secVideoLarge, type: 'object', description: desc('secVideoLarge'),
+  fields: [
+    kicker(), str('heading', 'Heading', { description: 'Optional. Shown above the video.' }), str('headingAccent', 'Heading, teal part', { description: 'Optional.' }),
+    defineField({
+      name: 'url', title: 'YouTube or Vimeo link', type: 'url',
+      description: 'A video with sound and play controls. Or leave empty and upload a clip below.',
+      validation: (r) => r.uri({ scheme: ['https'] }).custom((v: string | undefined, ctx: any) => {
+        if (v && ctx.parent?.file) return 'Use a link or an uploaded clip, not both.';
+        if (!v && !ctx.parent?.file) return 'Add a YouTube or Vimeo link, or upload a clip.';
+        return !v || /(youtube\.com\/(watch\?(.*&)?v=|shorts\/|embed\/)|youtu\.be\/)[\w-]{11}|vimeo\.com\/\d+/.test(v) ? true : 'Use a YouTube or Vimeo video link.';
+      }),
+    }),
+    defineField({
+      name: 'file', title: 'Or upload a clip', type: 'file', options: { accept: 'video/mp4,video/webm' },
+      description: 'MP4, under about 30 MB. Short clips load fastest.',
+      hidden: ({ parent }: any) => !!parent?.url,
+    }),
+    defineField({
+      name: 'loop', title: 'Play silently on a loop', type: 'boolean', initialValue: true,
+      description: 'On: starts by itself, muted, and repeats, like a moving photo. Off: shows play controls and has sound.',
+      hidden: ({ parent }: any) => !parent?.file,
+    }),
+    photo('poster', 'First frame', { size: 'largePhoto', description: 'Optional. Shown while the clip loads, and instead of a looping clip for visitors who have turned off motion on their device.', hidden: ({ parent }: any) => !parent?.file }),
+    defineField({ name: 'shape', title: 'Shape', type: 'string', initialValue: 'standard', options: { ...SHAPES, list: SHAPES.list.slice(0, 2) }, description: 'YouTube and Vimeo videos are always Standard (16:9).', hidden: ({ parent }: any) => !parent?.file }),
+    str('caption', 'Caption', { description: 'Optional. A line under the video.' }),
+    button(),
+  ],
+  preview: preview('secVideoLarge', 'heading', 'poster'),
+});
+
 export const secPhotoText = defineType({
   name: 'secPhotoText', title: CUSTOM_SECTION_TITLE.secPhotoText, type: 'object', description: desc('secPhotoText'),
   fields: [
@@ -184,7 +229,7 @@ export const secLogos = defineType({
   preview: preview('secLogos', 'heading', 'logos.0.logo'),
 });
 
-export const customSectionTypes = [secPhotoText, secCta, secCards, secFaq, secVideo, secGallery, secStats, secQuote, secLogos];
+export const customSectionTypes = [secImage, secVideoLarge, secPhotoText, secCta, secCards, secFaq, secVideo, secGallery, secStats, secQuote, secLogos];
 
 /** A page's Added sections: pick a type from the menu (with a picture of each), fill it in, then place it with Page layout. */
 export const addedSections = (name: string, o: { group?: string } = {}) =>

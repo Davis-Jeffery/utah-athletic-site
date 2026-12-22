@@ -14,6 +14,7 @@ import { MoveAction, PutBackAction, RemoveFromProgramAction } from './components
 import { CalendarIcon } from '@sanity/icons/Calendar';
 import { TagIcon } from '@sanity/icons/Tag';
 import { HomeIcon } from '@sanity/icons/Home';
+import { StudioLayout } from './components/StudioLayout';
 
 const ADMIN_TOOLS = ['vision', 'releases'];
 
@@ -22,6 +23,9 @@ export default defineConfig({
   title: 'Utah Athletic',
   projectId: process.env.SANITY_STUDIO_PROJECT_ID || '03wnsd9x',
   dataset: process.env.SANITY_STUDIO_DATASET || 'production',
+
+  // Style touches Sanity has no setting for, e.g. bigger pictures in the Added sections menu.
+  studio: { components: { layout: StudioLayout } },
 
   plugins: [
     structureTool({ structure }),

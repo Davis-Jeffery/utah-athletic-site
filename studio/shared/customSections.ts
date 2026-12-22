@@ -4,11 +4,13 @@
 // Type names are saved in Sanity: rename a title freely, never a name.
 
 export const CUSTOM_SECTIONS = [
-  ['secPhotoText', 'Photo and text', 'A heading, a paragraph and a button beside a photo. For announcements, camps or an "about" blurb.'],
+  ['secImage', 'Large photo', 'One big photo across the whole section, with an optional heading and caption.'],
+  ['secVideoLarge', 'Large video', 'One big video across the whole section: a YouTube or Vimeo link, or an uploaded clip that can play silently on a loop.'],
+  ['secPhotoText', 'Photo and text', 'A heading, a paragraph and a button beside a photo. For announcements, camps or an "about" blurb. For one big photo on its own, use Large photo.'],
   ['secCta', 'Call to action banner', 'A bold banner with a heading and a button, on a club photo. "Registration opens March 1".'],
   ['secCards', 'Cards', 'Two to four cards side by side, each with a photo, text and a link. Camps, clinics, partner programs.'],
   ['secFaq', 'Questions', 'Questions and answers that open when clicked.'],
-  ['secVideo', 'Video', 'A YouTube or Vimeo video that plays on the page, with optional text beside it.'],
+  ['secVideo', 'Video with text', 'A YouTube or Vimeo video beside a heading and text. For one big video on its own, use Large video.'],
   ['secGallery', 'Photo gallery', 'A grid of photos with optional captions.'],
   ['secStats', 'Stats', 'Big numbers in a row, e.g. "300+ players".'],
   ['secQuote', 'Quote', 'A quote from a parent, player or coach.'],

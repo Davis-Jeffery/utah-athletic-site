@@ -37,6 +37,7 @@ export const IMAGE_SIZES = {
   crest: { where: 'Club crests (Network page and home pathway)', best: [600, 600], min: [300, 300], shape: 'square', logo: true, tip: 'Shown in a circle, so keep the crest centered with a little space around it.' },
   networkPhoto: { where: 'Network page club photo', best: [1600, 1100], min: [1200, 800], shape: 'landscape', tip: HOTSPOT },
   // Added sections (shared/customSections.ts).
+  largePhoto: { where: 'Added sections: Large photo, and the Large video\'s first frame', best: [2800, 1600], min: [2000, 860], shape: 'landscape', tip: 'Spans the whole page width. ' + HOTSPOT },
   photoText: { where: 'Added section: Photo and text', best: [1600, 1200], min: [1000, 700], shape: 'landscape', tip: 'Shown at 4:3 beside the text, full width on phones. ' + HOTSPOT },
   banner: { where: 'Added section: Call to action banner background', best: [2400, 1000], min: [1600, 600], shape: 'landscape', tip: 'A wide, short strip behind the heading, shown darkened. ' + HOTSPOT },
   card: { where: 'Added section: Cards', best: [1200, 800], min: [800, 500], shape: 'landscape', tip: 'Shown at 3:2 at the top of each card. ' + HOTSPOT },

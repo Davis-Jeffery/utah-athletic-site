@@ -412,3 +412,7 @@ select.ua-input{padding:8px 10px}
 /* Added sections: Questions (src/components/CustomSection.jsx). The + turns into an x when open. */
 .ua-faq > summary::-webkit-details-marker { display: none; }
 .ua-faq[open] .ua-faq-icon { transform: rotate(45deg); }
+/* Added sections: Large photo and Large video shapes. A wide strip is 3:2 on phones so it isn't too thin. */
+.ua-shape-wide { aspect-ratio: 21 / 9; }
+.ua-shape-standard, .ua-shape-video { aspect-ratio: 16 / 9; }
+@media (max-width: 640px) { .ua-shape-wide { aspect-ratio: 3 / 2; } }

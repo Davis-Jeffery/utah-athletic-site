@@ -59,7 +59,10 @@ const order = z.array(z.string()).default([]);
  *  the site knows it) are dropped rather than failing the build. */
 const btn = z.object({ label: z.string().optional(), href: siteHref.optional() }).optional();
 const blk = { _key: z.string(), kicker: z.string().optional(), panel: z.boolean().default(false) };
+const shape = z.enum(['wide', 'standard', 'natural']);
 const BLOCKS = [
+  z.object({ ...blk, _type: z.literal('secImage'), heading: z.string().optional(), headingAccent: z.string().optional(), photo: image, shape: shape.default('wide'), caption: z.string().optional(), button: btn }),
+  z.object({ ...blk, _type: z.literal('secVideoLarge'), heading: z.string().optional(), headingAccent: z.string().optional(), url: webUrl.optional(), file: z.object({ asset: ref }).optional(), loop: z.boolean().default(true), poster: image.optional(), shape: shape.default('standard'), caption: z.string().optional(), button: btn }),
   z.object({ ...blk, _type: z.literal('secPhotoText'), heading: z.string(), headingAccent: z.string().optional(), body: z.string(), button: btn, photo: image, photoSide: z.enum(['left', 'right']).default('right') }),
   z.object({ ...blk, _type: z.literal('secCta'), heading: z.string(), headingAccent: z.string().optional(), body: z.string().optional(), button: z.object({ label: z.string(), href: siteHref }), secondButton: btn, photo: image.optional() }),
   z.object({ ...blk, _type: z.literal('secCards'), heading: z.string().optional(), intro: z.string().optional(), cards: z.array(z.object({ _key: z.string(), photo: image.optional(), kicker: z.string().optional(), title: z.string(), body: z.string().optional(), button: btn })).default([]) }),
