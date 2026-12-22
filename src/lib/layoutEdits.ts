@@ -3,12 +3,12 @@
 // page's kind and its layout, Added sections and hide fields (content.ts `edit`).
 import { orderOf, type PageKind } from '../../studio/shared/sections';
 
-export type LayoutCtx = { kind: PageKind; order: string; blocks: string; hide: string };
+export type LayoutCtx = { kind: PageKind; order: string; blocks: string; hide: string; defaults?: string[] };
 type Doc = Record<string, unknown> & { [k: string]: any };
 
 /** The page's full section order from the draft: saved order, then any section not in it yet. */
 export const fullOrder = (ctx: LayoutCtx, doc: Doc) =>
-  orderOf(ctx.kind, doc?.[ctx.order] ?? [], (doc?.[ctx.blocks] ?? []).map((b: { _key: string }) => `block:${b._key}`));
+  orderOf(ctx.kind, doc?.[ctx.order]?.length ? doc[ctx.order] : ctx.defaults ?? [], (doc?.[ctx.blocks] ?? []).map((b: { _key: string }) => `block:${b._key}`));
 
 /** The order with a new section's key placed after `after` (else before `before`, else at the end). */
 export function orderWithNew(ctx: LayoutCtx, doc: Doc, key: string, after: string | null, before: string | null) {

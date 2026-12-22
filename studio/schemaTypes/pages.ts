@@ -100,6 +100,7 @@ export const HOME_FIELDS = [
 
 // ---------- Tryouts page ----------
 export const TRYOUTS_FIELDS = [
+  photo('tryoutsHeroPhoto', 'Top photo', { size: 'hero', description: 'Behind the heading at the top of the page. Empty uses a club photo.' }),
   pageLayout('tryoutsSectionOrder', 'tryouts', 'tryoutsHide', { blocksField: 'tryoutsBlocks', description: 'Move sections up or down, or switch them off. The region and level filters stay at the top. Publish to update the website.' }),
   addedSections('tryoutsBlocks'),
   { ...hideSections('tryoutsHide', 'tryouts'), hidden: true },
@@ -113,6 +114,7 @@ export const TRYOUTS_FIELDS = [
 
 // ---------- Tournaments & Events page ----------
 export const EVENTS_FIELDS = [
+  photo('eventsHeroPhoto', 'Top photo', { size: 'hero', description: 'Behind the heading at the top of the page. Empty uses a club photo.' }),
   pageLayout('eventsSectionOrder', 'events', 'eventsHide', { blocksField: 'eventsBlocks' }),
   addedSections('eventsBlocks'),
   { ...hideSections('eventsHide', 'events'), hidden: true },

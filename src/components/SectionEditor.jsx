@@ -40,15 +40,19 @@ export default function SectionEditor({ reload }) {
     const { x, y } = pointer.current;
     if (x < 0) return;
     let best = null;
+    // Only slots on the page you can see: a program view covers the home page, whose slots are still there.
+    const onTop = (el, r) => { const hit = document.elementFromPoint(Math.min(Math.max(x, r.left + 1), r.right - 1), Math.min(Math.max(r.top, 1), innerHeight - 1)); return !hit || el.parentElement?.contains(hit); };
     document.querySelectorAll('[data-ua-slot]').forEach((el) => {
       const r = el.getBoundingClientRect();
       const d = Math.abs(y - r.top);
-      if (d < 28 && x >= r.left && x <= r.right && (!best || d < best.d)) best = { d, el, rect: r };
+      if (d < 28 && x >= r.left && x <= r.right && (!best || d < best.d) && onTop(el, r)) best = { d, el, rect: r };
     });
     setSlot(best ? { ctx: ctxOf(best.el), after: best.el.getAttribute('data-ua-after') || null, before: best.el.getAttribute('data-ua-before') || null, rect: best.rect } : null);
-    const hit = document.elementsFromPoint(x, y).map((n) => n.closest?.('[data-ua-block]')).find(Boolean);
+    // The topmost thing under the pointer, never something hidden underneath it.
+    const top = document.elementFromPoint(x, y);
+    const hit = top?.closest?.('[data-ua-block]');
     // A marked photo under the pointer (VisualEditingOverlay.jsx): label it, and clicking opens its field.
-    const img = document.elementsFromPoint(x, y).find((n) => n.hasAttribute?.('data-ua-img'));
+    const img = top?.closest?.('[data-ua-img]');
     setPhoto(img ? { kind: img.getAttribute('data-ua-img'), rect: img.getBoundingClientRect() } : null);
     setBlock(hit ? { el: hit, ctx: ctxOf(hit), key: hit.getAttribute('data-ua-block'), prev: hit.getAttribute('data-ua-prev') || null, next: hit.getAttribute('data-ua-next') || null, rect: hit.getBoundingClientRect() } : null);
   }, []);

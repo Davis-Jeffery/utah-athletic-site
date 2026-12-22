@@ -7,7 +7,7 @@ import { set, unset, useDocumentOperation, useFormValue, type ArrayOfPrimitivesI
 import { Box, Button, Card, Flex, Stack, Switch, Text } from '@sanity/ui';
 import { ArrowDownIcon } from '@sanity/icons/ArrowDown';
 import { ArrowUpIcon } from '@sanity/icons/ArrowUp';
-import { FIXED_SECTIONS, SECTIONS, orderOf, type PageKind } from '../shared/sections';
+import { FIXED_SECTIONS, FUTURES_REGION_ORDER, SECTIONS, orderOf, type PageKind } from '../shared/sections';
 import { CUSTOM_SECTION_TITLE, blockKey, type CustomSectionType } from '../shared/customSections';
 
 type Options = { kind: PageKind; hideField: string; blocksField?: string };
@@ -32,7 +32,7 @@ export function SectionLayoutInput(props: ArrayOfPrimitivesInputProps) {
   ]) as Record<string, string>;
   // With nothing saved, the site's default order (Futures region tabs put sign-up first).
   const saved = (value as string[] | undefined) ?? [];
-  const order = orderOf(kind, saved.length ? saved : kind === 'region' && programKey === 'futures' ? ['try', 'lead', 'coach', 'fee', 'contact'] : [], added);
+  const order = orderOf(kind, saved.length ? saved : kind === 'region' && programKey === 'futures' ? FUTURES_REGION_ORDER : [], added);
   const fixed = FIXED_SECTIONS[kind] ?? [];
 
   const move = useCallback((i: number, by: number) => {

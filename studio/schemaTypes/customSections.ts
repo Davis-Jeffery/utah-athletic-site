@@ -6,7 +6,7 @@
 // (blocksOf), its drawing in CustomSection.jsx, and a picture in studio/static/sections/<type>.png.
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { CUSTOM_SECTIONS, CUSTOM_SECTION_TITLE, type CustomSectionType } from '../shared/customSections';
-import { photo, sizedDescription, sizeRule, str, txt } from './helpers';
+import { photo, REGION_OPTIONS, sizedDescription, sizeRule, str, txt } from './helpers';
 import { GUIDE_MODAL, SectionGuideInput } from '../components/SectionGuideInput';
 
 const siteLink = (name: string, title: string, description?: string) =>
@@ -230,13 +230,23 @@ export const secLogos = defineType({
   preview: preview('secLogos', 'heading', 'logos.0.logo'),
 });
 
+/** On a program's region tabs only (Added sections on region tabs): which regions show the section. */
+const onlyRegions = defineField({
+  name: 'regions', title: 'Only on these region tabs', type: 'array', of: [{ type: 'string' }],
+  options: { list: REGION_OPTIONS, layout: 'grid' },
+  description: 'Leave all unticked to show it on every region tab.',
+  hidden: ({ path }: any) => path?.[0] !== 'regionBlocks',
+});
+
 export const customSectionTypes = [secImage, secVideoLarge, secPhotoText, secCta, secCards, secFaq, secVideo, secGallery, secStats, secQuote, secLogos];
+// Every type gets the region choice (shown only on region tabs).
+for (const t of customSectionTypes) (t.fields as unknown[]).push(onlyRegions);
 
 /** A page's Added sections: pick a type from the menu (with a picture of each), fill it in, then place it with Page layout. */
-export const addedSections = (name: string, o: { group?: string } = {}) =>
+export const addedSections = (name: string, o: { group?: string; title?: string; description?: string } = {}) =>
   defineField({
-    name, title: 'Added sections', type: 'array', group: o.group,
-    description: 'Extra sections in the club\'s design. Add one, fill it in, then move it into place under Page layout (new ones start at the bottom). Publish to update the website.',
+    name, title: o.title ?? 'Added sections', type: 'array', group: o.group,
+    description: o.description ?? 'Extra sections in the club\'s design. Add one, fill it in, then move it into place under Page layout (new ones start at the bottom). Publish to update the website.',
     of: CUSTOM_SECTIONS.map(([type]) => defineArrayMember({ type })),
     options: { insertMenu: { views: [{ name: 'grid', previewImageUrl: (type: string) => `/static/sections/${type}.png` }, { name: 'list' }] } } as object,
   });

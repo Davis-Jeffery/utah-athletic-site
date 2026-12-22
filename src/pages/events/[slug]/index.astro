@@ -24,7 +24,7 @@ const ld = [
 ];
 // The page carries only what the template draws; the rules' full text is on the rules page.
 const { rules, ...rest } = ev;
-const page = { ...rest, rules: rules.map((r) => ({ heading: r.heading, items: r.items.slice(0, 1) })) };
+const page = { ...rest, rules: rules.map((r) => ({ heading: r.heading, items: r.items.slice(0, 1) })), heads: data.heads.event };
 ---
 <Base title={ev.seo.title} description={ev.seo.description} image={ev.seo.image} jsonLd={ld} preload={ev.hero.photo?.src}>
   <div style="position:relative;min-height:100vh;overflow-x:clip;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body)">

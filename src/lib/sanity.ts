@@ -81,6 +81,9 @@ const regionStatus = z.object({
 });
 const session = z.object({ time: z.string(), label: z.string(), kind: z.enum(['training', 'match']) });
 const opt = z.string().optional();
+/** Section headings for one page type: section key to its edited wording (all optional). */
+const heads = z.preprocess((v) => (v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([k]) => !k.startsWith('_'))) : v),
+  z.record(z.string(), z.object({ kicker: z.string().optional(), heading: z.string().optional(), headingAccent: z.string().optional(), intro: z.string().optional() })).optional());
 /** Hide sections (studio/shared/sections.ts): the keys of the sections an editor ticked. */
 const hide = z.array(z.string()).default([]);
 /** Page layout: the editor's section order (keys, studio/shared/sections.ts orderOf); empty is the default order. */
@@ -90,7 +93,8 @@ const order = z.array(z.string()).default([]);
  *  sections, placed with its Page layout as "block:<_key>". Unknown types (a type added to the Studio before
  *  the site knows it) are dropped rather than failing the build. */
 const btn = z.object({ label: z.string().optional(), href: siteHref.optional() }).optional();
-const blk = { _key: z.string(), kicker: z.string().optional(), panel: z.boolean().default(false) };
+// `regions`: on a program's region tabs, which regions show it (empty: all).
+const blk = { _key: z.string(), kicker: z.string().optional(), panel: z.boolean().default(false), regions: z.array(z.enum(['north', 'south', 'west'])).optional() };
 const shape = z.enum(['wide', 'standard', 'natural']);
 const BLOCKS = [
   z.object({ ...blk, _type: z.literal('secImage'), heading: z.string().optional(), headingAccent: z.string().optional(), photo: image, shape: shape.default('wide'), caption: z.string().optional(), button: btn }),
@@ -137,7 +141,7 @@ const program = z.object({
   name: z.string(), tier: z.string(), ages: z.string(), kicker: z.string(), line: z.string(), tagline: z.string(), forHead: z.string(), intro: z.string(),
   leagues: z.array(z.object({ name: z.string(), level: z.string(), d: z.string(), url: webUrl.optional(), logo: image.optional(), lw: z.number().optional(), lh: z.number().optional() })).default([]),
   includedIntro: opt, included: feeItems, notIncluded: feeItems, ageTabs: z.array(ageTab).default([]),
-  hide, hideRegion: hide, sectionOrder: order, regionSectionOrder: order, blocks,
+  hide, hideRegion: hide, sectionOrder: order, regionSectionOrder: order, blocks, regionBlocks: blocks,
   leadershipHeading: opt, leadershipIntro: opt, seo,
   mapHubs: z.array(z.object({ _key: z.string(), label: z.string(), town: opt, place, shownAs: opt, serves: z.array(z.string()).default([]), side: z.enum(['left', 'right']).default('right') })).default([]),
   mapCounties: z.array(z.string()).default([]),
@@ -242,7 +246,7 @@ const settingsHome = {
 };
 const networkPage = z.object({
   _id: z.string(), seo, hide, sectionOrder: order, blocks,
-  hero: z.object({ kicker: z.string(), ...heading, intro: z.string(), placeholderNote: opt }),
+  hero: z.object({ kicker: z.string(), ...heading, intro: z.string(), placeholderNote: opt, photo: image.optional() }),
   network: z.object({
     kicker: z.string(), heading: z.string(),
     clubs: z.array(z.object({ tag: z.string(), name: z.string(), details: z.string() })).default([]),
@@ -272,6 +276,10 @@ const settings = z.object({
   development: z.object({ heading: opt, headingAccent: opt, intro: opt, technical: pillar, tactical: pillar, physical: pillar, mental: pillar }),
   // Program pages showing the development model (Site-wide components); missing means all.
   devShowOn: z.array(z.string()).optional(),
+  // Section headings (Site-wide components; studio/shared/sectionHeadings.ts): per page type, per section.
+  // Top photos on the Tryouts and Events pages (empty: a club photo from src/assets).
+  tryoutsHeroPhoto: image.optional(), eventsHeroPhoto: image.optional(),
+  headsProgram: heads, headsRegion: heads, headsAdult: heads, headsEvent: heads, headsTryouts: heads, headsContact: heads,
   homeHide: hide, tryoutsHide: hide, eventsHide: hide, contactHide: hide, homeSectionOrder: order, tryoutsSectionOrder: order, eventsSectionOrder: order, homeBlocks: blocks, tryoutsBlocks: blocks, eventsBlocks: blocks,
   ...settingsHome,
 });
@@ -297,7 +305,7 @@ const adultLeague = z.object({
 });
 
 /** Page documents merged into Site settings (see fetchContent). Keep in step with PAGE_TYPES in studio/schemaTypes/pages.ts. */
-const PAGE_TYPES = ['pageHome', 'pageTryouts', 'pageEvents', 'pageContact', 'pageFutures', 'componentDevelopment'] as const;
+const PAGE_TYPES = ['pageHome', 'pageTryouts', 'pageEvents', 'pageContact', 'pageFutures', 'componentDevelopment', 'componentSectionHeadings'] as const;
 
 // Site banners (studio/schemaTypes/banner.ts): promotes a session, tryout or tournament, or free-form.
 const banner = z.object({
@@ -398,9 +406,16 @@ export function fileUrl(f: z.infer<typeof file> | undefined): string | undefined
 /** Preview site only: each Sanity photo's address and the data-sanity value of its field (stampImages),
  *  for the visual editor's Change image labels (VisualEditingOverlay.jsx marks the matching photos). */
 export const previewImages = new Map<string, string>();
+const fieldTags = new Map<string, number>();
 const seen = (img: z.infer<typeof image> | undefined, url: string | undefined) => {
-  if (PREVIEW && url && img?._ve) previewImages.set(url, img._ve);
-  return url;
+  if (!PREVIEW || !url || !img?._ve) return url;
+  // The same picture can sit in two fields at the same size (a program photo that's also in the home
+  // collage), so the address alone can't say which field a photo came from. A #tag per field (never sent
+  // to the image server) keeps them apart.
+  if (!fieldTags.has(img._ve)) fieldTags.set(img._ve, fieldTags.size + 1);
+  const tagged = `${url}#f${fieldTags.get(img._ve)}`;
+  previewImages.set(tagged, img._ve);
+  return tagged;
 };
 
 let localAssets: Record<string, string> | undefined;

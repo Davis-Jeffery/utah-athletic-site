@@ -2,6 +2,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { todayIso, fmtDate } from '../lib/schedule';
+import { fillHead } from '../../studio/shared/sectionHeadings';
+export { fillHead };
 
 export const ACC = '#78b7b3';
 
@@ -14,6 +16,15 @@ export function Kicker({ children, line = false, size = 12, color = 'var(--color
     </span>
   );
 }
+
+// Section headings (Studio > Site-wide components > Section headings; content.ts `heads`).
+/** A section's heading with its teal part, {program}/{region}/{league}/{event} filled in. */
+export function Head({ h, v = {} }) {
+  if (!h) return null;
+  return <>{fillHead(h.heading, v)}{h.headingAccent ? <> <span style={{ color: ACC }}>{fillHead(h.headingAccent, v)}</span></> : null}</>;
+}
+/** "04 · Competition": the section number and its small heading. */
+export const kick = (n, h, v = {}) => [n, fillHead(h?.kicker, v)].filter(Boolean).join(' · ');
 
 // Section heading block used on program pages.
 export function SectionHead({ kicker, title, intro, maxWidth, size = 'clamp(38px,4.4vw,64px)' }) {

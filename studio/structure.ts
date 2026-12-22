@@ -21,6 +21,7 @@ import { FORM_OPTIONS } from './schemaTypes/submission';
 import { ADULT_LEAGUES } from './schemaTypes/adultLeague';
 import { PAGE_TYPES } from './schemaTypes/pages';
 import { COMPONENT_TYPES } from './schemaTypes/components';
+import { TextIcon } from '@sanity/icons/Text';
 import { BlockElementIcon } from '@sanity/icons/BlockElement';
 import { DocumentTextIcon } from '@sanity/icons/DocumentText';
 import { EMAIL_TEMPLATES, TEMPLATE_KEYS } from './shared/emailTemplates';
@@ -97,6 +98,8 @@ export const structure: StructureResolver = (S, context) => {
       S.divider().title('Site-wide components'),
       S.listItem().title('Development model').id('development-model').icon(BlockElementIcon)
         .child(S.document().schemaType('componentDevelopment').documentId('componentDevelopment').title('Development model')),
+      S.listItem().title('Section headings').id('section-headings').icon(TextIcon)
+        .child(S.document().schemaType('componentSectionHeadings').documentId('componentSectionHeadings').title('Section headings')),
       S.listItem().title('Banners').id('banners').icon(BellIcon)
         .child(S.documentTypeList('banner').title('Banners')),
 

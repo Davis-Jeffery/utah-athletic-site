@@ -44,6 +44,7 @@ export const visualEditor = presentationTool({
       pageFutures: one('Futures registration page', '/futures/register/'),
       networkPage: one('Network page', '/network/'),
       siteSettings: defineLocations({ message: 'Used on every page', tone: 'caution', locations: [at('Home page', '/'), at('Contact page', '/contact/')] }),
+      componentSectionHeadings: defineLocations({ message: 'Headings on every program, region, adult league and tournament page', tone: 'caution', locations: [at('Academy', '/academy/'), at('North Academy', '/academy/north/'), at('UPSL', '/adult/upsl/'), at('Tryouts page', '/tryouts/'), at('Contact page', '/contact/')] }),
       componentDevelopment: defineLocations({ message: 'Shown on every program page', tone: 'caution', locations: Object.entries(PROGRAMS).map(([k, n]) => at(n, `/${k}/`)) }),
       program: defineLocations({
         select: { key: 'key', name: 'name' },

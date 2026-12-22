@@ -6,7 +6,7 @@ import { Added, addedKeys, laidOut } from '../CustomSection.jsx';
 import { MapPin } from '@phosphor-icons/react';
 import { ORDER, PATHWAY, PYRAMID_POINTS as PTS, REGION_ORDER, NO_COACH_LIST } from '../../data/site';
 import { tryoutsFor, money, sessionLabel, sessionAction, sessionsFor, regDone, earlyText, sessionPriceOn, lowestPrice, earlyNote, fmtDay } from '../../lib/schedule';
-import { ACC, Kicker, SectionHead, Rule } from '../ui.jsx';
+import { ACC, Kicker, SectionHead, Rule, Head, kick, fillHead } from '../ui.jsx';
 import { RegionMenu } from '../SiteHeader.jsx';
 import DevModel from './DevModel.jsx';
 import CompareTable from './CompareTable.jsx';
@@ -149,7 +149,7 @@ export default function ProgramPage({ data, program: p, region, today, mounted, 
         <section style={{ background: 'var(--color-surface)', padding: '64px clamp(20px,4vw,56px) 88px' }}>
           <div style={{ maxWidth: '1360px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end', gap: '16px', flexWrap: 'wrap' }}>
-              <h3 style={{ margin: 0, font: '500 clamp(30px,3.4vw,46px)/1 var(--font-heading)', letterSpacing: '-.035em' }}>Explore the pathway</h3>
+              <h3 style={{ margin: 0, font: '500 clamp(30px,3.4vw,46px)/1 var(--font-heading)', letterSpacing: '-.035em' }}><Head h={data.heads.program.explore} /></h3>
               <button type="button" onClick={onClose} style={{ cursor: 'pointer', minHeight: '44px', background: 'transparent', border: 0, color: 'var(--color-accent)', font: '500 14px/1 var(--font-body)' }}>↑ Back to the pyramid</button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,220px),1fr))', gap: '12px' }}>
@@ -178,6 +178,8 @@ const StatusCell = ({ k, children, flex = '1 1 180px' }) => (
 );
 
 function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onRegion }) {
+  // Section headings (Site-wide components > Section headings), shared by all four programs.
+  const H = data.heads.program, V = { program: p.name };
   // Sections in the editor's order (Studio > program > Page layout), less hidden ones and those with
   // nothing to show; the development model also follows Site-wide components. Numbers follow the
   // sections shown.
@@ -194,7 +196,7 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
       <section id="sec-overview" style={{ padding: '88px 0 64px' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,400px),1fr))', gap: 'clamp(28px,4vw,64px)', alignItems: 'stretch' }}>
           <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: '18px' }}>
-            <Kicker>{num('who')} · Who it's for</Kicker>
+            <Kicker>{kick(num('who'), H.who, V)}</Kicker>
             <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' }}>{p.forHead}</h2>
             <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.65, color: 'var(--color-neutral-300)', maxWidth: '520px', textWrap: 'pretty' }}>{p.intro}</p>
           </div>
@@ -214,7 +216,7 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '20px 32px', flexWrap: 'wrap', padding: 'clamp(28px,3.4vw,44px) clamp(22px,4vw,52px)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxWidth: '640px' }}>
             <Kicker size={11} color="var(--color-accent-300)">{status ? status.label : `${p.name} · ${p.ages}`}</Kicker>
-            <h3 style={{ margin: 0, font: '500 clamp(32px,4vw,56px)/1 var(--font-heading)', letterSpacing: '-.045em', textWrap: 'balance' }}>Do you have <span style={{ color: ACC }}>what it takes?</span></h3>
+            <h3 style={{ margin: 0, font: '500 clamp(32px,4vw,56px)/1 var(--font-heading)', letterSpacing: '-.045em', textWrap: 'balance' }}><Head h={H.cta} v={V} /></h3>
           </div>
           <button type="button" onClick={onJoin} className="hv-t18" style={{ flex: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '12px', minHeight: '50px', padding: '0 22px', borderRadius: '10px', border: '1px solid #78b7b3', background: 'rgba(17,19,24,.6)', backdropFilter: 'blur(8px)', color: '#b5e1dd', font: '500 16px/1 var(--font-body)', transition: 'background .2s,transform .2s' }}>{ctaLabel}<span style={{ fontSize: '18px' }}>→</span></button>
         </div>
@@ -222,14 +224,14 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
     ),
     dev: () => (
       <section id="sec-dev" style={{ padding: order[order.indexOf('dev') + 1] === 'pathway' ? '64px 0 32px' : '64px 0' }}>
-        <DevModel program={p} num={num('dev')} />
+        <DevModel program={p} num={num('dev')} kicker={fillHead(H.dev.kicker, V)} />
       </section>
     ),
     // Right under the development model it reads as part of it; elsewhere it's a section of its own.
     pathway: () => (
       <section id="sec-pathway" style={{ padding: follows('pathway', 'dev') ? '0 0 64px' : '64px 0' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-neutral-500)' }}>Pathway position</span>
+          <span style={{ fontSize: '11px', letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--color-neutral-500)' }}>{fillHead(H.pathway.kicker, V)}</span>
           <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', alignItems: 'stretch', gap: '8px', flexWrap: 'wrap' }}>
             {PATHWAY.map(([k, label], i) => {
               const on = k === p.id;
@@ -249,7 +251,7 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
     ),
     leagues: () => (
       <section id="sec-leagues" style={{ padding: '64px 0', display: 'flex', flexDirection: 'column', gap: '32px' }}>
-        <SectionHead kicker={`${num('leagues')} · Competition`} title="Where we play" />
+        <SectionHead kicker={kick(num('leagues'), H.leagues, V)} title={<Head h={H.leagues} v={V} />} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,280px),1fr))', gap: '12px' }}>
           {p.leagues.map((l) => {
             // A league with a website is a link to it.
@@ -271,18 +273,18 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
     ),
     formats: () => (
       <section id="sec-formats" style={{ padding: '64px 0' }}>
-        <RecFormats formats={p.formats} kicker={`${num('formats')} · Competition`} />
+        <RecFormats formats={p.formats} kicker={kick(num('formats'), H.formats, V)} title={<Head h={H.formats} v={V} />} />
       </section>
     ),
-    season: () => <Season p={p} kicker={`${num('season')} · The year`} />,
-    week: () => <WeekGrid week={p.week} note={p.commitNote} kicker={`${num('week')} · Commitment`} />,
+    season: () => <Season p={p} kicker={kick(num('season'), H.season, V)} title={<Head h={H.season} v={V} />} />,
+    week: () => <WeekGrid week={p.week} note={p.commitNote} kicker={kick(num('week'), H.week, V)} title={<Head h={H.week} v={V} />} />,
     cost: () => (
       <section id="sec-cost" style={{ padding: '64px 0', display: 'flex', flexDirection: 'column', gap: '32px' }}>
-        {p.fees ? <Fees p={p} kicker={`${num('cost')} · What's included`} /> : (
+        {p.fees ? <Fees p={p} kicker={kick(num('cost'), H.fees, V)} title={<Head h={H.fees} v={V} />} /> : (
           <>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxWidth: '680px' }}>
-              <Kicker>{num('cost')} · Compare programs</Kicker>
-              <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' }}>What's included at <span style={{ color: ACC }}>every level</span></h2>
+              <Kicker>{kick(num('cost'), H.compare, V)}</Kicker>
+              <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em', textWrap: 'balance' }}><Head h={H.compare} v={V} /></h2>
               <p style={{ margin: 0, fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)', textWrap: 'pretty' }}>Every program is built on the same standard. Here's how the experience grows as players move up the pathway.</p>
             </div>
             <CompareTable programs={data.programs} current={p.id} onPick={onSwitch} />
@@ -292,14 +294,14 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
     ),
     staff: () => (
       <section id="sec-staff" style={{ padding: '64px 0', display: 'flex', flexDirection: 'column', gap: '32px' }}>
-        <SectionHead kicker={`${num('staff')} · Leadership`} title={p.leadershipHeading} maxWidth="640px" intro={p.leadershipIntro || `Utah Athletic leadership sets the standard for every region. Regional ${NO_COACH_LIST.includes(p.id) ? 'leaders are' : 'leaders and coaches are'} listed under each region.`} />
+        <SectionHead kicker={kick(num('staff'), H.staff, V)} title={p.leadershipHeading} maxWidth="640px" intro={p.leadershipIntro || `Utah Athletic leadership sets the standard for every region. Regional ${NO_COACH_LIST.includes(p.id) ? 'leaders are' : 'leaders and coaches are'} listed under each region.`} />
         {p.leadership.length ? null : <p style={{ margin: 0, fontSize: '16px', color: 'var(--color-neutral-400)' }}>Program leadership will be listed here soon.</p>}
         <StaffGrid people={p.leadership} />
       </section>
     ),
     regions: () => (
       <section id="sec-regions" style={{ padding: '64px 0 96px', display: 'flex', flexDirection: 'column', gap: '32px' }}>
-        <SectionHead kicker={`${num('regions')} · Regions`} title="Choose your region" maxWidth="640px" intro="Tryouts, staff, locations and registration are run by region. Pick yours and we'll remember it across every program." />
+        <SectionHead kicker={kick(num('regions'), H.regions, V)} title={<Head h={H.regions} v={V} />} maxWidth="640px" intro={fillHead(H.regions.intro, V)} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,260px),1fr))', gap: '12px' }}>
           {regionsOf(p).map((k) => {
             const r = p.regions[k], rm = data.regions.find((x) => x.id === k);
@@ -335,7 +337,7 @@ function Overview({ data, p, P, status, ctaLabel, mounted, onJoin, onSwitch, onR
 }
 
 // What's included: the program fee's breakdown (Studio > Programs > Cost), in place of the compare table.
-function Fees({ p, kicker }) {
+function Fees({ p, kicker, title }) {
   const list = (title, items, dot, color) => (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
       <span style={{ paddingBottom: '10px', fontSize: '12px', letterSpacing: '.14em', textTransform: 'uppercase', color }}>{title}</span>
@@ -351,7 +353,7 @@ function Fees({ p, kicker }) {
   );
   return (
     <>
-      <SectionHead kicker={kicker} title={<>What your fee <span style={{ color: ACC }}>covers</span></>} maxWidth="720px" intro={p.fees.intro} />
+      <SectionHead kicker={kicker} title={title} maxWidth="720px" intro={p.fees.intro} />
       <div style={{ display: 'flex', flexDirection: 'column', gap: '36px', padding: 'clamp(22px,3vw,36px)', borderRadius: '12px', background: 'var(--color-surface)', boxShadow: '0 0 0 1px var(--color-accent-800)' }}>
         {list(`Included in your ${p.name} fee`, p.fees.included, ACC, 'var(--color-accent)')}
         {p.fees.notIncluded.length ? list('Not included in the fee', p.fees.notIncluded, 'var(--color-error)', 'var(--color-error)') : null}
