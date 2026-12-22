@@ -98,15 +98,17 @@ export const FIXED_SECTIONS: Partial<Record<PageKind, readonly string[]>> = {
 /**
  * A page's sections in the editor's order (Studio > Page layout): the saved keys first, then any
  * section not in the saved order yet (e.g. one added since), placed after the section it follows
- * by default. Unknown keys are dropped. With nothing saved, the default order.
+ * by default. `added` are the page's added sections ("block:<key>", shared/customSections.ts): one
+ * not in the saved order yet goes at the end. Unknown keys are dropped. With nothing saved, the default order.
  */
-export function orderOf(kind: PageKind, saved?: readonly string[] | null): string[] {
+export function orderOf(kind: PageKind, saved?: readonly string[] | null, added: readonly string[] = []): string[] {
   const all = SECTIONS[kind].map(([k]) => k as string).filter((k) => !FIXED_SECTIONS[kind]?.includes(k));
-  const out = (saved ?? []).filter((k, i, a) => all.includes(k) && a.indexOf(k) === i);
+  const out = (saved ?? []).filter((k, i, a) => (all.includes(k) || added.includes(k)) && a.indexOf(k) === i);
   all.forEach((k, i) => {
     if (out.includes(k)) return;
     const before = all.slice(0, i).reverse().find((p) => out.includes(p));
     out.splice(before ? out.indexOf(before) + 1 : 0, 0, k);
   });
+  for (const k of added) if (!out.includes(k)) out.push(k);
   return out;
 }

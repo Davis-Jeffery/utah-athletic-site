@@ -4,6 +4,7 @@ import { defineArrayMember, defineField, defineType } from 'sanity';
 import { EarthAmericasIcon } from '@sanity/icons/EarthAmericas';
 import { people } from './program';
 import { headingPair, hideSections, pageLayout, photo, placeholderNote, section, str, txt, seo } from './helpers';
+import { addedSections } from './customSections';
 
 export const networkPage = defineType({
   name: 'networkPage',
@@ -20,7 +21,8 @@ export const networkPage = defineType({
     { name: 'end', title: 'Bottom of page' },
   ],
   fields: [
-    pageLayout('sectionOrder', 'network', 'hide', { group: 'sections' }),
+    pageLayout('sectionOrder', 'network', 'hide', { group: 'sections', blocksField: 'blocks' }),
+    addedSections('blocks', { group: 'sections' }),
     { ...hideSections('hide', 'network', { group: 'sections' }), hidden: true },
     seo('seo', 'top'),
     section('hero', 'Hero', 'top', [

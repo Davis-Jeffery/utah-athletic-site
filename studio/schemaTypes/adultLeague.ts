@@ -4,6 +4,7 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { UsersIcon } from '@sanity/icons/Users';
 import { hideSections, pageLayout, link, photo, placeholderNote, seo, str, txt } from './helpers';
+import { addedSections } from './customSections';
 import { DAYS, daySessions, people, phasesField } from './program';
 
 // Keep in step with ADULT in src/data/site.ts.
@@ -29,7 +30,8 @@ export const adultLeague = defineType({
   ],
   fields: [
     defineField({ name: 'key', title: 'Key', type: 'string', readOnly: true, hidden: true }),
-    pageLayout('sectionOrder', 'adult', 'hide', { group: 'sections' }),
+    pageLayout('sectionOrder', 'adult', 'hide', { group: 'sections', blocksField: 'blocks' }),
+    addedSections('blocks', { group: 'sections' }),
     { ...hideSections('hide', 'adult', { group: 'sections' }), hidden: true },
 
     // Overview

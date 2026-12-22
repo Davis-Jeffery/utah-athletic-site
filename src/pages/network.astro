@@ -9,6 +9,7 @@ import NetworkMap from '../components/NetworkMap.jsx';
 import AffiliateForm from '../components/AffiliateForm.jsx';
 import { loadSite } from '../lib/content';
 import { orderOf } from '../../studio/shared/sections';
+import { Added, addedKeys } from '../components/CustomSection.jsx';
 import { buildAssets } from '../lib/assets';
 
 const data = await loadSite();
@@ -38,8 +39,9 @@ const pending = (v: string) => /to be supplied/i.test(v);
 
     <main style="max-width:1360px;margin:0 auto;padding:0 clamp(20px,4vw,56px)">
       {/* Sections in the editor's order (Studio > Page layout); hidden ones are left out. */}
-      {orderOf('network', N.order).filter(on).map((k) => (
+      {orderOf('network', N.order, addedKeys(N.blocks)).filter(on).map((k) => (
         <Fragment>
+        <Added blocks={N.blocks} k={k} />
         {k === 'network' && (
         <section style="padding:72px 0 64px;display:flex;flex-direction:column;gap:32px">
           <div style="display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap">

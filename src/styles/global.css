@@ -408,3 +408,11 @@ select.ua-input{padding:8px 10px}
 /* Network page: on wide screens the map box keeps the drawing's own shape (960 x 520), so there's no
    empty band above or below it, and the club cards beside it fit that height (network.astro). */
 @media (min-width: 900px) { .netmap-box { flex: 1 1 auto !important; min-height: 0 !important; aspect-ratio: 960 / 520; } }
+
+/* Added sections: Questions (src/components/CustomSection.jsx). The + turns into an x when open. */
+.ua-faq > summary::-webkit-details-marker { display: none; }
+.ua-faq[open] .ua-faq-icon { transform: rotate(45deg); }
+/* Added sections: Large photo and Large video shapes. A wide strip is 3:2 on phones so it isn't too thin. */
+.ua-shape-wide { aspect-ratio: 21 / 9; }
+.ua-shape-standard, .ua-shape-video { aspect-ratio: 16 / 9; }
+@media (max-width: 640px) { .ua-shape-wide { aspect-ratio: 3 / 2; } }

@@ -14,7 +14,7 @@ const A = await buildAssets();
 const tryData = {
   programs: data.programs.map(({ id, name, ages, ageGroups, kind, invite, registerUrl, regions }) => ({ id, name, ages, ageGroups, kind, invite, registerUrl, regions })),
   regions: data.regions, tryouts: data.tryouts, sessions: data.sessions, builtOn: data.builtOn,
-  bring: data.settings.tryoutBring, hide: pg.hide, order: pg.order,
+  bring: data.settings.tryoutBring, hide: pg.hide, order: pg.order, blocks: pg.blocks,
   mainEmail: data.settings.mainEmail,
   // The Get notified pop-up's wording (Home page > Play for us).
   notify: { heading: data.home.tryouts.notifyHeading ?? null, sessionsHeading: data.home.tryouts.notifySessionsHeading || 'New sessions coming soon!', note: data.home.tryouts.notifyNote ?? null },

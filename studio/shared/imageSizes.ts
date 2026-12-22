@@ -36,6 +36,13 @@ export const IMAGE_SIZES = {
   headshot: { where: 'Staff headshots', best: [800, 1000], min: [600, 750], shape: 'portrait', tip: 'Shown as a 4:5 portrait, larger in the profile pop-up. Set the hotspot on their face.' },
   crest: { where: 'Club crests (Network page and home pathway)', best: [600, 600], min: [300, 300], shape: 'square', logo: true, tip: 'Shown in a circle, so keep the crest centered with a little space around it.' },
   networkPhoto: { where: 'Network page club photo', best: [1600, 1100], min: [1200, 800], shape: 'landscape', tip: HOTSPOT },
+  // Added sections (shared/customSections.ts).
+  largePhoto: { where: 'Added sections: Large photo, and the Large video\'s first frame', best: [2800, 1600], min: [2000, 860], shape: 'landscape', tip: 'Spans the whole page width. ' + HOTSPOT },
+  photoText: { where: 'Added section: Photo and text', best: [1600, 1200], min: [1000, 700], shape: 'landscape', tip: 'Shown at 4:3 beside the text, full width on phones. ' + HOTSPOT },
+  banner: { where: 'Added section: Call to action banner background', best: [2400, 1000], min: [1600, 600], shape: 'landscape', tip: 'A wide, short strip behind the heading, shown darkened. ' + HOTSPOT },
+  card: { where: 'Added section: Cards', best: [1200, 800], min: [800, 500], shape: 'landscape', tip: 'Shown at 3:2 at the top of each card. ' + HOTSPOT },
+  gallery: { where: 'Added section: Photo gallery', best: [1600, 1200], min: [1000, 750], shape: 'any', tip: 'Shown as 4:3 tiles, so very tall or very wide photos are cropped. ' + HOTSPOT },
+  quote: { where: 'Added section: Quote (photo of the person)', best: [400, 400], min: [200, 200], shape: 'square', tip: 'Shown in a small circle. Set the hotspot on their face.' },
   share: { where: 'Share images (link previews in texts and on Facebook)', best: [1200, 630], min: [1200, 630], shape: 'landscape', tip: 'Cropped to 1200 × 630 around the hotspot.' },
   siteLogo: { where: 'Site logo (header and emails)', best: [800, 400], min: [400, 100], shape: 'any', logo: true, tip: 'The light version, with a transparent background.' },
   favicon: { where: 'Browser and home-screen icon', best: [512, 512], min: [512, 512], shape: 'square', tip: 'Solid background: iPhones show transparent areas as black.' },

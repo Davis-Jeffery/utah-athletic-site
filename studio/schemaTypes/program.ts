@@ -4,6 +4,7 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { DocumentsIcon } from '@sanity/icons/Documents';
 import { AGE_OPTIONS, MONTH_OPTIONS, earlyBird, hideSections, pageLayout, link, photo, seo, str, txt } from './helpers';
+import { addedSections } from './customSections';
 import { COUNTY_OPTIONS, TOWN_OPTIONS } from './towns';
 
 export const DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']] as const;
@@ -202,7 +203,8 @@ export const program = defineType({
     { name: 'dev-only', title: 'Developer', hidden: notAdmin },
   ],
   fields: [
-    pageLayout('sectionOrder', 'program', 'hide', { group: 'sections', title: 'Program page', description: 'The overview page\'s sections: move them up or down, or switch them off. The development model also follows Site-wide components, Development model. Publish to update the website.' }),
+    pageLayout('sectionOrder', 'program', 'hide', { group: 'sections', blocksField: 'blocks', title: 'Program page', description: 'The overview page\'s sections: move them up or down, or switch them off. The development model also follows Site-wide components, Development model. Publish to update the website.' }),
+    addedSections('blocks', { group: 'sections' }),
     pageLayout('regionSectionOrder', 'region', 'hideRegion', { group: 'sections', title: 'Region tabs', description: 'Applies to this program\'s North, South and West tabs. The region heading stays at the top. Publish to update the website.' }),
     // The switches above write these.
     { ...hideSections('hide', 'program', { group: 'sections', title: 'Hide sections on the program page', description: 'Tick a section to hide it on this program\'s overview page. Untick it to show it again. The hero always shows. The development model is switched on or off per program in Site-wide components, Development model.' }), hidden: true },

@@ -129,13 +129,13 @@ export const hideSections = (name: string, kind: PageKind, o: { group?: string |
  * SectionLayoutInput.tsx). Saves the order here; the switches write `hideField` (the page's Hide
  * sections list, kept hidden). Empty is the usual order.
  */
-export const pageLayout = (name: string, kind: PageKind, hideField: string, o: { group?: string; title?: string; description?: string } = {}) =>
+export const pageLayout = (name: string, kind: PageKind, hideField: string, o: { group?: string; title?: string; description?: string; blocksField?: string } = {}) =>
   defineField({
     name, title: o.title ?? 'Page layout', type: 'array', group: o.group,
     description: o.description ?? 'Move sections up or down, or switch them off. Publish to update the website.',
     of: [{ type: 'string' }],
     components: { input: SectionLayoutInput as never },
-    options: { kind, hideField } as object,
+    options: { kind, hideField, blocksField: o.blocksField } as object,
   });
 
 /**
