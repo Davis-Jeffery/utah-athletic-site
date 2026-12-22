@@ -7,6 +7,7 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { CUSTOM_SECTIONS, CUSTOM_SECTION_TITLE, type CustomSectionType } from '../shared/customSections';
 import { photo, sizedDescription, sizeRule, str, txt } from './helpers';
+import { GUIDE_MODAL, SectionGuideInput } from '../components/SectionGuideInput';
 
 const siteLink = (name: string, title: string, description?: string) =>
   defineField({
@@ -41,7 +42,7 @@ const desc = (type: CustomSectionType) => CUSTOM_SECTIONS.find(([t]) => t === ty
 const SHAPES = { list: [{ title: 'Wide strip (21:9)', value: 'wide' }, { title: 'Standard (16:9)', value: 'standard' }, { title: 'As uploaded', value: 'natural' }], layout: 'radio' as const, direction: 'horizontal' as const };
 
 export const secImage = defineType({
-  name: 'secImage', title: CUSTOM_SECTION_TITLE.secImage, type: 'object', description: desc('secImage'),
+  name: 'secImage', title: CUSTOM_SECTION_TITLE.secImage, type: 'object', description: desc('secImage'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     kicker(), str('heading', 'Heading', { description: 'Optional. Shown above the photo.' }), str('headingAccent', 'Heading, teal part', { description: 'Optional.' }),
     photo('photo', 'Photo', { size: 'largePhoto', required: true }),
@@ -53,7 +54,7 @@ export const secImage = defineType({
 });
 
 export const secVideoLarge = defineType({
-  name: 'secVideoLarge', title: CUSTOM_SECTION_TITLE.secVideoLarge, type: 'object', description: desc('secVideoLarge'),
+  name: 'secVideoLarge', title: CUSTOM_SECTION_TITLE.secVideoLarge, type: 'object', description: desc('secVideoLarge'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     kicker(), str('heading', 'Heading', { description: 'Optional. Shown above the video.' }), str('headingAccent', 'Heading, teal part', { description: 'Optional.' }),
     defineField({
@@ -84,7 +85,7 @@ export const secVideoLarge = defineType({
 });
 
 export const secPhotoText = defineType({
-  name: 'secPhotoText', title: CUSTOM_SECTION_TITLE.secPhotoText, type: 'object', description: desc('secPhotoText'),
+  name: 'secPhotoText', title: CUSTOM_SECTION_TITLE.secPhotoText, type: 'object', description: desc('secPhotoText'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     kicker(), str('heading', 'Heading', { required: true }), str('headingAccent', 'Heading, teal part', { description: 'Optional. Shown in teal after the heading.' }),
     txt('body', 'Text', { required: true, rows: 5, description: 'A blank line starts a new paragraph.' }),
@@ -97,7 +98,7 @@ export const secPhotoText = defineType({
 });
 
 export const secCta = defineType({
-  name: 'secCta', title: CUSTOM_SECTION_TITLE.secCta, type: 'object', description: desc('secCta'),
+  name: 'secCta', title: CUSTOM_SECTION_TITLE.secCta, type: 'object', description: desc('secCta'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     kicker(), str('heading', 'Heading', { required: true }), str('headingAccent', 'Heading, teal part', { description: 'Optional. Shown in teal after the heading.' }),
     txt('body', 'Text', { rows: 2, description: 'Optional. One or two short lines.' }),
@@ -109,7 +110,7 @@ export const secCta = defineType({
 });
 
 export const secCards = defineType({
-  name: 'secCards', title: CUSTOM_SECTION_TITLE.secCards, type: 'object', description: desc('secCards'),
+  name: 'secCards', title: CUSTOM_SECTION_TITLE.secCards, type: 'object', description: desc('secCards'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     kicker(), str('heading', 'Heading'), txt('intro', 'Intro', { rows: 2, description: 'Optional. A line under the heading.' }),
     defineField({
@@ -132,7 +133,7 @@ export const secCards = defineType({
 });
 
 export const secFaq = defineType({
-  name: 'secFaq', title: CUSTOM_SECTION_TITLE.secFaq, type: 'object', description: desc('secFaq'),
+  name: 'secFaq', title: CUSTOM_SECTION_TITLE.secFaq, type: 'object', description: desc('secFaq'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     kicker(), str('heading', 'Heading', { required: true, description: 'e.g. "Good to know".' }),
     defineField({
@@ -149,7 +150,7 @@ export const secFaq = defineType({
 });
 
 export const secVideo = defineType({
-  name: 'secVideo', title: CUSTOM_SECTION_TITLE.secVideo, type: 'object', description: desc('secVideo'),
+  name: 'secVideo', title: CUSTOM_SECTION_TITLE.secVideo, type: 'object', description: desc('secVideo'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     kicker(), str('heading', 'Heading'),
     txt('body', 'Text', { rows: 4, description: 'Optional. Shown beside the video; empty makes the video wider.' }),
@@ -165,7 +166,7 @@ export const secVideo = defineType({
 });
 
 export const secGallery = defineType({
-  name: 'secGallery', title: CUSTOM_SECTION_TITLE.secGallery, type: 'object', description: desc('secGallery'),
+  name: 'secGallery', title: CUSTOM_SECTION_TITLE.secGallery, type: 'object', description: desc('secGallery'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     kicker(), str('heading', 'Heading'),
     defineField({
@@ -181,7 +182,7 @@ export const secGallery = defineType({
 });
 
 export const secStats = defineType({
-  name: 'secStats', title: CUSTOM_SECTION_TITLE.secStats, type: 'object', description: desc('secStats'),
+  name: 'secStats', title: CUSTOM_SECTION_TITLE.secStats, type: 'object', description: desc('secStats'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     kicker(), str('heading', 'Heading'),
     defineField({
@@ -202,7 +203,7 @@ export const secStats = defineType({
 });
 
 export const secQuote = defineType({
-  name: 'secQuote', title: CUSTOM_SECTION_TITLE.secQuote, type: 'object', description: desc('secQuote'),
+  name: 'secQuote', title: CUSTOM_SECTION_TITLE.secQuote, type: 'object', description: desc('secQuote'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     txt('quote', 'Quote', { required: true, rows: 4, description: 'Without quotation marks; they\'re added for you.' }),
     str('name', 'Name', { required: true }),
@@ -214,7 +215,7 @@ export const secQuote = defineType({
 });
 
 export const secLogos = defineType({
-  name: 'secLogos', title: CUSTOM_SECTION_TITLE.secLogos, type: 'object', description: desc('secLogos'),
+  name: 'secLogos', title: CUSTOM_SECTION_TITLE.secLogos, type: 'object', description: desc('secLogos'), components: { input: SectionGuideInput }, options: GUIDE_MODAL,
   fields: [
     kicker(), str('heading', 'Heading', { description: 'Optional, e.g. "Our partners".' }),
     defineField({

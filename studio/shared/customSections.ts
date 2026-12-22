@@ -23,3 +23,20 @@ export const CUSTOM_SECTION_TITLE = Object.fromEntries(CUSTOM_SECTIONS.map(([t, 
 /** An added section's key in a page's layout and hide lists: "block:<its _key>". */
 export const blockKey = (key: string) => `block:${key}`;
 export const isBlockKey = (k: string) => k.startsWith('block:');
+
+/** The fields numbered on each type's reference picture in the Studio (studio/static/sections/guide/<type>.png,
+ *  made from the site's markup: CustomSection.jsx marks each part with data-field) and listed beside it, in
+ *  this order. Remake the pictures after changing a type's look or this list. */
+export const GUIDE_FIELDS: Record<CustomSectionType, string[]> = {
+  secImage: ['kicker', 'heading', 'headingAccent', 'photo', 'caption', 'button'],
+  secVideoLarge: ['kicker', 'heading', 'headingAccent', 'url', 'caption', 'button'],
+  secPhotoText: ['kicker', 'heading', 'headingAccent', 'body', 'button', 'photo'],
+  secCta: ['kicker', 'heading', 'headingAccent', 'body', 'button', 'secondButton', 'photo'],
+  secCards: ['kicker', 'heading', 'intro', 'cards'],
+  secFaq: ['kicker', 'heading', 'items'],
+  secVideo: ['kicker', 'heading', 'body', 'url', 'button'],
+  secGallery: ['kicker', 'heading', 'photos'],
+  secStats: ['kicker', 'heading', 'stats'],
+  secQuote: ['quote', 'name', 'role', 'photo'],
+  secLogos: ['kicker', 'heading', 'logos'],
+};
