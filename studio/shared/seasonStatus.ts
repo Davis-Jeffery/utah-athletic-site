@@ -62,7 +62,9 @@ export function sessionSummary(d: Record<string, any>, today: string) {
   const hasSchedule = !!(d.schedulePdf?.asset || d.scheduleUrl);
   const done = st === 'closed' || st === 'inseason' || st === 'past';
   const early = typeof d.earlyCost === 'number' && d.earlyEnds && today <= d.earlyEnds;
-  const groupCosts: number[] = (d.groups ?? []).map((g: any) => g?.cost).filter((c: any) => typeof c === 'number');
+  // A list preview's selection hands arrays over as numbered objects ({0: …, 1: …}), so take either.
+  const groups: any[] = Array.isArray(d.groups) ? d.groups : Object.values(d.groups ?? {});
+  const groupCosts: number[] = groups.map((g: any) => g?.cost).filter((c: any) => typeof c === 'number');
   const price = done ? null
     : early ? `${usd(d.earlyCost)} ${earlyText(d.earlyEnds, today).text.replace('Early bird', 'early bird')}, then ${usd(d.cost)}`
       : typeof d.cost === 'number' ? usd(d.cost)
