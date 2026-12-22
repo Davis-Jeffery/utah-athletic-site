@@ -4,7 +4,7 @@
 // editor's Page layout, and any with nothing filled in are left out. Status (Registration open, Sold
 // out, Live, Complete) is worked out on the visitor's date, so a stale build never shows old news.
 import React from 'react';
-import { Added, addedKeys } from './CustomSection.jsx';
+import { Added, addedKeys, laidOut } from './CustomSection.jsx';
 import { ArrowUpRight, CalendarBlank, MapPin, SoccerBall, UsersThree, Plus, FilePdf } from '@phosphor-icons/react';
 import { eventNow, eventAction, isExternal, money, EVENT_BADGE, EVENT_STATUS_LABEL, fmtDay } from '../lib/schedule';
 import { Kicker, SectionHead, useToday } from './ui.jsx';
@@ -256,7 +256,7 @@ export default function EventPage({ ev: raw, builtOn }) {
       <StatusBand ev={ev} s={s} next={next} contactHref={contactHref} />
 
       <div style={{ maxWidth: '1360px', margin: '0 auto', padding: '0 clamp(20px,4vw,56px)' }}>
-        {shown.map((k) => <React.Fragment key={k}>{SECTION[k] ? SECTION[k]() : <Added blocks={ev.blocks} k={k} num={num(k)} />}</React.Fragment>)}
+        {laidOut(shown, ev.edit, (k, prev, next) => (SECTION[k] ? SECTION[k]() : <Added blocks={ev.blocks} k={k} num={num(k)} edit={ev.edit} prev={prev} next={next} />))}
       </div>
     </div>
   );

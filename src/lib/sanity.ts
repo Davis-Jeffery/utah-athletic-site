@@ -89,8 +89,15 @@ const BLOCKS = [
   z.object({ ...blk, _type: z.literal('secLogos'), heading: z.string().optional(), logos: z.array(z.object({ _key: z.string(), logo: image, name: z.string(), url: siteHref.optional() })).default([]) }),
 ] as const;
 const BLOCK_TYPES: string[] = BLOCKS.map((b) => b.shape._type.value);
-export const block = z.discriminatedUnion('_type', [...BLOCKS]);
-const blocks = z.preprocess((v) => (Array.isArray(v) ? v.filter((b) => BLOCK_TYPES.includes(b?._type)) : v), z.array(block).default([]));
+/** Preview site only: an added section that isn't filled in yet (just added on the page, nothing typed
+ *  yet, or mid-edit and missing something), shown as a placeholder instead of falling back to the page's
+ *  published version. */
+const pending = z.object({ _key: z.string(), _type: z.literal('secPending'), pendingType: z.string(), kicker: z.string().optional(), panel: z.boolean().default(false) });
+const strictBlock = z.discriminatedUnion('_type', [...BLOCKS]);
+export const block = z.discriminatedUnion('_type', [...BLOCKS, pending]);
+const blocks = z.preprocess((v) => (Array.isArray(v)
+  ? v.filter((b) => BLOCK_TYPES.includes(b?._type)).map((b) => (PREVIEW && b?._key && (!Object.keys(b).some((k) => !k.startsWith('_')) || !strictBlock.safeParse(b).success) ? { _key: b._key, _type: 'secPending', pendingType: b._type } : b))
+  : v), z.array(block).default([]));
 
 /** A place picked with the Studio's place search (studio/shared/places.ts). */
 const place = z.object({ name: opt, address: opt, location: z.object({ lat: z.number(), lng: z.number() }).optional(), placeId: opt }).optional();

@@ -6,7 +6,8 @@
 //   - only serves people who opened it from the Studio (src/middleware.ts, /api/draft-mode/enable/),
 //   - keeps search engines, analytics and forms out.
 // The live site (utathletic.com) never sets the variable, so none of this reaches it.
-const env = (k: string) => (import.meta.env?.[k] as string | undefined) ?? process.env[k];
+// Also read in the browser (the overlay imports STUDIO_URL), where there is no `process`.
+const env = (k: string) => (import.meta.env?.[k] as string | undefined) ?? (typeof process === 'undefined' ? undefined : process.env[k]);
 
 export const PREVIEW = env('SANITY_VISUAL_EDITING') === '1';
 /** The Studio the overlay opens fields in. */
