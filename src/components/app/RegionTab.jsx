@@ -4,10 +4,11 @@
 import React, { useEffect, useState } from 'react';
 import { MapPin, ArrowUpRight } from '@phosphor-icons/react';
 import { REGION_ORDER, NO_COACH_LIST } from '../../data/site';
-import { orderOf } from '../../../studio/shared/sections';
+import { FUTURES_REGION_ORDER, orderOf } from '../../../studio/shared/sections';
+import { Added, addedKeys, laidOut } from '../CustomSection.jsx';
 import StaffBio from '../StaffBio.jsx';
 import { tryoutsFor, money, sessionsFor, sessionLabel, sessionAction, regDone, earlyText, priceOn, sessionPriceOn, lowestPrice, earlyNote, gameMonths, fmtDay } from '../../lib/schedule';
-import { Kicker, SectionHead, Field, TrialFields, SubmitButton, Sent, Headshot, GroupSchedules, FormGuard, useSubmit, ROW_RULE } from '../ui.jsx';
+import { Kicker, SectionHead, Field, TrialFields, SubmitButton, Sent, Headshot, GroupSchedules, FormGuard, useSubmit, ROW_RULE, Head, kick, fillHead } from '../ui.jsx';
 
 const isExternal = (href) => /^https?:/.test(href);
 
@@ -16,6 +17,8 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
   const rd = p.regions[regionId];
   const title = `${rm.label} ${p.name}`;
   const isAcademy = p.id === 'academy';
+  // Section headings (Site-wide components > Section headings > Region tabs), {program} and {region} filled in.
+  const H = data.heads.region, V = { program: p.name, region: rm.label };
   // Volunteer-coached programs never list coaches; others only once a coach is added.
   const showCoaches = !NO_COACH_LIST.includes(p.id) && rd.coaches.length > 0;
   // Sections in the editor's order (Studio > program > Page layout on region tabs); with none
@@ -24,7 +27,9 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
   // Recreation's Sign up section carries what's included, so it has no Fees section.
   // Recreation and Futures show their fees on the session cards and what's included in Sign up, so no Fees section.
   const has = { coach: showCoaches, fee: !isAcademy && p.kind !== 'season' };
-  const shown = orderOf('region', p.regionOrder?.length ? p.regionOrder : p.id === 'futures' ? ['try', 'lead', 'coach', 'fee', 'contact'] : [])
+  // Added sections on region tabs (Studio: the program's Added sections on region tabs), those for this region.
+  const added = p.regionBlocks.filter((b) => !b.regions?.length || b.regions.includes(regionId));
+  const shown = orderOf('region', p.regionOrder?.length ? p.regionOrder : p.id === 'futures' ? FUTURES_REGION_ORDER : [], addedKeys(added))
     .filter((k) => has[k] !== false && !p.hideRegion.includes(k));
   const num = (s) => String(shown.indexOf(s) + 1).padStart(2, '0');
   const line = rd.status === 'active'
@@ -44,7 +49,7 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
   const SECTION = {
     lead: () => (
           <section id="sec-rlead" style={{ padding: '48px 0', display: 'flex', flexDirection: 'column', gap: '28px' }}>
-            <SectionHead kicker={`${num('lead')} · Regional leadership`} title={`Who runs ${title}`} />
+            <SectionHead kicker={kick(num('lead'), H.lead, V)} title={<Head h={H.lead} v={V} />} />
             {rd.leaders.length ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,400px),1fr))', gap: '12px' }}>
                 {rd.leaders.map((l) => <LeadCard key={l.id} lead={l} />)}
@@ -56,7 +61,7 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
     ),
     coach: () => (
           <section id="sec-rcoach" style={{ padding: '48px 0', display: 'flex', flexDirection: 'column', gap: '28px' }}>
-            <SectionHead kicker={`${num('coach')} · Coaching staff`} title={`${title} coaches`} />
+            <SectionHead kicker={kick(num('coach'), H.coach, V)} title={<Head h={H.coach} v={V} />} />
             {rd.coaches.length ? (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,190px),1fr))', gap: '16px' }}>
                 {rd.coaches.map((c, i) => (
@@ -75,10 +80,10 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
           </section>
     ),
     try: () => <Tryouts p={p} rm={rm} data={data} today={today} n={num('try')} />,
-    fee: () => { const low = lowestPrice(rd.price?.items, today); return (rd.tabs.length ? <FeeTabs p={p} tabs={rd.tabs} n={num('fee')} /> : (
+    fee: () => { const low = lowestPrice(rd.price?.items, today); return (rd.tabs.length ? <FeeTabs p={p} tabs={rd.tabs} kicker={kick(num('fee'), H.fee, V)} /> : (
             <section id="sec-rfee" style={{ padding: '48px 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', gap: '48px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                <Kicker>{num('fee')} · Fees</Kicker>
+                <Kicker>{kick(num('fee'), H.fee, V)}</Kicker>
                 {rd.fees.length > 1 ? (
                   // Prices by age group (Studio > Programs > Regions > Fees by age group).
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -116,9 +121,9 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
           <section id="sec-rcontact" style={{ padding: '24px 0 96px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px', flexWrap: 'wrap', padding: 'clamp(22px,3vw,32px) clamp(22px,3vw,36px)', borderRadius: '14px', background: 'radial-gradient(ellipse at 0% 0%,rgba(120,183,179,.16),transparent 60%),var(--color-surface)', boxShadow: '0 0 0 1px var(--color-accent-800)' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <Kicker>{num('contact')} · Contact</Kicker>
-                <span style={{ font: '500 clamp(28px,3vw,40px)/1.05 var(--font-heading)', letterSpacing: '-.035em' }}>Want to contact our leaders?</span>
-                <span style={{ fontSize: '14px', color: 'var(--color-neutral-400)' }}>Reach the {title} leadership team directly.</span>
+                <Kicker>{kick(num('contact'), H.contact, V)}</Kicker>
+                <span style={{ font: '500 clamp(28px,3vw,40px)/1.05 var(--font-heading)', letterSpacing: '-.035em' }}><Head h={H.contact} v={V} /></span>
+                <span style={{ fontSize: '14px', color: 'var(--color-neutral-400)' }}>{fillHead(H.contact.intro, V)}</span>
               </div>
               <a href={`/contact/?region=${rm.id}&program=${p.id}`} className="hv-t14" style={{ flex: 'none', display: 'flex', alignItems: 'center', gap: '10px', minHeight: '48px', padding: '0 20px', borderRadius: '10px', border: '1px solid #78b7b3', color: '#b5e1dd', font: '500 15px/1 var(--font-body)', transition: 'background .2s' }}>Contact us →</a>
             </div>
@@ -136,7 +141,7 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
 
       {rd.status === 'active' ? (
         <>
-          {shown.map((k) => <React.Fragment key={k}>{SECTION[k]()}</React.Fragment>)}
+          {laidOut(shown, p.regionEdit, (k, prev, next) => (SECTION[k] ? SECTION[k]() : <Added blocks={added} k={k} num={num(k)} edit={p.regionEdit} prev={prev} next={next} />))}
           {shown.at(-1) === 'contact' ? null : <div style={{ height: '48px' }} />}
         </>
       ) : null}
@@ -180,7 +185,7 @@ export default function RegionTab({ program: p, regionId, data, today, onRegion 
 
 // Fees by age group (Club): a tab per age group with this region's price, what's included and what
 // isn't (Studio > program > Cost and what's included > Fees by age group). One age group shows no tabs.
-function FeeTabs({ p, tabs, n }) {
+function FeeTabs({ p, tabs, kicker }) {
   const [sel, setSel] = useState(0);
   const t = tabs[sel] ?? tabs[0];
   // Arrow keys move between tabs, as screen reader users expect.
@@ -207,7 +212,7 @@ function FeeTabs({ p, tabs, n }) {
   );
   return (
     <section id="sec-rfee" style={{ padding: '48px 0', display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      <Kicker>{n} · Fees</Kicker>
+      <Kicker>{kicker}</Kicker>
       {tabs.length > 1 ? (
         <div role="tablist" aria-label="Age groups" onKeyDown={onKey} style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
           {tabs.map((x, i) => {
@@ -259,14 +264,15 @@ function Tryouts({ p, rm, data, today, n }) {
   if (p.kind === 'season') return <SeasonSignUp p={p} rm={rm} data={data} today={today} n={n} />;
   const trial = p.enrollment !== 'tryouts';
   const rows = tryoutsFor(data, { program: p.id, region: rm.id }, today).map((t) => ({ key: t.id, title: t.name, when: `${t.when} · ${t.ages} · ${t.players}`, where: t.next.venueName, mapUrl: t.next.mapUrl, cta: 'See days and times', href: `/tryouts/?region=${rm.id}&level=${p.id}`, pick: t.name }));
-  const head = trial ? 'Player trial application' : `Next tryouts in ${rm.label}`;
+  const H = data.heads.region, V = { program: p.name, region: rm.label };
+  const head = <Head h={trial ? H.trial : H.tryouts} v={V} />;
   const copy = trial
     ? `Tryout registration opens ${p.registrationOpens}. Until then, apply for a private trial with ${rm.label} staff. We review every application.`
     : p.joinCopy;
   return (
     <section id="sec-rtry" style={{ padding: '48px 0', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', gap: '48px' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-        <Kicker>{n} · Tryouts</Kicker>
+        <Kicker>{kick(n, H.tryouts, V)}</Kicker>
         <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em' }}>{head}</h2>
         <p style={{ margin: 0, maxWidth: '460px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{copy}</p>
         {rows.length ? (
@@ -307,8 +313,8 @@ function SeasonSignUp({ p, rm, data, today, n }) {
   return (
     <section id="sec-rtry" style={{ padding: '48px 0', display: 'grid', gridTemplateColumns: included ? 'repeat(auto-fit,minmax(min(100%,420px),1fr))' : '1fr', gap: '48px', alignItems: 'start' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '18px', minWidth: 0 }}>
-        <Kicker>{n} · Sign up</Kicker>
-        <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em' }}>Sign up in {rm.label}</h2>
+        <Kicker>{kick(n, data.heads.region.signup, { program: p.name, region: rm.label })}</Kicker>
+        <h2 style={{ margin: 0, font: '500 clamp(38px,4.4vw,64px)/1 var(--font-heading)', letterSpacing: '-.04em' }}><Head h={data.heads.region.signup} v={{ program: p.name, region: rm.label }} /></h2>
         {closed ? <p style={{ margin: 0, maxWidth: '520px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>Registration for this season is closed.</p>
           : p.joinCopy ? <p style={{ margin: 0, maxWidth: '520px', fontSize: '16px', lineHeight: 1.6, color: 'var(--color-neutral-400)' }}>{p.joinCopy}</p> : null}
         {list.length ? (

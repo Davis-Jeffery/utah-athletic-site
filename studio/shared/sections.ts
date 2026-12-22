@@ -89,6 +89,9 @@ export const DEV_PROGRAMS = [
   ['futures', 'Futures'],
 ] as const;
 
+/** Futures region tabs' order when nothing is saved: sign-up first, since Futures registers online. */
+export const FUTURES_REGION_ORDER = ['try', 'lead', 'coach', 'fee', 'contact'];
+
 /** Sections that stay where they are whatever the order (they can still be hidden). */
 export const FIXED_SECTIONS: Partial<Record<PageKind, readonly string[]>> = {
   program: ['explore'],

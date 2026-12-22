@@ -25,7 +25,7 @@ const faq = league.faqs.length ? [{
 <Base title={league.seo.title} description={league.seo.description} image={league.seo.image} jsonLd={faq} preload={league.img.src}>
   <div style="position:relative;min-height:100vh;overflow-x:clip;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body)">
     <SiteHeader current="programs" logo={data.logo} tryoutsLabel={data.settings.tryoutsLabel} />
-    <AdultPage client:load league={league} other={other} />
+    <AdultPage client:load league={league} other={other} heads={data.heads.adult} />
     <SiteFooter social={data.settings.social} />
   </div>
 </Base>

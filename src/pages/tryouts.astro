@@ -14,16 +14,16 @@ const A = await buildAssets();
 const tryData = {
   programs: data.programs.map(({ id, name, ages, ageGroups, kind, invite, registerUrl, regions }) => ({ id, name, ages, ageGroups, kind, invite, registerUrl, regions })),
   regions: data.regions, tryouts: data.tryouts, sessions: data.sessions, builtOn: data.builtOn,
-  bring: data.settings.tryoutBring, hide: pg.hide, order: pg.order, blocks: pg.blocks, ...(pg.edit ? { edit: pg.edit } : {}),
+  bring: data.settings.tryoutBring, hide: pg.hide, order: pg.order, blocks: pg.blocks, heads: data.heads.tryouts, ...(pg.edit ? { edit: pg.edit } : {}),
   mainEmail: data.settings.mainEmail,
   // The Get notified pop-up's wording (Home page > Play for us).
   notify: { heading: data.home.tryouts.notifyHeading ?? null, sessionsHeading: data.home.tryouts.notifySessionsHeading || 'New sessions coming soon!', note: data.home.tryouts.notifyNote ?? null },
 };
 ---
-<Base title={data.seo.tryouts.title} description={data.seo.tryouts.description} image={data.seo.tryouts.image} preload={A['collage-c14@lg']}>
+<Base title={data.seo.tryouts.title} description={data.seo.tryouts.description} image={data.seo.tryouts.image} preload={pg.heroPhoto?.src ?? A['collage-c14@lg']}>
   <div style="position:relative;min-height:100vh;overflow-x:clip;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body)">
     <SiteHeader current="tryouts" logo={data.logo} tryoutsLabel={data.settings.tryoutsLabel} sticky={false} />
-    <PageHero kicker={data.settings.tryoutsLabel} photo={A['collage-c14@lg']}>
+    <PageHero kicker={data.settings.tryoutsLabel} photo={pg.heroPhoto?.src ?? A['collage-c14@lg']} position={pg.heroPhoto?.pos ?? 'center 40%'}>
       <h1 style="margin:0;font:500 clamp(46px,7vw,104px)/.92 var(--font-heading);letter-spacing:-.05em;text-wrap:balance">{pg.heading}{pg.headingAccent ? <> <span style="color:#78b7b3">{pg.headingAccent}</span></> : null}</h1>
       <p style="margin:0;max-width:560px;font-size:clamp(15px,1.4vw,18px);line-height:1.6;color:var(--color-neutral-300);text-wrap:pretty">{pg.intro}</p>
     </PageHero>

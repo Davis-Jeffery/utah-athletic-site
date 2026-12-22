@@ -29,6 +29,7 @@ export const networkPage = defineType({
       str('kicker', 'Small heading', { required: true }),
       ...headingPair(),
       txt('intro', 'Intro', { required: true, rows: 3 }),
+      photo('photo', 'Background photo', { size: 'hero', description: 'Empty uses a club photo.' }),
       placeholderNote(),
     ]),
 

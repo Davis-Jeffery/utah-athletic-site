@@ -7,7 +7,7 @@ import React from 'react';
 import { Added, addedKeys, laidOut } from './CustomSection.jsx';
 import { ArrowUpRight, CalendarBlank, MapPin, SoccerBall, UsersThree, Plus, FilePdf } from '@phosphor-icons/react';
 import { eventNow, eventAction, isExternal, money, EVENT_BADGE, EVENT_STATUS_LABEL, fmtDay } from '../lib/schedule';
-import { Kicker, SectionHead, useToday } from './ui.jsx';
+import { Kicker, SectionHead, useToday, Head, kick } from './ui.jsx';
 import { orderOf } from '../../studio/shared/sections';
 
 const sec = { padding: '64px 0', display: 'flex', flexDirection: 'column', gap: '32px', scrollMarginTop: '80px' };
@@ -60,12 +60,15 @@ export default function EventPage({ ev: raw, builtOn }) {
     rules: ev.rules.length > 0 || !!ev.rulesFile, sponsors: ev.sponsors.list.length > 0 || !!ev.sponsors.pitch, travel: ev.travel.list.length > 0, faq: ev.faqs.length > 0,
   };
   const shown = orderOf('eventPage', ev.order, addedKeys(ev.blocks)).filter((k) => on(k) && has[k] !== false);
+  // Section headings (Site-wide components > Section headings > Tournament pages), {event} filled in; the
+  // tournament's own heading, where it has one, wins.
+  const H = ev.heads, V = { event: ev.name };
   const num = (k) => String(shown.indexOf(k) + 1).padStart(2, '0');
 
   const SECTION = {
     sessions: () => (
       <section id="dates" style={sec}>
-        <SectionHead kicker={`${num('sessions')} · Dates and pricing`} title={ev.sessionsHeading} />
+        <SectionHead kicker={kick(num('sessions'), H.sessions, V)} title={ev.sessionsHeading} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,420px),1fr))', gap: '14px' }}>
           {shownSessions.map((x) => <SessionCard key={x.key} ev={ev} s={x} contactHref={contactHref} />)}
         </div>
@@ -78,7 +81,7 @@ export default function EventPage({ ev: raw, builtOn }) {
           {/* The heading and text on the left; the photo or silent video on the right (stacked on phones). */}
           <div style={{ display: 'grid', gridTemplateColumns: media ? 'repeat(auto-fit,minmax(min(100%,420px),1fr))' : 'minmax(0,1fr)', gap: 'clamp(28px,4vw,64px)', alignItems: 'center' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', maxWidth: '640px' }}>
-              <SectionHead kicker={`${num('about')} · About`} title={ev.about.heading || `About ${ev.name}`} />
+              <SectionHead kicker={kick(num('about'), H.about, V)} title={ev.about.heading || <Head h={H.about} v={V} />} />
               {ev.about.body ? <p style={{ margin: 0, fontSize: '17px', lineHeight: 1.7, color: 'var(--color-neutral-300)', whiteSpace: 'pre-line', textWrap: 'pretty' }}>{ev.about.body}</p> : null}
             </div>
             {media ? (
@@ -93,7 +96,7 @@ export default function EventPage({ ev: raw, builtOn }) {
     },
     video: () => (
       <section id="video" style={sec}>
-        <SectionHead kicker={`${num('video')} · Watch`} title={ev.video.heading || `${ev.name} on film`} />
+        <SectionHead kicker={kick(num('video'), H.video, V)} title={ev.video.heading || <Head h={H.video} v={V} />} />
         {ev.video.embed ? (
           <div style={{ position: 'relative', aspectRatio: '16 / 9', borderRadius: '14px', overflow: 'hidden', background: '#000', boxShadow: '0 24px 60px rgba(0,0,0,.45)' }}>
             <iframe src={ev.video.embed} title={ev.video.heading || `${ev.name} video`} loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0 }} />
@@ -105,7 +108,7 @@ export default function EventPage({ ev: raw, builtOn }) {
     highlights: () => (
       <section id="highlights" style={sec}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: '12px', flexWrap: 'wrap' }}>
-          <SectionHead kicker={`${num('highlights')} · Highlights`} title={ev.highlights.heading || 'Best moments'} />
+          <SectionHead kicker={kick(num('highlights'), H.highlights, V)} title={ev.highlights.heading || <Head h={H.highlights} v={V} />} />
           {ev.highlights.photos.length > 3 ? <span aria-hidden="true" style={{ fontSize: '13px', color: 'var(--color-neutral-500)' }}>Scroll →</span> : null}
         </div>
         <div tabIndex={0} aria-label={`${ev.name} photos`} style={{ display: 'flex', gap: '10px', overflowX: 'auto', scrollSnapType: 'x mandatory', paddingBottom: '6px' }}>
@@ -126,7 +129,7 @@ export default function EventPage({ ev: raw, builtOn }) {
     rules: () => (
       <section id="rules" style={sec}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,380px),1fr))', gap: '24px clamp(28px,4vw,64px)', alignItems: 'end' }}>
-          <SectionHead kicker={`${num('rules')} · Rules and format`} title="How it's played" intro={ev.rulesIntro} />
+          <SectionHead kicker={kick(num('rules'), H.rules, V)} title={<Head h={H.rules} v={V} />} intro={ev.rulesIntro} />
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'flex-start' }}>
             {ev.rules.length ? <Btn href={rulesHref} solid>Read the full rules</Btn> : null}
             {ev.rulesFile ? <a href={ev.rulesFile} target="_blank" rel="noopener" className="hv-link" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '50px', padding: '0 6px', fontSize: '14px', color: 'var(--ev-ink)' }}><FilePdf size={20} aria-hidden="true" />Rules as a PDF</a> : null}
@@ -147,7 +150,7 @@ export default function EventPage({ ev: raw, builtOn }) {
     ),
     sponsors: () => (
       <section id="sponsors" style={sec}>
-        <SectionHead kicker={`${num('sponsors')} · Partners`} title={ev.sponsors.heading || 'Our sponsors'} intro={ev.sponsors.intro} />
+        <SectionHead kicker={kick(num('sponsors'), H.sponsors, V)} title={ev.sponsors.heading || <Head h={H.sponsors} v={V} />} intro={ev.sponsors.intro} />
         {ev.sponsors.list.length ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(100%,200px),1fr))', gap: '10px' }}>
             {ev.sponsors.list.map((x) => {
@@ -171,7 +174,7 @@ export default function EventPage({ ev: raw, builtOn }) {
     ),
     travel: () => (
       <section id="travel" style={sec}>
-        <SectionHead kicker={`${num('travel')} · Travel`} title={ev.travel.heading || 'Where to stay'} intro={ev.travel.intro} />
+        <SectionHead kicker={kick(num('travel'), H.travel, V)} title={ev.travel.heading || <Head h={H.travel} v={V} />} intro={ev.travel.intro} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,300px),1fr))', gap: '12px' }}>
           {ev.travel.list.map((t) => {
             const body = (
@@ -191,7 +194,7 @@ export default function EventPage({ ev: raw, builtOn }) {
     ),
     faq: () => (
       <section id="faq" style={sec}>
-        <SectionHead kicker={`${num('faq')} · Questions`} title="Good to know" />
+        <SectionHead kicker={kick(num('faq'), H.faq, V)} title={<Head h={H.faq} v={V} />} />
         <div style={{ display: 'flex', flexDirection: 'column', borderTop: '1px solid var(--color-divider)' }}>
           {ev.faqs.map((f) => (
             <details key={f.q} className="ua-faq" style={{ borderBottom: '1px solid var(--color-divider)' }}>
@@ -208,8 +211,8 @@ export default function EventPage({ ev: raw, builtOn }) {
       <section id="contact" style={{ ...sec, padding: '64px 0 96px' }}>
         <div style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '20px 32px', flexWrap: 'wrap', padding: 'clamp(28px,3.4vw,44px) clamp(22px,4vw,52px)', borderRadius: '16px', overflow: 'hidden', background: 'radial-gradient(ellipse at 0% 0%,var(--ev-bg2),var(--ev-bg) 70%)', boxShadow: '0 24px 60px rgba(0,0,0,.45)' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxWidth: '640px' }}>
-            <Kicker size={11} color="var(--ev-accent)">{num('contact')} · Contact</Kicker>
-            <h2 style={{ margin: 0, font: '500 clamp(30px,3.6vw,48px)/1.02 var(--font-heading)', letterSpacing: '-.04em', color: 'var(--ev-ink)', textWrap: 'balance' }}>Questions about {ev.name}?</h2>
+            <Kicker size={11} color="var(--ev-accent)">{kick(num('contact'), H.contact, V)}</Kicker>
+            <h2 style={{ margin: 0, font: '500 clamp(30px,3.6vw,48px)/1.02 var(--font-heading)', letterSpacing: '-.04em', color: 'var(--ev-ink)', textWrap: 'balance' }}><Head h={H.contact} v={V} /></h2>
             <p style={{ margin: 0, fontSize: '16px', lineHeight: 1.6, color: 'var(--ev-ink)', opacity: 0.8 }}>Send a message and it goes straight to the tournament directors.</p>
           </div>
           <Btn href={contactHref} solid>Message the directors</Btn>

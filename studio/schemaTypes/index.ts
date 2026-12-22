@@ -13,10 +13,11 @@ import { adultLeague } from './adultLeague';
 import { emailBroadcast } from './emailBroadcast';
 import { pageContact, pageEvents, pageFutures, pageHome, pageTryouts } from './pages';
 import { componentDevelopment } from './components';
+import { componentSectionHeadings } from './sectionHeadings';
 import { banner } from './banner';
 import { waiver } from './waiver';
 import { emailTemplate } from './emailTemplate';
 import { place } from './place';
 import { customSectionTypes } from './customSections';
 
-export const schemaTypes = [tryoutSession, recSession, futuresSession, event, venue, staff, program, adultLeague, region, siteSettings, pageHome, pageTryouts, pageEvents, pageContact, pageFutures, componentDevelopment, banner, networkPage, submission, futuresRegistration, emailBroadcast, waiver, emailTemplate, place, ...customSectionTypes];
+export const schemaTypes = [tryoutSession, recSession, futuresSession, event, venue, staff, program, adultLeague, region, siteSettings, pageHome, pageTryouts, pageEvents, pageContact, pageFutures, componentDevelopment, componentSectionHeadings, banner, networkPage, submission, futuresRegistration, emailBroadcast, waiver, emailTemplate, place, ...customSectionTypes];

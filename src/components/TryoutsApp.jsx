@@ -6,7 +6,7 @@ import { MapPin, CalendarBlank, Clock, Backpack, CalendarX, UserCircle, Check } 
 import { ORDER, REGION_ORDER } from '../data/site';
 import { orderOf } from '../../studio/shared/sections';
 import { fmtDate, tryoutsFor, readRegion, rememberRegion, sessionsFor, sessionLabel, sessionAction, regDone, earlyText, money, priceOn } from '../lib/schedule';
-import { ACC, Field, GroupSchedules, FormGuard, NotifyButton, TrialFields, useSubmit, useToday } from './ui.jsx';
+import { ACC, Field, GroupSchedules, FormGuard, NotifyButton, TrialFields, useSubmit, useToday, Head } from './ui.jsx';
 
 const LEVELS = [['', 'All levels'], ...ORDER.map((k) => [k, null])];
 const seg = (on) => ({ background: on ? 'rgba(120,183,179,.16)' : 'transparent', color: on ? '#b5e1dd' : 'var(--color-neutral-300)', boxShadow: on ? 'inset 0 0 0 1px #78b7b3' : 'none' });
@@ -213,7 +213,7 @@ export default function TryoutsApp({ data }) {
           <section id="invite" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,360px),1fr))', gap: '24px', padding: 'clamp(20px,3vw,32px)', borderRadius: '14px', background: 'radial-gradient(ellipse at 0% 0%,rgba(120,183,179,.14),transparent 60%),var(--color-surface)', boxShadow: '0 0 0 1px var(--color-accent-800)', scrollMarginTop: '120px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <span style={{ fontSize: '11px', letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-accent)' }}>Academy · {R ? R.label : 'All regions'}</span>
-              <h2 style={{ margin: 0, font: '500 clamp(28px,3.2vw,40px)/1.02 var(--font-heading)', letterSpacing: '-.035em', textWrap: 'balance' }}>Request an invitation to trial</h2>
+              <h2 style={{ margin: 0, font: '500 clamp(28px,3.2vw,40px)/1.02 var(--font-heading)', letterSpacing: '-.035em', textWrap: 'balance' }}><Head h={data.heads.invite} /></h2>
               <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.6, color: 'var(--color-neutral-400)', textWrap: 'pretty' }}>Can't make a posted date, or want to be seen sooner? Apply and the {R ? `${R.label} ` : ''}Academy staff will invite you to a training session.</p>
             </div>
             {invite.sent ? (
